@@ -158,6 +158,7 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> skyboxTexturePaths;
 
     std::string activeCameraName{ "base" };
+    std::string cullingCameraName;
 
     // Double-click detection for viewport picking
     std::chrono::steady_clock::time_point lastClickTime{};
@@ -195,6 +196,7 @@ private:
     void spawnIsotropicLight();
     void spawnCamera();
     void switchToCamera(const std::string& camName);
+    void setCullingCamera(const std::string& name);
     void focusOnSelected();
 
 public:
@@ -235,7 +237,9 @@ public:
     void onSpawnIsotropicLight()  { editorState.pendingSpawnType = EditorState::SpawnType::IsotropicLight; }
     void onSpawnCamera()          { editorState.pendingSpawnType = EditorState::SpawnType::Camera; }
     void onSwitchToCamera(const std::string& n) { switchToCamera(n); }
-    const std::string& getActiveCameraName() const { return activeCameraName; }
+    const std::string& getActiveCameraName()   const { return activeCameraName; }
+    const std::string& getCullingCameraName()  const { return cullingCameraName; }
+    void onSetCullingCamera(const std::string& n) { setCullingCamera(n); }
     bool isCameraGroup(const std::string& name) const { return cameras.count(name) > 0; }
     bool isLightGroup(const std::string& name) const;
     bool isNodeLocked(const std::string& name) const { return editorState.lockedNodes.count(name) > 0; }

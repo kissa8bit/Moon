@@ -89,4 +89,37 @@ void SpotLight::setTransformation(const math::mat4& transformation) {
 	buffer(true).view = transpose(inverse(transformation));
 }
 
+std::optional<math::Frustum> SpotLight::frustum() const {
+    return math::Frustum::fromViewProj(hostBuffer.view * hostBuffer.proj);
+}
+
+bool SpotLight::isVisibleFrom(const math::Frustum& cameraFrustum) const {
+    const auto vp_cpp = hostBuffer.view * hostBuffer.proj;
+    const auto inv_vp = transpose(inverse(vp_cpp));
+
+    const math::vec4 ndcCorners[8] = {
+        {-1, -1, 0, 1}, { 1, -1, 0, 1}, {-1,  1, 0, 1}, { 1,  1, 0, 1},
+        {-1, -1, 1, 1}, { 1, -1, 1, 1}, {-1,  1, 1, 1}, { 1,  1, 1, 1}
+    };
+
+    math::vec4 worldCorners[8];
+    for (int i = 0; i < 8; i++) {
+        const auto wh = inv_vp * ndcCorners[i];
+        const float w = wh[3];
+        worldCorners[i] = { wh[0] / w, wh[1] / w, wh[2] / w, 1.0f };
+    }
+
+    for (const auto& plane : cameraFrustum.planes) {
+        bool allOutside = true;
+        for (const auto& corner : worldCorners) {
+            if (plane[0] * corner[0] + plane[1] * corner[1] + plane[2] * corner[2] + plane[3] >= 0.0f) {
+                allOutside = false;
+                break;
+            }
+        }
+        if (allOutside) return false;
+    }
+    return true;
+}
+
 } // moon::implementations

@@ -47,6 +47,38 @@ using quatd = Quaternion<double>;
 using box = BoundingBox<float>;
 using boxd = BoundingBox<double>;
 
+struct Frustum {
+    math::vec4 planes[6];  // (nx, ny, nz, d) each, inside condition: dot >= 0
+
+    static Frustum fromViewProj(const math::mat4& vp) {
+        // vp is view_cpp * proj_cpp = VP_math^T (row-major, pre-transposed for GLSL)
+        // Rows of VP_math = columns of vp
+        auto col = [&](int j) -> math::vec4 {
+            return { vp[0][j], vp[1][j], vp[2][j], vp[3][j] };
+        };
+        const math::vec4 c0 = col(0), c1 = col(1), c2 = col(2), c3 = col(3);
+        Frustum f;
+        f.planes[0] = c0 + c3;  // Left
+        f.planes[1] = c3 - c0;  // Right
+        f.planes[2] = c1 + c3;  // Bottom
+        f.planes[3] = c3 - c1;  // Top
+        f.planes[4] = c2;        // Near (Vulkan depth [0,1])
+        f.planes[5] = c3 - c2;  // Far
+        return f;
+    }
+
+    bool isVisible(const math::box& worldBB) const {
+        if (worldBB.min[0] > worldBB.max[0]) return true;  // empty BB = always visible
+        for (const auto& p : planes) {
+            const float px = (p[0] >= 0.0f) ? worldBB.max[0] : worldBB.min[0];
+            const float py = (p[1] >= 0.0f) ? worldBB.max[1] : worldBB.min[1];
+            const float pz = (p[2] >= 0.0f) ? worldBB.max[2] : worldBB.min[2];
+            if (p[0]*px + p[1]*py + p[2]*pz + p[3] < 0.0f) return false;
+        }
+        return true;
+    }
+};
+
 }
 
 #endif // !LINEAR_ALGEBRA_H

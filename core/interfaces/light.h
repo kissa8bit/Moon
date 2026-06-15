@@ -1,6 +1,7 @@
 #ifndef MOON_INTERFACES_LIGHT_H
 #define MOON_INTERFACES_LIGHT_H
 
+#include <optional>
 #include <vector>
 #include <unordered_map>
 
@@ -61,6 +62,8 @@ public:
     virtual void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const utils::vkDefault::DescriptorSets& descriptorSet, VkPipelineLayout pipelineLayout, VkPipeline pipeline) = 0;
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
+    virtual std::optional<math::Frustum> frustum() const { return {}; }
+    virtual bool isVisibleFrom(const math::Frustum&) const { return true; }
 
     static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
 };

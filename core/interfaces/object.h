@@ -121,6 +121,7 @@ public:
 	virtual void update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) = 0;
 
 	virtual void setTransformation(const math::mat4& transformation) = 0;
+	virtual math::box worldBoundingBox() const { return {}; }
 };
 
 using Objects = std::vector<interfaces::Object*>;

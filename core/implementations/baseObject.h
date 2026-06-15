@@ -34,6 +34,7 @@ public:
     Buffer& buffer(bool markDirty);
 
     void setTransformation(const math::mat4& transformation) override;
+    math::box worldBoundingBox() const override;
 
     static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
 

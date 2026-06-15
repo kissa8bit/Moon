@@ -53,4 +53,12 @@ void BaseCamera::setViewport(float width, float height) {
 	buffer(true).viewport = math::vec2{width, height};
 }
 
+math::Frustum BaseCamera::frustum() const {
+    return math::Frustum::fromViewProj(hostBuffer.view * hostBuffer.proj);
+}
+
+math::mat4 BaseCamera::viewProj() const {
+    return hostBuffer.view * hostBuffer.proj;
+}
+
 }

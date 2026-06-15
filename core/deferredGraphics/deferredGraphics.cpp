@@ -83,6 +83,7 @@ void DeferredGraphics::createGraphicsPasses()
         shadowsInfo.Samples = VK_SAMPLE_COUNT_1_BIT;
 
     graphicsParams.in.camera = &params.cameraObject;
+    graphicsParams.in.cullingCamera = &params.cullingCamera;
     graphicsParams.in.nullDepthMapKey = Names::nullDepthMapKey;
     graphicsParams.out.image = Names::MainGraphics::image;
     graphicsParams.out.bloom = Names::MainGraphics::bloom;
@@ -177,7 +178,8 @@ void DeferredGraphics::createGraphicsPasses()
     postProcessingParams.imageInfo = imageInfo;
 
     shadowGraphicsParameters.imageInfo = shadowsInfo;
-    shadowGraphicsParameters.shadersPath = params.workflowsShadersPath,
+    shadowGraphicsParameters.shadersPath = params.workflowsShadersPath;
+    shadowGraphicsParameters.in.cullingCamera = &params.cullingCamera;
 
     workflows.clear();
 
@@ -313,6 +315,15 @@ void DeferredGraphics::updateParameters() {
 
 void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
     updateParameters();
+
+    if (params.cullingCamera) {
+        const auto vp = params.cullingCamera->viewProj();
+        if (vp != prevCullingViewProj) {
+            requestUpdate(Names::MainGraphics::name);
+            requestUpdate(Names::Shadow::name);
+            prevCullingViewProj = vp;
+        }
+    }
 
     const auto index = resourceIndex.get();
     CHECK(copyCommandBuffers[index].reset());

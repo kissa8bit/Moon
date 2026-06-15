@@ -186,11 +186,27 @@ void GltfModel::createDescriptors(const utils::PhysicalDevice& device) {
 }
 
 math::box GltfModel::boundingBox() const {
+    if (instances.empty()) return {};
+    const auto& nodeMap = instances[0].nodes;
     math::box result;
     for (const auto& [nodeId, mesh] : meshes) {
+        const auto nodeIt = nodeMap.find(nodeId);
+        const auto& nodeMatrix = (nodeIt != nodeMap.end()) ? nodeIt->second.matrix : math::mat4::identity();
         for (const auto& prim : mesh.primitives) {
-            result.min = math::min(result.min, prim.bb.min);
-            result.max = math::max(result.max, prim.bb.max);
+            if (prim.bb.min[0] > prim.bb.max[0]) continue;
+            for (int i = 0; i < 2; i++)
+            for (int j = 0; j < 2; j++)
+            for (int k = 0; k < 2; k++) {
+                const math::vec4 corner{
+                    (i == 0) ? prim.bb.min[0] : prim.bb.max[0],
+                    (j == 0) ? prim.bb.min[1] : prim.bb.max[1],
+                    (k == 0) ? prim.bb.min[2] : prim.bb.max[2],
+                    1.0f
+                };
+                const auto wc = nodeMatrix * corner;
+                result.min = math::min(result.min, wc);
+                result.max = math::max(result.max, wc);
+            }
         }
     }
     return result;

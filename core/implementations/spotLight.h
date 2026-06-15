@@ -37,6 +37,8 @@ public:
 
     void setTexture(const std::filesystem::path& texturePath);
     void setTransformation(const math::mat4& transformation) override;
+    std::optional<math::Frustum> frustum() const override;
+    bool isVisibleFrom(const math::Frustum& cameraFrustum) const override;
 
 private:
     Type type{ Type::circle };

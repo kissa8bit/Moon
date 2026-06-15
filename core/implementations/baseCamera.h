@@ -27,6 +27,8 @@ public:
 
     void setTransformation(const math::mat4& transformation) override;
     void setViewport(float width, float height) override;
+    math::Frustum frustum() const override;
+    math::mat4 viewProj() const override;
 
 private:
     Buffer hostBuffer;

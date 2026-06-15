@@ -3,12 +3,17 @@
 
 #include "workflow.h"
 
+#include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/light.h>
 
 namespace moon::workflows {
 
-struct ShadowGraphicsParameters : workflows::Parameters {};
+struct ShadowGraphicsParameters : workflows::Parameters {
+    struct {
+        interfaces::Camera** cullingCamera{ nullptr };
+    } in;
+};
 
 class ShadowGraphics : public Workflow
 {

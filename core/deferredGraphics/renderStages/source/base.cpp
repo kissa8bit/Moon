@@ -1,5 +1,7 @@
 #include "graphics.h"
 
+#include <optional>
+
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
@@ -156,6 +158,9 @@ void Graphics::Base::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
     constexpr uint32_t firstPrimitiveIndex = 1;
     uint32_t primitiveCount = firstPrimitiveIndex;
 
+    const interfaces::Camera* cullCam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
+    const auto cullFrustum = cullCam ? std::optional<math::Frustum>(cullCam->frustum()) : std::nullopt;
+
     for(const auto& object: *objects){
         if(!object) continue;
 
@@ -167,6 +172,8 @@ void Graphics::Base::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
         if (!model) continue;
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
         if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
+
+        if (cullFrustum && !cullFrustum->isVisible(object->worldBoundingBox())) continue;
 
         const auto& pipelineDesc = pipelineDescs.at(type);
 

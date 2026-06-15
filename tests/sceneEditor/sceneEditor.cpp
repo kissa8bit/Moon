@@ -1299,6 +1299,20 @@ void sceneEditor::switchToCamera(const std::string& camName) {
     graphics["base"]->requestUpdate();
 }
 
+void sceneEditor::setCullingCamera(const std::string& name) {
+    cullingCameraName = name;
+    auto* g = baseGraphics();
+    if (!g) return;
+    if (name.empty()) {
+        g->parameters().cullingCamera = nullptr;
+        g->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
+    } else {
+        auto it = cameras.find(name);
+        if (it != cameras.end())
+            g->parameters().cullingCamera = it->second->camera();
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Mirror pre-existing engine groups into the editor hierarchy
 // ─────────────────────────────────────────────────────────────────────────────

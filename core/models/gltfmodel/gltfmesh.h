@@ -27,8 +27,12 @@ struct GltfMesh : public interfaces::Mesh {
             const uint32_t indexCount = isValid(primitive.indices) ? static_cast<uint32_t>(gltfModel.accessors.at(primitive.indices).count) : 0;
             const uint32_t vertexCount = static_cast<uint32_t>(posAccessor.count);
 
+            math::box primBB;
+            if (posAccessor.minValues.size() == 3 && posAccessor.maxValues.size() == 3) {
+                primBB = math::box{ math::vec4(toVector3f(posAccessor.minValues), -1.0f), math::vec4(toVector3f(posAccessor.maxValues), -1.0f) };
+            }
             primitives.emplace_back(
-                interfaces::Primitive({firstIndex, indexCount}, {0, vertexCount}, material, { math::vec4(toVector3f(posAccessor.minValues), -1.0f), math::vec4(toVector3f(posAccessor.maxValues), -1.0f) })
+                interfaces::Primitive({firstIndex, indexCount}, {0, vertexCount}, material, primBB)
             );
             firstIndex += indexCount;
         }

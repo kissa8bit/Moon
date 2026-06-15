@@ -21,6 +21,7 @@ namespace moon::deferredGraphics {
 struct GraphicsParameters : workflows::Parameters {
     struct{
         interfaces::Camera** camera{nullptr};
+        interfaces::Camera** cullingCamera{nullptr};
 		const interfaces::Light* nullDepthMapKey = nullptr;
     }in;
     struct{

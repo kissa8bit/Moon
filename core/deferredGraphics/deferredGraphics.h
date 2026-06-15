@@ -141,6 +141,7 @@ struct Parameters {
     math::vec2u                 shadowsExtent{ 1024, 1024 };
     utils::Cursor*              cursor{ nullptr };
     interfaces::Camera*         cameraObject{ nullptr };
+    interfaces::Camera*         cullingCamera{ nullptr };
     uint32_t                    layersCount{ 1 };
     bool                        disableFaceCulling{ false };
     workflows::WorkflowNames    workflowsToAllocate;
@@ -190,6 +191,8 @@ private:
     workflows::ShadowGraphicsParameters shadowGraphicsParameters;
 
     DeferredLink linkMember;
+
+    math::mat4 prevCullingViewProj{};
 
     void createGraphicsPasses();
     void createStages();

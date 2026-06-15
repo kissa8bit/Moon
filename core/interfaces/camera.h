@@ -49,6 +49,8 @@ public:
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
     virtual void setViewport(float width, float height) = 0;
+    virtual math::Frustum frustum() const = 0;
+    virtual math::mat4 viewProj() const = 0;
 
     static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
 };

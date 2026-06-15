@@ -620,6 +620,20 @@ inline void drawProperties(sceneEditor& se) {
                     selCam->rotation() = moon::math::quat(1.0f, 0.0f, 0.0f, 0.0f);
                     selCam->update();
                 }
+
+                ImGui::Separator();
+                const bool isCulling = (selGroupName == se.getCullingCameraName());
+                if (isCulling) {
+                    ImGui::TextColored({0.2f, 1.0f, 0.4f, 1.0f}, "Frustum culling: ON");
+                    if (ImGui::Button("Disable Culling##camprop", {-1.0f, 0.0f}))
+                        se.onSetCullingCamera("");
+                } else {
+                    const bool hasCulling = !se.getCullingCameraName().empty();
+                    if (hasCulling)
+                        ImGui::TextColored({1.0f, 0.6f, 0.2f, 1.0f}, "Culling: %s", se.getCullingCameraName().c_str());
+                    if (ImGui::Button("Use for Frustum Culling##camprop", {-1.0f, 0.0f}))
+                        se.onSetCullingCamera(selGroupName);
+                }
             }
         }
 

@@ -1,5 +1,7 @@
 #include "shadow.h"
 
+#include <optional>
+
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 #include <utils/depthMap.h>
@@ -129,6 +131,11 @@ void ShadowGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
+    std::optional<math::Frustum> cullFrustum;
+    if (const auto* cam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr) {
+        cullFrustum = cam->frustum();
+    }
+
     for(const auto& [light, depthMap] : *shadow.depthMaps){
         if (!light) continue;
 
@@ -146,6 +153,8 @@ void ShadowGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
                 framebuffersMap[&depthMap][i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
             }
         }
+
+        if (cullFrustum && !light->isVisibleFrom(*cullFrustum)) continue;
 
         render(resourceIndex, commandBuffers[frameNumber], light, depthMap, framebuffersMap[&depthMap][frameNumber]);
     }
@@ -172,6 +181,8 @@ void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
 
     if (const auto lightProps = lightSource->lightMask().property(); parameters.enable && lightProps.has(interfaces::LightProperty::enableShadow))
     {
+        const auto lightFrustum = lightSource->frustum();
+
         for (const auto& object : *shadow.objects) {
             if (!object) continue;
 
@@ -184,6 +195,8 @@ void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
             if (!property.has(interfaces::ObjectProperty::enableShadow)) continue;
             if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
             if (!model) continue;
+
+            if (lightFrustum && !lightFrustum->isVisible(object->worldBoundingBox())) continue;
 
             if(shadow.pipelineDescs.find(type) == shadow.pipelineDescs.end()) continue;
 
