@@ -5,7 +5,17 @@
 
 namespace moon::workflows {
 
+// The curve which fits the high dynamic range of the frame into the range of the screen.
+// The values must match TONE_MAPPING_* in shaders/postProcessing/postProcessing.frag.
+enum class ToneMapping : uint32_t {
+    none,   // values above one are clipped
+    aces,   // filmic curve, fitted to ACES by K. Narkowicz
+};
+
 struct PostProcessingParameters : workflows::Parameters{
+    ToneMapping toneMapping{ ToneMapping::none };
+    float exposure{ 1.0f };     // scales the frame before the curve, unused without tone mapping
+
     struct{
         utils::AttachmentName baseColor;
         utils::AttachmentName blur;

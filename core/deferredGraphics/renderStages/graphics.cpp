@@ -150,6 +150,24 @@ void Graphics::createPipelines() {
     };
     base.create(interfaces::ObjectType::pbr, basePBRShaderNames, device, renderPass);
 
+    const workflows::ShaderNames ringShaderNames = {
+        {workflows::ShaderType::Vertex, "base/ringVert.spv"},
+        {workflows::ShaderType::Fragment, "base/ringFrag.spv"}
+    };
+    base.create(interfaces::PrimitiveType::ring, ringShaderNames, device, renderPass);
+
+    const workflows::ShaderNames sphereShaderNames = {
+        {workflows::ShaderType::Vertex, "base/sphereVert.spv"},
+        {workflows::ShaderType::Fragment, "base/sphereFrag.spv"}
+    };
+    base.create(interfaces::PrimitiveType::sphere, sphereShaderNames, device, renderPass);
+
+    const workflows::ShaderNames planeShaderNames = {
+        {workflows::ShaderType::Vertex, "base/planeVert.spv"},
+        {workflows::ShaderType::Fragment, "base/planeFrag.spv"}
+    };
+    base.create(interfaces::PrimitiveType::plane, planeShaderNames, device, renderPass);
+
     const workflows::ShaderNames outliningShaderNames = {
         {workflows::ShaderType::Vertex, "outlining/outliningVert.spv"},
         {workflows::ShaderType::Fragment, "outlining/outliningFrag.spv"}

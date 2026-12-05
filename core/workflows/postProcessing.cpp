@@ -5,6 +5,15 @@
 
 namespace moon::workflows{
 
+namespace {
+
+struct PostProcessingPushConst {
+    uint32_t toneMapping;
+    float exposure;
+};
+
+}
+
 PostProcessingGraphics::PostProcessingGraphics(PostProcessingParameters& parameters) : parameters(parameters), postProcessing(parameters) {}
 
 void PostProcessingGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
@@ -74,7 +83,12 @@ void PostProcessingGraphics::PostProcessing::create(const workflows::ShaderNames
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    std::vector<VkPushConstantRange> pushConstantRange;
+    pushConstantRange.push_back(VkPushConstantRange{});
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        pushConstantRange.back().offset = 0;
+        pushConstantRange.back().size = sizeof(PostProcessingPushConst);
+    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -149,6 +163,8 @@ void PostProcessingGraphics::updateCommandBuffer(utils::ResourceIndex resourceIn
 
     if (parameters.enable) {
         vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, postProcessing.pipeline);
+        const PostProcessingPushConst pushConst{ static_cast<uint32_t>(parameters.toneMapping), parameters.exposure };
+        vkCmdPushConstants(commandBuffers[frameNumber], postProcessing.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pushConst), &pushConst);
         vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, postProcessing.pipelineLayout, 0, 1, &postProcessing.descriptorSets[frameNumber], 0, nullptr);
         vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
     }

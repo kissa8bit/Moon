@@ -24,6 +24,8 @@ namespace moon::interfaces {
 		baseTypes = simple | pbr | animated,		\
 		skybox = 1ul << 3,							\
 		outlining = 1ul << 4,						\
+		primitive = 1ul << 5,						\
+		geometryTypes = baseTypes | primitive,		\
 	};
 FLAG_GENERATOR(ObjectType, ObjectType_Value)
 #undef ObjectType_Value

@@ -12,6 +12,7 @@
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/light.h>
+#include <interfaces/primitiveModel.h>
 
 #include "deferredAttachments.h"
 #include "layerIndex.h"
@@ -57,6 +58,7 @@ private:
         const interfaces::Objects* objects{ nullptr };
 
         PipelineDescs                           pipelineDescs;
+        std::unordered_map<interfaces::PrimitiveType, PipelineDesc> primitivePipelineDescs;
         utils::vkDefault::DescriptorSetLayout   cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout   descriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout   objectDescriptorSetLayout;
@@ -70,8 +72,14 @@ private:
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
         void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void create(interfaces::PrimitiveType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
         void update(VkDevice device, const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase);
         void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const;
+
+    private:
+        // The outlining variant of the pipeline is created only if outliningPipelineDesc is given.
+        void createPipelines(const VkPipelineVertexInputStateCreateInfo& vertexInputInfo, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass,
+                             uint32_t pushConstantSize, PipelineDesc& pipelineDesc, PipelineDesc* outliningPipelineDesc);
     } base;
 
     struct OutliningExtension {

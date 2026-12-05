@@ -23,9 +23,18 @@ layout(set = 0, binding = 3) uniform sampler2D bbSampler;
 layout(location = 0) in vec2 fragTexCoord;
 layout(location = 0) out vec4 outColor;
 
+// must match workflows::ToneMapping
+#define TONE_MAPPING_NONE 0u
+#define TONE_MAPPING_ACES 1u
+
 layout(push_constant) uniform PC {
-    float blitFactor;
+    uint toneMapping;
+    float exposure;
 } pc;
+
+vec3 acesFilm(const in vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
 
 vec4 blur(sampler2D Sampler, vec2 TexCoord) {
     float twoPi = 2 * pi;
@@ -75,5 +84,8 @@ void main() {
     const vec4 blurColor = texture(blurSampler, fragTexCoord);
     outColor += dot(blurColor.xyz, blurColor.xyz) > 0.0f ? blurColor : baseColor;
     outColor += texture(bloomSampler, fragTexCoord);
-    outColor += texture(bbSampler,fragTexCoord);
+    if (pc.toneMapping == TONE_MAPPING_ACES) {
+        outColor.rgb = acesFilm(pc.exposure * outColor.rgb);
+    }
+    outColor += texture(bbSampler,fragTexCoord); // overlays keep their colours
 }

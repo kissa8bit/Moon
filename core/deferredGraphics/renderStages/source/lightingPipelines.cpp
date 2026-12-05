@@ -23,9 +23,14 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, const workfl
     depthStencil.depthWriteEnable = VK_FALSE;
     depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER;
 
+    // Emission does not depend on the lights: the ambient pass writes it once per pixel. The light passes
+    // leave the bloom attachment untouched, otherwise the glow grows with the number of lights.
+    VkPipelineColorBlendAttachmentState bloomBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
+        bloomBlendAttachment.colorWriteMask = 0;
+
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments = {
         utils::vkDefault::colorBlendAttachmentState(VK_TRUE),
-        utils::vkDefault::colorBlendAttachmentState(VK_TRUE)
+        bloomBlendAttachment
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());
 

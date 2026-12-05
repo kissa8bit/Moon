@@ -18,6 +18,30 @@ Graphics::Base::Base(const GraphicsParameters& parameters, LayerIndex layerIndex
 {}
 
 void Graphics::Base::create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+    const auto bindingDescription = interfaces::VertexInputBindingDescriptionFromObjectType(type);
+    const auto attributeDescriptions = interfaces::AttributeDescriptionsFromObjectType(type);
+    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
+        vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        vertexInputInfo.vertexBindingDescriptionCount = 1;
+        vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size());
+        vertexInputInfo.pVertexBindingDescriptions = &bindingDescription;
+        vertexInputInfo.pVertexAttributeDescriptions = attributeDescriptions.data();
+
+    createPipelines(vertexInputInfo, shadersNames, device, renderPass, sizeof(interfaces::Material::Buffer),
+                    pipelineDescs[type], &pipelineDescs[type | interfaces::ObjectType::outlining]);
+}
+
+void Graphics::Base::create(interfaces::PrimitiveType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+    // analytic primitives have no vertex buffers
+    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
+        vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+
+    createPipelines(vertexInputInfo, shadersNames, device, renderPass, sizeof(interfaces::PrimitivePushConstant),
+                    primitivePipelineDescs[type], nullptr);
+}
+
+void Graphics::Base::createPipelines(const VkPipelineVertexInputStateCreateInfo& vertexInputInfo, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass,
+                                     uint32_t pushConstantSize, PipelineDesc& pipelineDesc, PipelineDesc* outliningPipelineDesc) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -39,15 +63,6 @@ void Graphics::Base::create(interfaces::ObjectType type, const workflows::Shader
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = {vertShader, fragShader};
 
-    const auto bindingDescription = interfaces::VertexInputBindingDescriptionFromObjectType(type);
-    const auto attributeDescriptions = interfaces::AttributeDescriptionsFromObjectType(type);
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
-        vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-        vertexInputInfo.vertexBindingDescriptionCount = 1;
-        vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size());
-        vertexInputInfo.pVertexBindingDescriptions = &bindingDescription;
-        vertexInputInfo.pVertexAttributeDescriptions = attributeDescriptions.data();
-
     const VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
     const VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
     const VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
@@ -64,13 +79,11 @@ void Graphics::Base::create(interfaces::ObjectType type, const workflows::Shader
     };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    auto& pipelineDesc = pipelineDescs[type];
-
     std::vector<VkPushConstantRange> pushConstantRange;
     pushConstantRange.push_back(VkPushConstantRange{});
         pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(interfaces::Material::Buffer);
+        pushConstantRange.back().size = pushConstantSize;
     const std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),       // set=0
         descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings),           // set=1
@@ -101,7 +114,7 @@ void Graphics::Base::create(interfaces::ObjectType type, const workflows::Shader
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
     pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
 
-    {
+    if (outliningPipelineDesc) {
         VkPipelineDepthStencilStateCreateInfo outliningDepthStencil = utils::vkDefault::depthStencilEnable();
             outliningDepthStencil.stencilTestEnable = VK_TRUE;
             outliningDepthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
@@ -113,15 +126,13 @@ void Graphics::Base::create(interfaces::ObjectType type, const workflows::Shader
             outliningDepthStencil.back.reference = 1;
             outliningDepthStencil.front = outliningDepthStencil.back;
 
-        interfaces::ObjectType outliningMask{type | interfaces::ObjectType::outlining};
-        auto& pipelineDesc = pipelineDescs[outliningMask];
-        pipelineDesc.pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+        outliningPipelineDesc->pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
         std::vector<VkGraphicsPipelineCreateInfo> outliningpipelineInfo = pipelineInfo;
-        outliningpipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        outliningpipelineInfo.back().layout = outliningPipelineDesc->pipelineLayout;
         outliningpipelineInfo.back().pDepthStencilState = &outliningDepthStencil;
 
-        pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, outliningpipelineInfo);
+        outliningPipelineDesc->pipeline = utils::vkDefault::Pipeline(device, outliningpipelineInfo);
     }
 
     descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
@@ -171,11 +182,14 @@ void Graphics::Base::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
 
         if (!model) continue;
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
-        if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
+        if (!type.has_any(interfaces::ObjectType::Value::geometryTypes)) continue;
 
         if (cullFrustum && !cullFrustum->isVisible(object->worldBoundingBox())) continue;
 
-        const auto& pipelineDesc = pipelineDescs.at(type);
+        // PrimitiveObject accepts only primitive models, so the cast is safe
+        const auto& pipelineDesc = type.has(interfaces::ObjectType::primitive)
+            ? primitivePipelineDescs.at(static_cast<const interfaces::PrimitiveModel*>(model)->primitiveType())
+            : pipelineDescs.at(type);
 
         vkCmdBindPipeline(commandBuffers, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineDesc.pipeline);
 

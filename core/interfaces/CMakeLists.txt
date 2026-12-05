@@ -12,6 +12,7 @@ set(HEADERS
     light.h
     model.h
     object.h
+    primitiveModel.h
     masksGeneration.h
 )
 

@@ -218,6 +218,7 @@ public:
     workflows::BloomParameters& bloomWorkflowParams();
     workflows::ScatteringParameters& scatteringWorkflowParams();
     workflows::SSAOParameters& ssaoWorkflowParams();
+    workflows::PostProcessingParameters& postProcessingWorkflowParams();
 
     void create(interfaces::Model* pModel);
 

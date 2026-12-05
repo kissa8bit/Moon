@@ -11,6 +11,7 @@ set(SOURCES
     gltfmodel/loadMaterials.cpp
     gltfmodel/gltfmodel.cpp
     plymodel/plymodel.cpp
+    primitives/primitives.cpp
 )
 
 set(HEADERS
@@ -23,6 +24,7 @@ set(HEADERS
     gltfmodel/gltfskeleton.h
     gltfmodel.h
     plymodel.h
+    primitives.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

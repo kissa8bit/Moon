@@ -7,6 +7,7 @@ set(SOURCES
     baseCamera.cpp
     baseObject.cpp
     skyboxObject.cpp
+    primitiveObject.cpp
 )
 
 set(HEADERS
@@ -16,6 +17,7 @@ set(HEADERS
     baseCamera.h
     baseObject.h
     skyboxObject.h
+    primitiveObject.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

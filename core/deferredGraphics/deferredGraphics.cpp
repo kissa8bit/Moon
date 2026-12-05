@@ -540,6 +540,10 @@ workflows::SSAOParameters& DeferredGraphics::ssaoWorkflowParams() {
     return SSAOParams;
 }
 
+workflows::PostProcessingParameters& DeferredGraphics::postProcessingWorkflowParams() {
+    return postProcessingParams;
+}
+
 void DeferredGraphics::draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
     linkMember.draw(commandBuffer, resourceIndex);
 }
