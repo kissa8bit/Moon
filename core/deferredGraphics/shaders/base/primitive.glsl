@@ -1,7 +1,8 @@
 #ifndef BASE_PRIMITIVE
 #define BASE_PRIMITIVE
 
-// Declarations shared by the analytic primitive shaders.
+// Declarations shared by the analytic primitive shaders (implementations::PrimitiveObject, models::ShapeModel):
+// the camera at set 0, the object at set 2, the material in the push constant.
 
 #include "../../../workflows/shaders/__methods__/defines.glsl"
 
@@ -23,6 +24,8 @@ layout (set = 2, binding = 0) uniform ObjectBuffer
     vec4 shape;
     float seed;
     float patternAngle;
+    float patternDepth;
+    vec4 accent;
 } object;
 
 // must match interfaces::PrimitivePushConstant
@@ -42,6 +45,7 @@ layout (push_constant) uniform PC {
     float wearBump;
     float wearGrain;
     float glowWidth;
+    float glowPaint;
     uint number;
 } pc;
 

@@ -100,7 +100,7 @@ VkResult TextureImage::create(
     samplerInfo.addressModeU = textureSampler.addressModeU;
     samplerInfo.addressModeV = textureSampler.addressModeV;
     samplerInfo.addressModeW = textureSampler.addressModeW;
-    samplerInfo.anisotropyEnable = VK_TRUE;
+    samplerInfo.anisotropyEnable = VK_FALSE;
     samplerInfo.maxAnisotropy = 1.0f;
     samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK;
     samplerInfo.unnormalizedCoordinates = VK_FALSE;
@@ -108,7 +108,7 @@ VkResult TextureImage::create(
     samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
     samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
     samplerInfo.minLod = 0.0f;
-    samplerInfo.maxLod = static_cast<float>(mipLevels);
+    samplerInfo.maxLod = VK_LOD_CLAMP_NONE; // the view holds exactly mipLevels
     samplerInfo.mipLodBias = 0.0f;
 
     const VkImageViewType type = (flags & VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT) ? VK_IMAGE_VIEW_TYPE_CUBE : VK_IMAGE_VIEW_TYPE_2D;
@@ -207,7 +207,7 @@ CubeTexture::CubeTexture(
     image.width = width;
     image.height = height;
     image.channels = 4;
-    image.size = 4 * image.width * image.height;
+    image.size = 6 * 4 * image.width * image.height;   // the cache holds all the faces
     image.makeCache(physicalDevice, device, buffers);
     CHECK(image.create(physicalDevice, device, commandBuffer, VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT, 6, format, textureSampler, mipLevels));
 }
@@ -264,6 +264,9 @@ Texture Texture::createEmpty(const PhysicalDevice& device, VkCommandBuffer comma
         case Texture::EmptyType::White:
             buffer = 0xffffffff; // RGBA for white
             break;
+        case Texture::EmptyType::Transparent:
+            buffer = 0x00000000;
+            break;
 	}
     const int width = 1, height = 1;
     return Texture(device, device.device(), commandBuffer, width, height, &buffer);
@@ -285,6 +288,9 @@ CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, VkCommandBuff
         break;
     case Texture::EmptyType::White:
         buffer = 0xffffffff; // RGBA for white
+        break;
+    case Texture::EmptyType::Transparent:
+        buffer = 0x00000000;
         break;
     }
     const std::vector<void*> buffers(6, &buffer);

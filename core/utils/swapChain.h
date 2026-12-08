@@ -33,8 +33,15 @@ public:
     SwapChain(SwapChain&&) = delete;
     SwapChain& operator=(SwapChain&&) = delete;
 
-    VkResult reset(const PhysicalDevice* device, Window* window, VkSurfaceKHR surface, int32_t maxImageCount = -1);
+    // No number asked: the least the surface allows plus one, so one image is drawn while the others wait.
+    static constexpr uint32_t autoImageCount = 0;
+
+    // imageCount is a wish: it is held between the least and the most the surface allows, and the driver
+    // may make more still. info().Count says how many there are.
+    VkResult reset(const PhysicalDevice* device, Window* window, VkSurfaceKHR surface, uint32_t imageCount = autoImageCount);
     VkResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex) const;
+    // before the surface goes away (a phone app goes to the background): nothing is presented until reset
+    void release();
 
     operator const VkSwapchainKHR&() const;
     const VkImageView& imageView(ImageIndex imageIndex) const;

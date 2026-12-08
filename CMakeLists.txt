@@ -8,7 +8,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Vulkan REQUIRED)
 find_package(Python3 REQUIRED)
 
+# Moon is built by itself or as a part of a project of applications on it (add_subdirectory), which links the
+# target moon (see the end of the file)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(MOON_TOP_LEVEL ON)
+else()
+    set(MOON_TOP_LEVEL OFF)
+endif()
+option(MOON_BUILD_TESTS "Build the test applications of the engine (sceneEditor)" ${MOON_TOP_LEVEL})
+
 option(MOON_SHADER_EMBED "Embed compiled SPIR-V shaders into the binary (OFF = load from disk)" OFF)
+if(ANDROID)
+    # an app of a phone has no folder of its own next to it to read the shaders from
+    set(MOON_SHADER_EMBED ON CACHE BOOL "" FORCE)
+endif()
 
 include(cmake/CompileShaders.cmake)
 
@@ -34,6 +47,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(GLFW_LIB ${GLFW_DIR}/build/src/libglfw.so.3.4)
 endif()
 set(LINK_LIBS ${Vulkan_LIBRARIES} ${GLFW_LIB})
+if(ANDROID)
+    set(LINK_LIBS ${Vulkan_LIBRARIES} android log)
+endif()
 
 message(STATUS "CMAKE_CURRENT_LIST_DIR is ${CMAKE_CURRENT_LIST_DIR}")
 add_compile_definitions(ROOT_PATH="${CMAKE_CURRENT_LIST_DIR}")
@@ -41,7 +57,9 @@ add_compile_definitions(ROOT_PATH="${CMAKE_CURRENT_LIST_DIR}")
 add_subdirectory(core/utils)
 add_subdirectory(core/workflows)
 add_subdirectory(core/graphicsManager)
-add_subdirectory(core/imguiGraphics)
+if(NOT ANDROID)
+    add_subdirectory(core/imguiGraphics)    # its input comes from GLFW
+endif()
 add_subdirectory(core/interfaces)
 add_subdirectory(core/implementations)
 add_subdirectory(core/deferredGraphics)
@@ -49,7 +67,38 @@ add_subdirectory(core/models)
 add_subdirectory(core/transformationals)
 add_subdirectory(core/entities)
 add_subdirectory(core/math)
-add_subdirectory(tests/sceneEditor)
+if(MOON_BUILD_TESTS AND NOT ANDROID)
+    add_subdirectory(tests/sceneEditor)
+endif()
+
+# The engine for the applications built on it, here or in a project including Moon: its libraries, what they
+# link with and the definitions the applications use. The definitions above are of this folder only.
+add_library(moon INTERFACE)
+target_link_libraries(moon INTERFACE deferredGraphics models entities transformationals ${LINK_LIBS})
+target_compile_definitions(moon INTERFACE
+    MOON_BUILD_PATH="${CMAKE_BINARY_DIR}"
+    ROOT_PATH="${CMAKE_CURRENT_LIST_DIR}"
+    $<$<BOOL:${MOON_SHADER_EMBED}>:MOON_SHADER_EMBED>)
+if(NOT ANDROID)
+    target_include_directories(moon INTERFACE ${GLFW_DIR}/include/GLFW)
+endif()
+
+# the folders of the libraries the engine comes with, for the projects including it
+set(MOON_GLFW_DIR ${GLFW_DIR} CACHE INTERNAL "")
+set(MOON_STB_DIR ${STB_DIR} CACHE INTERNAL "")
+
+# moon_copy_runtime(TARGET): puts the shared libraries the engine needs next to the application
+function(moon_copy_runtime TARGET)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+        add_custom_command(
+            TARGET ${TARGET} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<$<CONFIG:Debug>:${MOON_GLFW_DIR}/build/src/Debug/glfw3.dll>
+            $<$<CONFIG:Release>:${MOON_GLFW_DIR}/build/src/Release/glfw3.dll>
+            $<TARGET_FILE_DIR:${TARGET}>
+        )
+    endif()
+endfunction()
 
 option(CUDA_RAY_TRACING "Compile cudaRayTracing and cudaTest" OFF)
 if(CUDA_RAY_TRACING)

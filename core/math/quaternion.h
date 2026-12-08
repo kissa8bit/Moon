@@ -17,12 +17,12 @@ namespace moon::math {
 #define QUAT Quaternion<type>
 
 #define QUAT_LIN_OPERATOR_GENERATOR(op)                                                     \
-    Quaternion& operator op= (const Quaternion& q) { data op= q.data; return *this; }       \
-    Quaternion operator op (const Quaternion& q) const { return Quaternion(*this) op= q; }
+    Quaternion& operator op##= (const Quaternion& q) { data op##= q.data; return *this; }       \
+    Quaternion operator op (const Quaternion& q) const { return Quaternion(*this) op##= q; }
 
 #define QUAT_SCAL_OPERATOR_GENERATOR(op)                                                    \
-    Quaternion& operator op= (const type& c) { data op= c; return *this; }                  \
-    Quaternion operator op (const type& c) const {  return Quaternion(*this) op= c; }       \
+    Quaternion& operator op##= (const type& c) { data op##= c; return *this; }                  \
+    Quaternion operator op (const type& c) const {  return Quaternion(*this) op##= c; }       \
     friend Quaternion operator op (const type& c, const Quaternion& q) { return q op c; }
 
 QUAT_TEMP class Quaternion

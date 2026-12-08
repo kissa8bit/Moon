@@ -13,6 +13,7 @@ void main()
     point.position = vec3(inLocal, 0.0);
     point.normal = rotation[2];
     point.frame = mat3(rotation[0], rotation[1], vec3(0.0));
+    point.cylinder = 0.0;
 
     writeGBuffer(evaluateSurface(point));
 }

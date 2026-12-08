@@ -36,16 +36,22 @@ private:
 // shape: x - radius, y - tube radius, z - half angle of the gap in radians,
 //        w - radius the surface pattern is attached to, so that it does not slide
 //            when the radius changes (0 - use the current radius).
+// See also entities::PrimitiveObject::setPatternDepth.
+// The ends at the gap are rounded with half discs of the tube radius, their tips stay at the gap.
+// The bloom colour glows at the ends of the gap (glowWidth of the material), the accent colour of the
+// object along the whole ring.
 class RingModel : public ShapeModel {
 public:
-    // must match RING_SEGMENTS in shaders/base/ring.vert
+    // must match RING_SEGMENTS and CAP_SEGMENTS in shaders/base/ring.vert
     static constexpr uint32_t segments = 128;
+    static constexpr uint32_t capSegments = 12;     // of the half circle of a rounded end
 
     RingModel(const interfaces::PrimitiveMaterial& material = {});
 };
 
 // Ray traced sphere centred at the object origin, supports uniform scaling only.
-// shape: x - radius.
+// shape: x - radius, yzw - a direction in world space: the side of the sphere facing it emits the accent
+//        colour of the object, the longer the vector the narrower the patch (0 - no accent).
 class SphereModel : public ShapeModel {
 public:
     SphereModel(const interfaces::PrimitiveMaterial& material = {});

@@ -24,6 +24,7 @@ struct GraphicsParameters : workflows::Parameters {
         interfaces::Camera** camera{nullptr};
         interfaces::Camera** cullingCamera{nullptr};
 		const interfaces::Light* nullDepthMapKey = nullptr;
+        utils::ImageName emptyCubeTexture;     // for samplerCubeMap of the base pass, nothing writes it yet
     }in;
     struct{
         utils::AttachmentName image;
@@ -36,6 +37,17 @@ struct GraphicsParameters : workflows::Parameters {
 
     float minAmbientFactor{ 0.1f };
     bool disableFaceCulling{ false };
+
+    // Which images of the G-buffer of layer 0 other workflows read after its render pass, see
+    // DeferredGraphics::createGraphicsPasses. A layer also keeps its depth and colour for the next one.
+    // The others are not stored: the lighting reads them inside the pass, from the tile memory of mobile GPUs.
+    struct {
+        bool normal{ true };
+        bool color{ true };
+        bool emission{ true };
+        bool depth{ true };
+    } readAfterPass;
+    uint32_t layersCount{ 1 };
 };
 
 class Graphics : public workflows::Workflow

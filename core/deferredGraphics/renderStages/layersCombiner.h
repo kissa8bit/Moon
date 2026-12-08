@@ -23,7 +23,6 @@ struct LayersCombinerParameters : workflows::Parameters {
         interfaces::Camera** camera{nullptr};
         utils::AttachmentName color;
         utils::AttachmentName bloom;
-        utils::AttachmentName normal;
         utils::AttachmentName depth;
         utils::AttachmentName skyboxColor;
         utils::AttachmentName skyboxBloom;
@@ -32,6 +31,13 @@ struct LayersCombinerParameters : workflows::Parameters {
         utils::AttachmentName ssao;
         utils::ImageName defaultDepthTexture;
         utils::ImageName whiteTexture;
+        utils::ImageName transparentTexture;
+        // Laid over the frame before the bloom, the glows over the symbols, transparent if missing:
+        // premultiplied colours, the alpha is how much of the frame they cover. See workflows::OverlayGraphics.
+        utils::AttachmentName symbolsColor;
+        utils::AttachmentName symbolsBloom;
+        utils::AttachmentName glowColor;
+        utils::AttachmentName glowBloom;
     }in;
     struct{
         utils::AttachmentName color;

@@ -8,6 +8,7 @@ set(SOURCES
     baseObject.cpp
     skyboxObject.cpp
     primitiveObject.cpp
+    symbolsObject.cpp
 )
 
 set(HEADERS
@@ -18,6 +19,7 @@ set(HEADERS
     baseObject.h
     skyboxObject.h
     primitiveObject.h
+    symbolsObject.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

@@ -81,6 +81,10 @@ class Pipeline {
 	VKDEFAULT_INIT_DESCRIPTOR(Pipeline, VkPipeline)
 
 public:
+	// Diagnostic: log every graphics pipeline the driver refuses and go on, instead of
+	// stopping at the first (the game can't draw then, but the log names them all).
+	static inline bool surveyFailures = false;
+
 	Pipeline(VkDevice device, const std::vector<VkGraphicsPipelineCreateInfo>& graphicsPipelineCreateInfos);
 	Pipeline(VkDevice device, const VkComputePipelineCreateInfo& computePipelineCreateInfo);
 };
@@ -355,6 +359,8 @@ private:
 	constexpr static VkDeviceSize maxsize = std::numeric_limits<VkDeviceSize>::max();
 
 	VkDeviceMemory memory{ VK_NULL_HANDLE };
+	VkDeviceSize memoryoffset{ 0 };
+	bool shared{ false }; // a slot of a shared block (see Memory::allocateSlice)
 	bool updateFlag{ true };
 	void* memorymap{ nullptr };
 	VkDeviceSize memorysize{ 0 };
@@ -399,6 +405,9 @@ public:
 	operator const VkSwapchainKHR* () const;
 	operator const bool() const;
 
+	// the surface it was made for is going away
+	void destroy();
+
 	VkResult reset(
 		const VkDevice& device,
 		const utils::vkDefault::ImageInfo& imageInfo,
@@ -419,7 +428,7 @@ private:
 public:
 	CommandBuffer(const VkDevice& device, VkCommandPool commandPool);
 	VkResult reset() const;
-	VkResult begin() const;
+	VkResult begin(VkCommandBufferUsageFlags flags = 0) const;
 	VkResult end() const;
 	void raiseFlag();
 	bool dropFlag();

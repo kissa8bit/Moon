@@ -22,6 +22,8 @@ public:
         alignas(16) math::vec4 shape{ 0.0f }; // meaning is defined by the primitive type
         alignas(4) float seed{ 0.0f };        // makes the procedural surfaces of the objects differ
         alignas(4) float patternAngle{ 0.0f };// turn of the surface pattern around the local Z axis
+        alignas(4) float patternDepth{ 0.0f };// place of the surface pattern along the local Z axis
+        alignas(16) math::vec4 accent{ 0.0f };// a second glow colour, the model decides where it shows
     };
 
     PrimitiveObject(interfaces::PrimitiveModel* model);

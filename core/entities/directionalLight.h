@@ -27,7 +27,8 @@ public:
         float farPlane{ 200.0f };
     };
 
-    DirectionalLight(const math::vec4& color = math::vec4(1.0f), const Props& props = {});
+    DirectionalLight(const math::vec4& color = math::vec4(1.0f)) : DirectionalLight(color, Props{}) {}
+    DirectionalLight(const math::vec4& color, const Props& props);
     ~DirectionalLight() override = default;
 
     DirectionalLight(const DirectionalLight&) = delete;

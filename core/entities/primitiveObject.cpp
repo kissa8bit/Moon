@@ -30,6 +30,11 @@ PrimitiveObject& PrimitiveObject::setPatternAngle(const float angle) {
     return *this;
 }
 
+PrimitiveObject& PrimitiveObject::setPatternDepth(const float depth) {
+    m_object.buffer(true).patternDepth = depth;
+    return *this;
+}
+
 PrimitiveObject& PrimitiveObject::setColor(std::optional<math::vec4> constant, std::optional<math::vec4> factor) {
     if (constant.has_value()) m_object.buffer(true).base.constant = constant.value();
     if (factor.has_value()) m_object.buffer(true).base.factor = factor.value();
@@ -38,6 +43,11 @@ PrimitiveObject& PrimitiveObject::setColor(std::optional<math::vec4> constant, s
 
 PrimitiveObject& PrimitiveObject::setBloom(const math::vec4& color) {
     m_object.buffer(true).bloom.constant = color;
+    return *this;
+}
+
+PrimitiveObject& PrimitiveObject::setAccent(const math::vec4& color) {
+    m_object.buffer(true).accent = color;
     return *this;
 }
 

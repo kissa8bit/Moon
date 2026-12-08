@@ -1,11 +1,12 @@
 #include "swapChain.h"
 #include "buffer.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace moon::utils {
 
-VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* pwindow, VkSurfaceKHR surfaceKHR, int32_t maxImageCount){
+VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* pwindow, VkSurfaceKHR surfaceKHR, uint32_t imageCount){
     device = pdevice;
     window = pwindow;
     surface = surfaceKHR;
@@ -14,8 +15,11 @@ VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* pwindow, VkSurf
     VkSurfaceFormatKHR surfaceFormat = swapChain::queryingSurfaceFormat(supportDetails.formats);
     VkSurfaceCapabilitiesKHR capabilities = swapChain::queryingSupport(*device, surface).capabilities;
 
-    imageInfo.Count = swapChain::queryingSupportImageCount(*device, surface);
-    imageInfo.Count = (maxImageCount > 0 && imageInfo.Count > static_cast<uint32_t>(maxImageCount)) ? static_cast<uint32_t>(maxImageCount) : imageInfo.Count;
+    imageInfo.Count = imageCount == autoImageCount ? swapChain::queryingSupportImageCount(*device, surface) : imageCount;
+    imageInfo.Count = std::max(imageInfo.Count, capabilities.minImageCount);
+    if (capabilities.maxImageCount > 0) {
+        imageInfo.Count = std::min(imageInfo.Count, capabilities.maxImageCount);
+    }
     imageInfo.Extent = swapChain::queryingExtent(window, capabilities);
     imageInfo.Format = surfaceFormat.format;
 
@@ -29,6 +33,8 @@ VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* pwindow, VkSurf
         attachment.image = image;
         attachment.imageView = utils::vkDefault::ImageView(device->device(), attachment.image, VK_IMAGE_VIEW_TYPE_2D, surfaceFormat.format, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0, 1);
     }
+    // Everything after (framebuffers, command buffers per image) goes by the images there are.
+    imageInfo.Count = static_cast<uint32_t>(attachments.size());
     commandPool = utils::vkDefault::CommandPool(device->device());
 
     return result;
@@ -47,6 +53,12 @@ VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) co
         presentInfo.pImageIndices = &idx;
 
     return vkQueuePresentKHR(device->device()(0, 0), &presentInfo);
+}
+
+void SwapChain::release() {
+    attachments.clear();
+    swapChainKHR.destroy();
+    surface = VK_NULL_HANDLE;
 }
 
 SwapChain::operator const VkSwapchainKHR&() const {

@@ -26,7 +26,9 @@ public:
         enum class Transition { Smooth, Instant } transition{ Transition::Smooth };
     };
 
-    BaseObject(interfaces::Model* model, uint32_t firstInstance = 0, uint32_t instanceCount = 1, AnimationConfig animConfig = {});
+    BaseObject(interfaces::Model* model, uint32_t firstInstance = 0, uint32_t instanceCount = 1)
+        : BaseObject(model, firstInstance, instanceCount, AnimationConfig{}) {}
+    BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount, AnimationConfig animConfig);
 
     BaseObject(const BaseObject&) = delete;
     BaseObject& operator=(const BaseObject&) = delete;

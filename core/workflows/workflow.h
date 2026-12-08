@@ -56,7 +56,8 @@ public:
     virtual void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) = 0;
     virtual void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) = 0;
 
-    void update(utils::ResourceIndex resourceIndex);
+    // records the command buffer of the frame again if it was asked for
+    virtual void update(utils::ResourceIndex resourceIndex);
     void raiseUpdateFlags();
 
     operator utils::vkDefault::CommandBuffers&();

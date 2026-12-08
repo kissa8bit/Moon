@@ -18,10 +18,10 @@ namespace moon::math {
     BaseVector& operator=(const BaseVector& v) { x0 = v.x0; x1 = v.x1; return *this; }
 
 #define BASE_VECTOR_OPERATOR_GENERATOR(op)                                                          \
-    BaseVector& operator op=(const type& c) { x0 op= c; x1 op= c; return *this; }                   \
-    BaseVector& operator op=(const BaseVector& v) { x0 op= v.x0; x1 op= v.x1; return *this; }       \
-    BaseVector operator op(const type& c) const { return BaseVector(*this) op= c; }                 \
-    BaseVector operator op(const BaseVector& v) const { return BaseVector(*this) op= v; }           \
+    BaseVector& operator op##=(const type& c) { x0 op##= c; x1 op##= c; return *this; }                   \
+    BaseVector& operator op##=(const BaseVector& v) { x0 op##= v.x0; x1 op##= v.x1; return *this; }       \
+    BaseVector operator op(const type& c) const { return BaseVector(*this) op##= c; }                 \
+    BaseVector operator op(const BaseVector& v) const { return BaseVector(*this) op##= v; }           \
     friend BaseVector operator op(const type& c, const BaseVector& v) { return v op c; }
 
 #define BASE_VECTOR_NORM_GENERATOR                                                                  \

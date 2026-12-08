@@ -5,6 +5,8 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
+#include <map>
+#include <memory>
 #include <mutex>
 
 namespace moon::utils {
@@ -15,11 +17,30 @@ private:
         uint64_t alignment{ 0 };
         uint64_t size{ 0 };
         std::string name{};
+        bool shared{ false };
     };
 
     uint64_t totalMemoryUsed{ 0 };
     std::unordered_map<VkDeviceMemory, Description> memoryMap;
     std::mutex mtx;
+
+    // One allocation cut into equal slots, for small buffers.
+    struct BlockKey {
+        VkDevice device{ VK_NULL_HANDLE };
+        uint32_t memoryType{ 0 };
+        VkDeviceSize slot{ 0 };
+        bool operator<(const BlockKey& other) const;
+    };
+    struct Block {
+        BlockKey key;
+        VkDeviceMemory memory{ VK_NULL_HANDLE };
+        void* mapped{ nullptr };
+        std::vector<uint32_t> freeSlots;
+        uint32_t used{ 0 };
+    };
+    std::map<BlockKey, std::vector<std::unique_ptr<Block>>> blocks;
+    std::unordered_map<VkDeviceMemory, Block*> blockOf;
+    std::mutex blocksMtx;
 
     Memory() = default;
     ~Memory();
@@ -44,6 +65,27 @@ public:
 
     void free(
         VkDeviceMemory memory);
+
+    // Phones allow only about 4096 allocations in all (maxMemoryAllocationCount),
+    // and every object holds a few small uniform buffers. Buffers up to sliceLimit
+    // take a slot of a shared block instead of an allocation of their own.
+    struct Slice {
+        VkDeviceMemory memory{ VK_NULL_HANDLE };
+        VkDeviceSize offset{ 0 };
+        void* mapped{ nullptr };
+    };
+    static constexpr VkDeviceSize sliceLimit = 64 * 1024;
+
+    VkResult allocateSlice(
+        VkPhysicalDevice physicalDevice,
+        VkDevice device,
+        VkMemoryRequirements requirements,
+        VkMemoryPropertyFlags properties,
+        Slice* slice);
+
+    void freeSlice(
+        VkDevice device,
+        const Slice& slice);
 
     void status();
 };

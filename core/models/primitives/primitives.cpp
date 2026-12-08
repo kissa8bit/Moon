@@ -36,7 +36,8 @@ void ShapeModel::render(uint32_t, VkCommandBuffer commandBuffer, VkPipelineLayou
 void ShapeModel::renderBB(uint32_t, VkCommandBuffer, VkPipelineLayout, const utils::vkDefault::DescriptorSets&) const {}
 
 RingModel::RingModel(const interfaces::PrimitiveMaterial& material)
-    : ShapeModel(interfaces::PrimitiveType::ring, 6 * segments, material)
+    // the band and two fans of the rounded ends
+    : ShapeModel(interfaces::PrimitiveType::ring, 6 * segments + 2 * 3 * (capSegments - 1), material)
 {}
 
 SphereModel::SphereModel(const interfaces::PrimitiveMaterial& material)

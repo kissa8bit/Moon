@@ -149,7 +149,7 @@ void Graphics::Base::update(VkDevice device, const utils::BuffersDatabase& bData
         const auto colorId = needPrevLayer ? layerPrefix(layerIndex - 1) + parameters.out.color : utils::AttachmentName("");
 
         utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorEmptyInfo());
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorEmptyInfo(parameters.in.emptyCubeTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(depthId, i));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(colorId, i));
         utils::descriptorSet::update(device, writes);

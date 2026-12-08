@@ -18,6 +18,15 @@ float rimGlow(const in float facing) {
     return mix(1.0, 0.15, smoothstep(0.0, pc.glowWidth, distanceToRim));
 }
 
+// the accent colour on the side facing shape.yzw, the longer the vector the narrower the patch
+vec3 accentGlow(const in vec3 normal) {
+    const float focus = length(object.shape.yzw);
+    if (focus <= 0.0) {
+        return vec3(0.0);
+    }
+    return object.accent.rgb * pow(max(dot(normal, object.shape.yzw / focus), 0.0), focus);
+}
+
 void main()
 {
     const vec3 eye = eyePosition();
@@ -36,6 +45,7 @@ void main()
     point.position = transpose(rotation) * (hit - inCenter);
     point.normal = normalize(hit - inCenter);
     point.frame = rotation;
+    point.cylinder = 0.0;
     const Surface surface = evaluateSurface(point);
 
     // discarded only after the surface took its screen space derivatives
@@ -44,5 +54,5 @@ void main()
     const vec4 clip = global.proj * global.view * vec4(hit, 1.0);
     gl_FragDepth = clip.z / clip.w;
 
-    writeGBuffer(surface, rimGlow(max(dot(point.normal, -ray), 0.0)));
+    writeGBuffer(surface, rimGlow(max(dot(point.normal, -ray), 0.0)), accentGlow(point.normal));
 }

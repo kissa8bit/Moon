@@ -9,7 +9,7 @@
 
 namespace moon::models {
 
-template <typename T1, size_t n, typename T2>
+template <typename T1, uint32_t n, typename T2>
 void convert(math::Vector<T1, n>& dst,const std::vector<T2>& src) {
     if (src.size() == n) {
         for (size_t i = 0; i < n; ++i) {
@@ -34,7 +34,7 @@ void convert(math::Quaternion<T1>& dst, const std::vector<T2>& src) {
     }
 }
 
-template <typename T1, size_t n, size_t m, typename T2>
+template <typename T1, uint32_t n, uint32_t m, typename T2>
 void convert(math::Matrix<T1, n, m>& dst, const std::vector<T2>& src) {
     if (src.size() == n * m) {
         const T2* data = src.data();

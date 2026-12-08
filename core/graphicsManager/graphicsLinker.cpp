@@ -82,7 +82,7 @@ void GraphicsLinker::createSyncObjects(VkDevice device) {
 
 void GraphicsLinker::update(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex){
     CHECK(commandBuffers.at(imageIndex.get()).reset());
-    CHECK(commandBuffers.at(imageIndex.get()).begin());
+    CHECK(commandBuffers.at(imageIndex.get()).begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
 
     std::vector<VkClearValue> clearValues = {VkClearValue{}};
     VkRenderPassBeginInfo renderPassInfo{};

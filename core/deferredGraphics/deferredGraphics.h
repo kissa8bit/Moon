@@ -21,6 +21,8 @@
 #include <workflows/selector.h>
 #include <workflows/shadow.h>
 #include <workflows/postProcessing.h>
+#include <workflows/symbols.h>
+#include <workflows/glow.h>
 
 #include <utils/pipelineNode.h>
 #include <utils/cursor.h>
@@ -37,6 +39,8 @@ struct Names {
     static inline const utils::BufferName camera{ "camera" };
     static inline const utils::ImageName whiteTexture{ "white" };
     static inline const utils::ImageName blackTexture{ "black" };
+    static inline const utils::ImageName transparentTexture{ "transparent" };
+    static inline const utils::ImageName blackCubeTexture{ "blackCube" };
 	static inline const interfaces::Light* nullDepthMapKey = nullptr;
 
     struct MainGraphics {
@@ -125,6 +129,24 @@ struct Names {
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
+    // lines of symbols laid over the frame, see workflows::SymbolsGraphics
+    struct Symbols {
+        static inline const workflows::WorkflowName name{ "Symbols" };
+        static inline const workflows::ParameterName param{ "Symbols" };
+        static inline const utils::AttachmentName prefix{ name + "." };
+        static inline const utils::AttachmentName color{ prefix + "color" };
+        static inline const utils::AttachmentName bloom{ prefix + "bloom" };
+    };
+
+    // glows laid over the frame and the symbols, see workflows::GlowGraphics
+    struct Glow {
+        static inline const workflows::WorkflowName name{ "Glow" };
+        static inline const workflows::ParameterName param{ "Glow" };
+        static inline const utils::AttachmentName prefix{ name + "." };
+        static inline const utils::AttachmentName color{ prefix + "color" };
+        static inline const utils::AttachmentName bloom{ prefix + "bloom" };
+    };
+
     struct Selector {
         static inline const workflows::WorkflowName name{ "Selector" };
         static inline const workflows::ParameterName param{ "Selector" };
@@ -172,6 +194,7 @@ private:
     utils::AttachmentsDatabase aDatabase;
 
     interfaces::Objects objects;
+    std::vector<const workflows::Glows*> glows;
     interfaces::Lights lights;
     interfaces::DepthMaps depthMaps;
     utils::DepthMap nullDepthMap;
@@ -189,6 +212,8 @@ private:
     workflows::SelectorParameters selectorParams;
     workflows::PostProcessingParameters postProcessingParams;
     workflows::ShadowGraphicsParameters shadowGraphicsParameters;
+    workflows::OverlayParameters symbolsParams;
+    workflows::OverlayParameters glowParams;
 
     DeferredLink linkMember;
 
@@ -227,6 +252,10 @@ public:
 
     void bind(interfaces::Object* object);
     bool remove(interfaces::Object* object);
+
+    // The list is read every frame as it is then, it has to live while it is bound (see workflows::Glow)
+    void bind(const workflows::Glows* glowList);
+    bool remove(const workflows::Glows* glowList);
 
     void bind(interfaces::Light* lightSource);
     bool remove(interfaces::Light* lightSource);

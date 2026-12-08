@@ -8,7 +8,7 @@
 
 namespace moon::interfaces {
 
-// The kind of an analytic primitive, selects the shaders that draw it.
+// The kind of an analytic primitive, selects the shaders that draw it into the G-buffer.
 enum class PrimitiveType : uint32_t {
     ring,
     sphere,
@@ -48,6 +48,9 @@ struct PrimitiveMaterial {
     // The object bloom colour is emitted by the whole surface. A positive width gathers it near
     // the edges: at both ends of the gap of a ring, along the silhouette of a sphere.
     float glowWidth{ 0.0f };
+    // The share of that colour which is painted on the surface instead of being emitted: 0 - it glows,
+    // 1 - it is the colour of the surface there and is lit as any other.
+    float glowPaint{ 0.0f };
 };
 
 // Push constant of the primitive pipelines, must match the block in shaders/base/primitive.glsl.
@@ -56,7 +59,7 @@ struct PrimitivePushConstant {
     uint32_t number;                // primitive index written to the G-buffer
 };
 
-static_assert(offsetof(PrimitivePushConstant, number) == 84, "the layout differs from the shader block");
+static_assert(offsetof(PrimitivePushConstant, number) == 88, "the layout differs from the shader block");
 static_assert(sizeof(PrimitivePushConstant) <= 128, "exceeds the push constant size guaranteed by Vulkan");
 
 // A model of an analytic primitive: it has no vertex or index buffers, the geometry is built

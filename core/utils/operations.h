@@ -270,6 +270,9 @@ namespace swapChain {
     VkPresentModeKHR queryingPresentMode(
             const std::vector<VkPresentModeKHR>&        availablePresentModes);
 
+    VkCompositeAlphaFlagBitsKHR queryingCompositeAlpha(
+            const VkSurfaceCapabilitiesKHR&             capabilities);
+
     VkExtent2D queryingExtent(
             Window*                                     window,
             const VkSurfaceCapabilitiesKHR&             capabilities);

@@ -20,13 +20,13 @@ namespace moon::math {
 #define MAT_EXPR(T, exp) T res{}; exp; return res;
 
 #define MAT_SCAL_OPERATOR_GENERATOR(op)                                                             \
-    BaseMatrix& operator op= (const type& c) { for_i_n mat[i] op= c; return *this; }                \
-    BaseMatrix operator op (const type& c) const { return BaseMatrix(*this) op= c; }                \
+    BaseMatrix& operator op##= (const type& c) { for_i_n mat[i] op##= c; return *this; }                \
+    BaseMatrix operator op (const type& c) const { return BaseMatrix(*this) op##= c; }                \
     friend BaseMatrix operator op (const type& c, const BaseMatrix& a) { return a op c; }
 
 #define MAT_LIN_OPERATOR_GENERATOR(op)                                                              \
-    BaseMatrix& operator op= (const BaseMatrix& a) { for_i_n mat[i] op= a.mat[i]; return *this;}    \
-    BaseMatrix operator op (const BaseMatrix& a) const { return BaseMatrix(*this) op= a;}
+    BaseMatrix& operator op##= (const BaseMatrix& a) { for_i_n mat[i] op##= a.mat[i]; return *this;}    \
+    BaseMatrix operator op (const BaseMatrix& a) const { return BaseMatrix(*this) op##= a;}
 
 MAT_TEMP_N_M class BaseMatrix {
 public:
@@ -108,8 +108,12 @@ public:
 
     Matrix() = default;
     Matrix(const type& mii) { for_i_n this->mat[i][i] = mii; }
-    Matrix(const RowVector vi, ...) {
-        std::va_list args; va_start(args, vi); for_i_n this->mat[i] = (i == 0 ? vi : va_arg(args, RowVector)); va_end(args);
+    // the rows, all n of them
+    template<typename... Rows>
+    Matrix(const RowVector& first, const Rows&... rest) {
+        static_assert(sizeof...(Rows) + 1 == n, "a matrix is made of all its rows");
+        const RowVector rows[] = { first, RowVector(rest)... };
+        for_i_n this->mat[i] = rows[i];
     }
     Matrix(const MAT_N_N& a) : MAT_N_N(a) {}
     Matrix& operator=(const MAT_N_N& a) { this->copy(a); return *this; }

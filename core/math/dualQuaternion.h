@@ -15,12 +15,12 @@ namespace moon::math {
 #define VEC_4 VEC_(4)
 
 #define DQUAT_LIN_OPERATOR_GENERATOR(op)                                                                    \
-    DualQuaternion& operator op= (const DualQuaternion& dq) { p op= dq.p; q op= dq.q; return *this; }       \
-    DualQuaternion operator op (const DualQuaternion& dq) const { return DualQuaternion(*this) op= dq; }
+    DualQuaternion& operator op##= (const DualQuaternion& dq) { p op##= dq.p; q op##= dq.q; return *this; }       \
+    DualQuaternion operator op (const DualQuaternion& dq) const { return DualQuaternion(*this) op##= dq; }
 
 #define DQUAT_SCAL_OPERATOR_GENERATOR(op)                                                                   \
-    DualQuaternion& operator op= (const type& c) { p op= c; q op= c; return *this; }                        \
-    DualQuaternion operator op (const type& c) const {  return DualQuaternion(*this) op= c; }               \
+    DualQuaternion& operator op##= (const type& c) { p op##= c; q op##= c; return *this; }                        \
+    DualQuaternion operator op (const type& c) const {  return DualQuaternion(*this) op##= c; }               \
     friend DualQuaternion operator op (const type& c, const DualQuaternion& q) { return q op c; }
 
 DQUAT_TEMP class DualQuaternion

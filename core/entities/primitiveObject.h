@@ -33,8 +33,13 @@ public:
     // Turns the pattern around the local Z axis. With one seed and the angle equal to their rotation
     // coaxial objects look cut out of one piece.
     PrimitiveObject& setPatternAngle(const float angle);
+    // Place of the pattern along the local Z axis. Rings with a depth above zero are layers of one block:
+    // equal radii of their patterns and depths a ring spacing apart make neighbours continue each other.
+    PrimitiveObject& setPatternDepth(const float depth);
     PrimitiveObject& setColor(std::optional<math::vec4> constant = std::nullopt, std::optional<math::vec4> factor = std::nullopt);
     PrimitiveObject& setBloom(const math::vec4& color);
+    // A second colour the object emits, where the model tells (see models/primitives.h)
+    PrimitiveObject& setAccent(const math::vec4& color);
 };
 
 } // moon::entities

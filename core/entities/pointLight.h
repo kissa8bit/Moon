@@ -23,7 +23,8 @@ public:
         float drop{ 1.0f };
     };
 
-    PointLight(const Props& props = {});
+    PointLight() : PointLight(Props{}) {}
+    PointLight(const Props& props);
     ~PointLight() override = default;
 
     PointLight(const PointLight&) = delete;

@@ -1,5 +1,10 @@
 #include "vkdefault.h"
 #include "operations.h"
+#include "memory.h"
+
+#include <iostream>
+#include <mutex>
+#include <unordered_map>
 
 #ifdef MOON_SHADER_EMBED
 #include <shaders_embedded.h>
@@ -15,7 +20,7 @@ VkSamplerCreateInfo vkDefault::sampler(){
         SamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
         SamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
         SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-        SamplerInfo.anisotropyEnable = VK_TRUE;
+        SamplerInfo.anisotropyEnable = VK_FALSE;
         SamplerInfo.maxAnisotropy = 1.0f;
         SamplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
         SamplerInfo.unnormalizedCoordinates = VK_FALSE;
@@ -23,7 +28,7 @@ VkSamplerCreateInfo vkDefault::sampler(){
         SamplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
         SamplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
         SamplerInfo.minLod = 0.0f;
-        SamplerInfo.maxLod = 0.0f;
+        SamplerInfo.maxLod = VK_LOD_CLAMP_NONE; // the view limits the mips; clamping here is slow on Mali
         SamplerInfo.mipLodBias = 0.0f;
     return SamplerInfo;
 }
@@ -37,6 +42,7 @@ VkSamplerCreateInfo vkDefault::depthSampler(){
         s.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         s.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         s.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+        s.maxLod = VK_LOD_CLAMP_NONE;
     return s;
 }
 
@@ -291,6 +297,50 @@ VkDescriptorSetLayoutBinding vkDefault::storageBufferVertexLayoutBinding(const u
         std::memcpy((void*)this, (void*)buff, sizeof(Name));                            \
     }
 
+namespace {
+
+// Debug names of the living shader modules, so a pipeline the driver refuses can say which shaders it had.
+class ShaderNames {
+private:
+    std::mutex mutex;
+    std::unordered_map<VkShaderModule, std::string> names;
+
+    ShaderNames() = default;
+
+public:
+    ShaderNames(const ShaderNames&) = delete;
+    ShaderNames& operator=(const ShaderNames&) = delete;
+
+    static ShaderNames& instance() {
+        static ShaderNames shaderNames;
+        return shaderNames;
+    }
+
+    void add(VkShaderModule module, std::string name) {
+        std::lock_guard<std::mutex> lock(mutex);
+        names[module] = std::move(name);
+    }
+
+    void remove(VkShaderModule module) {
+        std::lock_guard<std::mutex> lock(mutex);
+        names.erase(module);
+    }
+
+    std::string of(const std::vector<VkGraphicsPipelineCreateInfo>& infos) {
+        std::lock_guard<std::mutex> lock(mutex);
+        std::string result;
+        for (const auto& info : infos) {
+            for (uint32_t i = 0; i < info.stageCount; i++) {
+                const auto it = names.find(info.pStages[i].module);
+                result += (result.empty() ? "" : ", ") + (it != names.end() ? it->second : std::string("unknown"));
+            }
+        }
+        return result;
+    }
+};
+
+}
+
 template<typename Descriptor>
 Descriptor release(Descriptor& descriptor) {
     Descriptor temp = descriptor;
@@ -299,7 +349,15 @@ Descriptor release(Descriptor& descriptor) {
 }
 
 vkDefault::Pipeline::Pipeline(VkDevice device, const std::vector<VkGraphicsPipelineCreateInfo>& graphicsPipelineCreateInfos) : device(device) {
-    CHECK(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, static_cast<uint32_t>(graphicsPipelineCreateInfos.size()), graphicsPipelineCreateInfos.data(), nullptr, &descriptor));
+    const VkResult result = vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, static_cast<uint32_t>(graphicsPipelineCreateInfos.size()), graphicsPipelineCreateInfos.data(), nullptr, &descriptor);
+    if (result == VK_SUCCESS) return;
+
+    const std::string shaders = ShaderNames::instance().of(graphicsPipelineCreateInfos);
+    if (surveyFailures) {
+        std::cerr << "[ Pipeline ] VkResult " << result << " : the driver refused " << shaders << std::endl;
+        return;
+    }
+    debug::checkResult(result, "graphics pipeline of " + shaders + " in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
 }
 
 vkDefault::Pipeline::Pipeline(VkDevice device, const VkComputePipelineCreateInfo& computePipelineCreateInfo) : device(device) {
@@ -370,10 +428,12 @@ vkDefault::ShaderModule::ShaderModule(VkDevice device, const std::filesystem::pa
 #else
     shaderModule = moon::utils::shaderModule::create(device, moon::utils::shaderModule::readFile(shaderPath));
 #endif
+    ShaderNames::instance().add(shaderModule, (shaderPath.parent_path().filename() / shaderPath.filename()).generic_string());
 }
 
 vkDefault::ShaderModule::~ShaderModule() {
     if (shaderModule) {
+        ShaderNames::instance().remove(shaderModule);
         vkDestroyShaderModule(device, shaderModule, nullptr);
         shaderModule = VK_NULL_HANDLE;
     }
@@ -672,6 +732,11 @@ VKDEFAULT_MAKE_SWAP(Image)
 VKDEFAULT_MAKE_DESCRIPTOR(Image, VkImage)
 
 vkDefault::Buffer::~Buffer() {
+    if (shared) {
+        if (descriptor) vkDestroyBuffer(device, release(descriptor), nullptr);
+        if (memory) Memory::instance().freeSlice(device, Memory::Slice{ release(memory), memoryoffset, nullptr });
+        return;
+    }
     utils::buffer::destroy(device, descriptor, memory);
 }
 
@@ -681,7 +746,29 @@ vkDefault::Buffer::Buffer(
     VkDeviceSize                    size,
     VkBufferUsageFlags              usage,
     VkMemoryPropertyFlags           properties) : memorysize(size), device(device) {
-    CHECK(utils::buffer::create(physicalDevice, device, size, usage, properties, &descriptor, &memory));
+    VkBufferCreateInfo bufferInfo{};
+        bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        bufferInfo.size = size;
+        bufferInfo.usage = usage;
+        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    CHECK(vkCreateBuffer(device, &bufferInfo, nullptr, &descriptor));
+
+    VkMemoryRequirements requirements;
+    vkGetBufferMemoryRequirements(device, descriptor, &requirements);
+
+    if (requirements.size <= Memory::sliceLimit) {
+        Memory::Slice slice;
+        CHECK(Memory::instance().allocateSlice(physicalDevice, device, requirements, properties, &slice));
+        memory = slice.memory;
+        memoryoffset = slice.offset;
+        memorymap = slice.mapped;
+        shared = true;
+        CHECK(vkBindBufferMemory(device, descriptor, memory, memoryoffset));
+        return;
+    }
+
+    CHECK(Memory::instance().allocate(physicalDevice, device, requirements, properties, &memory));
+    CHECK(vkBindBufferMemory(device, descriptor, memory, 0));
     if (properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT || properties & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) {
         CHECK(vkMapMemory(device, memory, 0, size, 0, &memorymap));
     }
@@ -758,7 +845,7 @@ VkResult vkDefault::SwapchainKHR::reset(const VkDevice& logical, const utils::vk
         createInfo.pQueueFamilyIndices = queueFamilyIndices.data();
         createInfo.queueFamilyIndexCount = static_cast<uint32_t>(queueFamilyIndices.size());
         createInfo.preTransform = supportDetails.capabilities.currentTransform;
-        createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+        createInfo.compositeAlpha = swapChain::queryingCompositeAlpha(supportDetails.capabilities);
         createInfo.presentMode = swapChain::queryingPresentMode(supportDetails.presentModes);
         createInfo.clipped = VK_TRUE;
         createInfo.oldSwapchain = VK_NULL_HANDLE;
@@ -766,13 +853,20 @@ VkResult vkDefault::SwapchainKHR::reset(const VkDevice& logical, const utils::vk
 }
 
 vkDefault::SwapchainKHR::~SwapchainKHR() {
+    destroy();
+}
+
+void vkDefault::SwapchainKHR::destroy() {
     if (descriptor) vkDestroySwapchainKHR(device, release(descriptor), nullptr);
 }
 
 std::vector<VkImage> vkDefault::SwapchainKHR::images() const {
-    uint32_t count = imageInfo.Count;
+    // minImageCount is only the least: drivers may make more (Adreno does).
+    uint32_t count = 0;
+    CHECK(vkGetSwapchainImagesKHR(device, descriptor, &count, nullptr));
     std::vector<VkImage> result(count);
     CHECK(vkGetSwapchainImagesKHR(device, descriptor, &count, result.data()));
+    result.resize(count);
     return result;
 }
 
@@ -837,10 +931,10 @@ VkResult vkDefault::CommandBuffer::reset() const {
     return vkResetCommandBuffer(descriptor, 0);
 }
 
-VkResult vkDefault::CommandBuffer::begin() const {
+VkResult vkDefault::CommandBuffer::begin(VkCommandBufferUsageFlags flags) const {
     VkCommandBufferBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = 0;
+    beginInfo.flags = flags;
     beginInfo.pInheritanceInfo = nullptr;
     return vkBeginCommandBuffer(descriptor, &beginInfo);
 }

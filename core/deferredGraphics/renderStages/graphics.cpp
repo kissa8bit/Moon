@@ -45,13 +45,20 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
 
 void Graphics::createRenderPass()
 {
+    // what nobody reads after the pass is not written out of it
+    const bool first = layerIndex == LayerIndex(0);
+    const bool beforeNext = layerIndex.get() + 1 < parameters.layersCount;
+    const auto kept = [](VkAttachmentDescription description, bool store) {
+        if (!store) description.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        return description;
+    };
     utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
         utils::Attachments::imageDescription(deferredAttachments.image().format()),
         utils::Attachments::imageDescription(deferredAttachments.bloom().format()),
-        utils::Attachments::imageDescription(deferredAttachments.normal().format()),
-        utils::Attachments::imageDescription(deferredAttachments.color().format()),
-        utils::Attachments::imageDescription(deferredAttachments.emission().format()),
-        utils::Attachments::depthStencilDescription(deferredAttachments.depth().format())
+        kept(utils::Attachments::imageDescription(deferredAttachments.normal().format()), first && parameters.readAfterPass.normal),
+        kept(utils::Attachments::imageDescription(deferredAttachments.color().format()), (first && parameters.readAfterPass.color) || beforeNext),
+        kept(utils::Attachments::imageDescription(deferredAttachments.emission().format()), first && parameters.readAfterPass.emission),
+        kept(utils::Attachments::depthStencilDescription(deferredAttachments.depth().format()), (first && parameters.readAfterPass.depth) || beforeNext)
     };
 
     utils::vkDefault::SubpassInfos subpassInfos;

@@ -27,6 +27,17 @@ void GraphicsManager::reset(utils::Window* window){
     }
 }
 
+void GraphicsManager::releaseSurface() {
+    deviceWaitIdle();
+    swapChainKHR.release();
+    surface = utils::vkDefault::Surface();
+}
+
+void GraphicsManager::resetSurface(utils::Window* window) {
+    moon::utils::debug::checkResult(createSurface(window), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
+    reset(window);
+}
+
 VkResult GraphicsManager::createInstance(utils::Window* window){
     VkApplicationInfo appInfo{};
         appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -115,11 +126,11 @@ VkResult GraphicsManager::createSurface(utils::Window* window){
     return VK_SUCCESS;
 }
 
-VkResult GraphicsManager::createSwapChain(utils::Window* window, int32_t maxImageCount){
+VkResult GraphicsManager::createSwapChain(utils::Window* window, uint32_t imageCount){
     CHECK_M(window, "[ GraphicsManager::createSwapChain ] Window is nullptr");
     CHECK_M(surface, "[ GraphicsManager::createSwapChain ] surface is VK_NULL_HANDLE");
     CHECK_M(activeDevice, "[ GraphicsManager::activeDevice ] device is nullptr");
-    return swapChainKHR.reset(activeDevice, window, surface, maxImageCount);
+    return swapChainKHR.reset(activeDevice, window, surface, imageCount);
 }
 
 VkResult GraphicsManager::createLinker(){
@@ -201,7 +212,7 @@ VkExtent2D              GraphicsManager::getImageExtent()   const {return swapCh
 utils::ResourceIndex    GraphicsManager::getResourceIndex() const {return resourceIndex;}
 uint32_t                GraphicsManager::getResourceCount() const {return resourceCount;}
 utils::ImageIndex       GraphicsManager::getImageIndex()    const {return imageIndex;}
-uint32_t                GraphicsManager::getImageCount()    const {return imageCount;}
+uint32_t                GraphicsManager::getImageCount()    const {return swapChainKHR.info().Count;}
 
 std::vector<uint32_t> GraphicsManager::makeScreenshot() const {
     return swapChainKHR.makeScreenshot(imageIndex);

@@ -34,31 +34,38 @@ private:
     utils::vkDefault::Fences                fences;
 
     utils::ImageIndex imageIndex{0};
-    uint32_t imageCount{0};
+    uint32_t imageCount{0};     // asked for; the swapchain says how many there are
     utils::ResourceIndex resourceIndex{0};
     uint32_t resourceCount{0};
 
     VkResult createInstance(utils::Window* window);
     VkResult createDevice(const VkPhysicalDeviceFeatures& deviceFeatures = {});
     VkResult createSurface(utils::Window* window);
-    VkResult createSwapChain(utils::Window * window, int32_t maxImageCount = -1);
+    VkResult createSwapChain(utils::Window * window, uint32_t imageCount);
     VkResult createLinker();
     VkResult createSyncObjects();
 
 public:
-    GraphicsManager(utils::Window* window, uint32_t imageCount = 0, uint32_t resourceCount = 1, const VkPhysicalDeviceFeatures& deviceFeatures = {});
+    // As imageCount: as many swapchain images as the surface suits best (see utils::SwapChain::reset).
+    static constexpr uint32_t autoImageCount = utils::SwapChain::autoImageCount;
+
+    GraphicsManager(utils::Window* window, uint32_t imageCount = autoImageCount, uint32_t resourceCount = 1, const VkPhysicalDeviceFeatures& deviceFeatures = {});
 
     VkInstance              getInstance() const;
     VkExtent2D              getImageExtent() const;
     utils::ResourceIndex    getResourceIndex() const;
     uint32_t                getResourceCount() const;
     utils::ImageIndex       getImageIndex() const;
-    uint32_t                getImageCount() const;
+    uint32_t                getImageCount() const;  // the images the swapchain has, not the ones asked for
 
     void setDevice(utils::PhysicalDevice::Index deviceIndex);
     void setGraphics(GraphicsInterface* graphics);
 
     void reset(utils::Window* window);
+    // The window loses its surface (a phone app goes to the background): nothing may be drawn until it is
+    // there again and resetSurface is called.
+    void releaseSurface();
+    void resetSurface(utils::Window* window);
 
     VkResult checkNextFrame();
     VkResult drawFrame();

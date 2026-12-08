@@ -2,7 +2,12 @@
 
 #include "memory.h"
 
+#if __has_include(<vulkan/vk_enum_string_helper.h>)
 #include <vulkan/vk_enum_string_helper.h>
+#else
+// the headers of Android have no names of the results
+static std::string string_VkResult(VkResult result) { return "VkResult " + std::to_string(int(result)); }
+#endif
 
 #include <set>
 #include <utility>
@@ -320,7 +325,7 @@ VkCommandBuffer singleCommandBuffer::create(VkDevice device, VkCommandPool comma
 
     VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        beginInfo.flags = 0;
+        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     CHECK(result = vkBeginCommandBuffer(commandBuffer, &beginInfo));
 
     return commandBuffer;
@@ -611,16 +616,34 @@ uint32_t swapChain::queryingSupportImageCount(VkPhysicalDevice device, VkSurface
 }
 
 VkSurfaceFormatKHR swapChain::queryingSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) {
-    for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
-        {
-            return availableFormat;
+    // the phones mostly have RGBA instead of BGRA
+    for (const VkFormat format : { VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB }) {
+        for (const auto& availableFormat : availableFormats) {
+            if (availableFormat.format == format && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                return availableFormat;
+            }
         }
     }
     return availableFormats[0];
 }
 
+VkCompositeAlphaFlagBitsKHR swapChain::queryingCompositeAlpha(const VkSurfaceCapabilitiesKHR& capabilities) {
+    // the phones often have only the inherited one
+    for (const auto alpha : { VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR,
+                              VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR, VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR }) {
+        if (capabilities.supportedCompositeAlpha & alpha) {
+            return alpha;
+        }
+    }
+    return VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+}
+
 VkPresentModeKHR swapChain::queryingPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes) {
+#ifdef __ANDROID__
+    // a phone draws no more frames than the screen shows: the battery
+    (void)availablePresentModes;
+    return VK_PRESENT_MODE_FIFO_KHR;
+#endif
     for (const auto& availablePresentMode : availablePresentModes)
     {
         if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)

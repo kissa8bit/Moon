@@ -121,7 +121,7 @@ function(moon_generate_embed_header)
         OUTPUT  "${_HEADER}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/generated"
         COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_SOURCE_DIR}/scripts/spv_to_header.py"
+                "${Moon_SOURCE_DIR}/scripts/spv_to_header.py"
                 "--output" "${_HEADER}"
                 ${ALL_SPV}
         DEPENDS ${ALL_SPV}

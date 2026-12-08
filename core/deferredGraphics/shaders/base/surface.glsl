@@ -17,13 +17,18 @@
 // how much longer the scratches of a brushed surface are than wide
 #define BRUSH_STRETCH 32.0
 // how much a stone is stretched along the direction of its veins
-#define VEIN_STRETCH 2.1
+#define VEIN_STRETCH 3.2
 
 struct SurfacePoint {
     vec3 position;  // pattern coordinates in object space units, they move with the object
     vec3 normal;    // geometric normal in world space
     mat3 frame;     // world space directions of the pattern axes
+    // The flat patterns (brushed, crumbs) lie on the XY planes, or with a radius on the cylinder of this
+    // radius around Z: there the position is on the cylinder and XY changes only along it.
+    float cylinder;
 };
+
+#define TWO_PI 6.28318531
 
 struct Surface {
     vec3 normal;
@@ -62,7 +67,13 @@ vec4 grain(const in vec3 position, const in vec3 offset, out float lost) {
     return relief(cells, 2.03 * cells, offset, lost);
 }
 
-vec4 brushed(const in vec3 position, const in vec3 offset, out float lost) {
+vec4 brushed(const in vec3 position, const in float cylinder, const in vec3 offset, out float lost) {
+    if (cylinder > 0.0) {
+        // along the circles of the cylinder, across them is Z
+        const vec3 cells = vec3(position.xy / BRUSH_STRETCH, position.z) / pc.patternScale;
+        const vec4 value = relief(cells, 2.3 * cells, offset, lost);
+        return vec4(value.x, value.yz / BRUSH_STRETCH, value.w);
+    }
     const float radius = max(length(position.xy), 1e-5);
     const vec2 outward = position.xy / radius;
     // cells are long along the circles around the Z axis and narrow across them
@@ -77,9 +88,24 @@ const vec2 chipFaces[4] = vec2[](vec2(1.0, 0.45), vec2(-1.0, 0.3), vec2(0.15, -1
 // Chips of crushed stone scattered over the local XY plane: one per cell of a jittered grid,
 // each is a quadrangle with bevelled sides and a tilted top, turned and toned at random.
 // The highest chip covers the others.
-vec4 crumbs(const in vec3 position, const in vec3 offset, out float lost) {
-    const vec2 cells = position.xy / pc.patternScale + offset.xy;
-    const float fade = detailFade(vec3(cells, 0.0));
+// On a cylinder the grid is wrapped around it: a whole number of cells around, so there is no seam.
+vec4 crumbs(const in vec3 position, const in float cylinder, const in vec3 offset, out float lost) {
+    vec2 cells;
+    vec3 footprint;     // changes as fast as the cells, without the jump of the angle on the cylinder
+    vec3 gritCells;
+    int around = 0;     // cells around the cylinder
+    if (cylinder > 0.0) {
+        around = max(int(round(TWO_PI * cylinder / pc.patternScale)), 1);
+        const float perUnit = float(around) / (TWO_PI * cylinder);
+        cells = vec2(atan(position.y, position.x) / TWO_PI * float(around), position.z / pc.patternScale + offset.y);
+        footprint = vec3(position.xy * perUnit, cells.y);
+        gritCells = 3.1 * position / pc.patternScale + offset;
+    } else {
+        cells = position.xy / pc.patternScale + offset.xy;
+        footprint = vec3(cells, 0.0);
+        gritCells = vec3(3.1 * cells, 0.5);
+    }
+    const float fade = detailFade(footprint);
     lost = 1.0 - fade;
 
     const ivec2 base = ivec2(floor(cells));
@@ -89,7 +115,8 @@ vec4 crumbs(const in vec3 position, const in vec3 offset, out float lost) {
     for (int y = -1; y <= 1; ++y) {
         for (int x = -1; x <= 1; ++x) {
             const ivec2 cell = base + ivec2(x, y);
-            const uint hash = latticeHash(ivec3(cell, 0));
+            const ivec2 wrapped = around > 0 ? ivec2((cell.x % around + around) % around, cell.y) : cell;
+            const uint hash = latticeHash(ivec3(wrapped, 0));
             const vec4 chip = unpackUnorm4x8(hash);                 // xy - centre, z - size, w - tone
             const vec4 turn = unpackSnorm4x8(hash * 2654435761u);   // xy - top tilt, zw - direction
             const float size = mix(0.35, 0.75, chip.z);
@@ -119,14 +146,19 @@ vec4 crumbs(const in vec3 position, const in vec3 offset, out float lost) {
 
     // the gaps between the chips are dark, the border is as soft as one pixel
     const float cover = smoothstep(0.0, max(fwidth(height), 0.02), height);
-    const float grit = noise(vec3(3.1 * cells, 0.5)).x;
+    const float grit = noise(gritCells).x;
     const float value = mix(-1.0, 0.8 * tone + 0.2, cover) + 0.5 * grit;
+    if (cylinder > 0.0) {
+        // the slope along the cells: around the cylinder and along Z
+        const vec2 tangent = vec2(-position.y, position.x) / max(length(position.xy), 1e-5);
+        return fade * vec4(value, cover * slope.x * tangent, cover * slope.y);
+    }
     return fade * vec4(value, cover * slope, 0.0);
 }
 
-// distance to the line where the noise crosses zero, estimated with its gradient
+// distance to the surface where the noise crosses zero, estimated with its gradient
 float zeroDistance(const in vec4 value) {
-    return value.x / max(length(value.yz), 0.7);
+    return value.x / max(length(value.yzw), 0.7);
 }
 
 // 1 along the zero lines. The width is measured in the noise cells and stays even where the noise
@@ -136,11 +168,14 @@ float zeroLine(const in float distance, const in float width) {
     return (width / max(drawn, 1e-5)) * (1.0 - smoothstep(0.5 * drawn, 1.5 * drawn, abs(distance)));
 }
 
-// A polished stone cut along the local XY plane: x of the result - cloudiness of the stone,
-// vein - 1 inside the veins. The veins are the zero lines of a noise sampled through a warped domain.
+// A polished stone: x of the result - cloudiness of the stone, vein - 1 inside the veins. The veins are
+// the places where a noise sampled through a warped domain crosses zero, as the cut of the stone shows them.
 vec4 veined(const in vec3 position, const in vec3 offset, out float vein) {
-    const vec2 slab = mat2(0.82, -0.57, 0.57, 0.82) * position.xy; // the veins run diagonally
-    const vec3 cells = vec3(slab / vec2(VEIN_STRETCH, 1.0) / pc.patternScale, 0.0) + offset;
+    // the stone is stretched along a direction which crosses all three axes: the veins run diagonally
+    // on the flat cuts as well as on the cylinders
+    const vec3 along = vec3(0.60, 0.42, 0.68);
+    const vec3 slab = position - along * dot(position, along) * (1.0 - 1.0 / VEIN_STRETCH);
+    const vec3 cells = slab / pc.patternScale + offset;
     const vec2 bend = vec2(noise(0.9 * cells + 19.1).x, noise(0.9 * cells + 47.3).x);
     const float rippleFade = detailFade(3.1 * cells);
     const vec2 ripple = rippleFade * vec2(noise(3.1 * cells + 7.7).x, noise(3.1 * cells + 29.9).x);
@@ -154,7 +189,7 @@ vec4 veined(const in vec3 position, const in vec3 offset, out float vein) {
     const float hair = zeroLine(zeroDistance(noise(2.3 * warped + 13.7)), 0.8 * width) * smoothstep(-0.25, 0.35, bend.x);
     // small flecks of the same mineral, they gather around the main veins
     const float halo = 1.0 - smoothstep(0.0, 14.0 * width, abs(toTrunk));
-    const vec3 dust = vec3(position.xy / pc.patternScale * 25.0, 0.5) + offset.zxy;
+    const vec3 dust = position / pc.patternScale * 25.0 + vec3(0.0, 0.0, 0.5) + offset.zxy;
     const float grains = noise(dust).x;
     const float rarity = 0.86 - 0.42 * halo; // almost none far from the veins
     const float flecks = detailFade(dust) * smoothstep(rarity, rarity + 0.04 + fwidth(grains), grains);
@@ -204,9 +239,9 @@ Surface evaluateSurface(const in SurfacePoint point) {
         if (pc.pattern == PATTERN_GRAIN) {
             pattern = grain(position, offset, lost);
         } else if (pc.pattern == PATTERN_BRUSHED) {
-            pattern = brushed(position, offset, lost);
+            pattern = brushed(position, point.cylinder, offset, lost);
         } else if (pc.pattern == PATTERN_CRUMBS) {
-            pattern = crumbs(position, offset, lost);
+            pattern = crumbs(position, point.cylinder, offset, lost);
         }
     }
     const float bump = pc.bumpStrength * mix(1.0, pc.wearBump, wear);

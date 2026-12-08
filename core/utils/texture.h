@@ -103,7 +103,8 @@ public:
 
     enum class EmptyType {
         Black,
-        White
+        White,
+        Transparent
 	};
 
     static Texture createEmpty(const PhysicalDevice&, VkCommandPool, EmptyType type = EmptyType::Black);

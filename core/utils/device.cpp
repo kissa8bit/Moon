@@ -1,7 +1,94 @@
 #include "device.h"
 #include "operations.h"
 
+#include <iostream>
+#include <iterator>
+
 namespace moon::utils {
+
+namespace {
+
+// Field names of VkPhysicalDeviceFeatures, in declaration order.
+constexpr const char* featureNames[] = {
+    "robustBufferAccess",
+    "fullDrawIndexUint32",
+    "imageCubeArray",
+    "independentBlend",
+    "geometryShader",
+    "tessellationShader",
+    "sampleRateShading",
+    "dualSrcBlend",
+    "logicOp",
+    "multiDrawIndirect",
+    "drawIndirectFirstInstance",
+    "depthClamp",
+    "depthBiasClamp",
+    "fillModeNonSolid",
+    "depthBounds",
+    "wideLines",
+    "largePoints",
+    "alphaToOne",
+    "multiViewport",
+    "samplerAnisotropy",
+    "textureCompressionETC2",
+    "textureCompressionASTC_LDR",
+    "textureCompressionBC",
+    "occlusionQueryPrecise",
+    "pipelineStatisticsQuery",
+    "vertexPipelineStoresAndAtomics",
+    "fragmentStoresAndAtomics",
+    "shaderTessellationAndGeometryPointSize",
+    "shaderImageGatherExtended",
+    "shaderStorageImageExtendedFormats",
+    "shaderStorageImageMultisample",
+    "shaderStorageImageReadWithoutFormat",
+    "shaderStorageImageWriteWithoutFormat",
+    "shaderUniformBufferArrayDynamicIndexing",
+    "shaderSampledImageArrayDynamicIndexing",
+    "shaderStorageBufferArrayDynamicIndexing",
+    "shaderStorageImageArrayDynamicIndexing",
+    "shaderClipDistance",
+    "shaderCullDistance",
+    "shaderFloat64",
+    "shaderInt64",
+    "shaderInt16",
+    "shaderResourceResidency",
+    "shaderResourceMinLod",
+    "sparseBinding",
+    "sparseResidencyBuffer",
+    "sparseResidencyImage2D",
+    "sparseResidencyImage3D",
+    "sparseResidency2Samples",
+    "sparseResidency4Samples",
+    "sparseResidency8Samples",
+    "sparseResidency16Samples",
+    "sparseResidencyAliased",
+    "variableMultisampleRate",
+    "inheritedQueries",
+};
+constexpr size_t featureCount = sizeof(VkPhysicalDeviceFeatures) / sizeof(VkBool32);
+static_assert(std::size(featureNames) == featureCount, "VkPhysicalDeviceFeatures changed");
+
+// Keeps only the requested features the device has, so a missing optional one
+// (anisotropy, wireframe on many phones) does not fail vkCreateDevice.
+VkPhysicalDeviceFeatures supportedOf(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& requested, const std::string& deviceName) {
+    VkPhysicalDeviceFeatures available{};
+    vkGetPhysicalDeviceFeatures(physicalDevice, &available);
+
+    VkPhysicalDeviceFeatures enabled = requested;
+    auto* enabledFlags = reinterpret_cast<VkBool32*>(&enabled);
+    const auto* availableFlags = reinterpret_cast<const VkBool32*>(&available);
+    for (size_t i = 0; i < featureCount; i++) {
+        if (enabledFlags[i] && !availableFlags[i]) {
+            enabledFlags[i] = VK_FALSE;
+            std::cerr << "[ PhysicalDevice ] " << deviceName << " has no " << featureNames[i] << ", going without it" << std::endl;
+        }
+    }
+    return enabled;
+}
+
+}
+
 
 Device::~Device() {
     if (descriptor) {
@@ -120,8 +207,20 @@ PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, VkPhysicalDevice
     vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
     props.index = (static_cast<uint64_t>(physicalDeviceProperties.vendorID) << 32) | static_cast<uint64_t>(physicalDeviceProperties.deviceID);
     props.type = physicalDeviceProperties.deviceType;
-    props.deviceFeatures = deviceFeatures;
     props.name = physicalDeviceProperties.deviceName;
+
+#ifndef DEBUG_PRINT_DISABLE
+    // The limits that differ most between phones, for the log of a device we can't hold.
+    const auto& limits = physicalDeviceProperties.limits;
+    std::cout << "[ PhysicalDevice ] " << props.name
+              << ", Vulkan " << VK_API_VERSION_MAJOR(physicalDeviceProperties.apiVersion) << "." << VK_API_VERSION_MINOR(physicalDeviceProperties.apiVersion) << "." << VK_API_VERSION_PATCH(physicalDeviceProperties.apiVersion)
+              << ", driver " << physicalDeviceProperties.driverVersion
+              << ", maxBoundDescriptorSets " << limits.maxBoundDescriptorSets
+              << ", maxMemoryAllocationCount " << limits.maxMemoryAllocationCount
+              << ", maxPerStageDescriptorSamplers " << limits.maxPerStageDescriptorSamplers
+              << ", maxColorAttachments " << limits.maxColorAttachments << std::endl;
+#endif
+    props.deviceFeatures = supportedOf(physicalDevice, deviceFeatures, props.name);
     props.deviceExtensions = deviceExtensions;
 }
 

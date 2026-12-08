@@ -140,6 +140,15 @@ void Attachments::swap(Attachments& other) noexcept {
 Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, const VkClearValue& clear, VkSamplerCreateInfo samplerInfo)
     : imageInfo(imageInfo), imageClearValue(clear)
 {
+    // Phones often can't filter float32 and depth formats: sampling them LINEAR is undefined there.
+    VkFormatProperties formatProperties;
+    vkGetPhysicalDeviceFormatProperties(physicalDevice, imageInfo.Format, &formatProperties);
+    if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !samplerInfo.compareEnable) {
+        samplerInfo.magFilter = VK_FILTER_NEAREST;
+        samplerInfo.minFilter = VK_FILTER_NEAREST;
+        samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    }
+
     instances.resize(imageInfo.Count);
     for(auto& instance : instances){
         instance = Attachment(physicalDevice, device, imageInfo, usage);

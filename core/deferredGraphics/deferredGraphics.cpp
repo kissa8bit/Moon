@@ -1,6 +1,8 @@
 #include "deferredGraphics.h"
 
+#include <algorithm>
 #include <cstring>
+#include <initializer_list>
 
 #include <utils/types.h>
 #include <utils/operations.h>
@@ -24,6 +26,8 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     (workflowsParameters[Names::Scattering::param] = &scatteringParams)->enable = false;
     (workflowsParameters[Names::BoundingBox::param] = &bbParams)->enable = false;
     (workflowsParameters[Names::Selector::param] = &selectorParams)->enable = false;
+    (workflowsParameters[Names::Symbols::param] = &symbolsParams)->enable = true;
+    (workflowsParameters[Names::Glow::param] = &glowParams)->enable = true;
 
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
@@ -53,6 +57,10 @@ void DeferredGraphics::reset()
     aDatabase.addEmptyTexture(Names::blackTexture, &emptyTextures[Names::blackTexture]);
     emptyTextures[Names::whiteTexture] = utils::Texture::createEmpty(*device, commandPool, utils::Texture::EmptyType::White);
     aDatabase.addEmptyTexture(Names::whiteTexture, &emptyTextures[Names::whiteTexture]);
+    emptyTextures[Names::transparentTexture] = utils::Texture::createEmpty(*device, commandPool, utils::Texture::EmptyType::Transparent);
+    aDatabase.addEmptyTexture(Names::transparentTexture, &emptyTextures[Names::transparentTexture]);
+    emptyTextures[Names::blackCubeTexture] = utils::CubeTexture::createEmpty(*device, commandPool, utils::Texture::EmptyType::Black);
+    aDatabase.addEmptyTexture(Names::blackCubeTexture, &emptyTextures[Names::blackCubeTexture]);
     if (depthMaps.find(Names::nullDepthMapKey) == depthMaps.end()) {
         const utils::vkDefault::ImageInfo shadowsInfo{ resourceCount, VK_FORMAT_D32_SFLOAT, {1,1}, VK_SAMPLE_COUNT_1_BIT };
         depthMaps[Names::nullDepthMapKey] = utils::DepthMap(*device, commandPool, shadowsInfo);
@@ -85,6 +93,7 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.in.camera = &params.cameraObject;
     graphicsParams.in.cullingCamera = &params.cullingCamera;
     graphicsParams.in.nullDepthMapKey = Names::nullDepthMapKey;
+    graphicsParams.in.emptyCubeTexture = Names::blackCubeTexture;
     graphicsParams.out.image = Names::MainGraphics::image;
     graphicsParams.out.bloom = Names::MainGraphics::bloom;
     graphicsParams.out.normal = Names::MainGraphics::GBuffer::normal;
@@ -94,6 +103,21 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.shadersPath = params.shadersPath;
     graphicsParams.imageInfo = imageInfo;
     graphicsParams.disableFaceCulling = params.disableFaceCulling;
+    graphicsParams.layersCount = params.layersCount;
+
+    // Who reads the G-buffer of layer 0 after its render pass (the image and the bloom are always read by
+    // LayersCombiner). An allocated workflow counts even while disabled: enable is switched on the fly, the
+    // allocation changes only by reset, which comes here again. A workflow that reads the G-buffer must be
+    // added here, or it reads what was never stored.
+    const auto allocated = [this](std::initializer_list<workflows::WorkflowName> names) {
+        return std::any_of(names.begin(), names.end(), [this](const workflows::WorkflowName& name) {
+            return params.workflowsToAllocate.count(name) > 0; });
+    };
+    graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name });
+    graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name });
+    graphicsParams.readAfterPass.emission = false;
+    graphicsParams.readAfterPass.depth = allocated({ Names::LayersCombiner::name, Names::Symbols::name, Names::Glow::name, Names::Scattering::name,
+        Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
 	const auto l0 = layerPrefix(LayerIndex(0));
 
@@ -129,7 +153,6 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.in.camera = &params.cameraObject;
     layersCombinerParams.in.color = Names::MainGraphics::image;
     layersCombinerParams.in.bloom = Names::MainGraphics::bloom;
-    layersCombinerParams.in.normal = Names::MainGraphics::GBuffer::normal;
     layersCombinerParams.in.depth = Names::MainGraphics::GBuffer::depth;
     layersCombinerParams.in.skyboxColor = Names::Skybox::color;
     layersCombinerParams.in.skyboxBloom = Names::Skybox::bloom;
@@ -138,6 +161,11 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.in.ssao = Names::SSAO::output;
     layersCombinerParams.in.defaultDepthTexture = Names::whiteTexture;
     layersCombinerParams.in.whiteTexture = Names::whiteTexture;
+    layersCombinerParams.in.transparentTexture = Names::transparentTexture;
+    layersCombinerParams.in.symbolsColor = Names::Symbols::color;
+    layersCombinerParams.in.symbolsBloom = Names::Symbols::bloom;
+    layersCombinerParams.in.glowColor = Names::Glow::color;
+    layersCombinerParams.in.glowBloom = Names::Glow::bloom;
     layersCombinerParams.out.color = Names::LayersCombiner::color;
     layersCombinerParams.out.bloom = Names::LayersCombiner::bloom;
     layersCombinerParams.out.blur = Names::LayersCombiner::blur;
@@ -169,6 +197,18 @@ void DeferredGraphics::createGraphicsPasses()
     selectorParams.shadersPath = params.workflowsShadersPath;
     selectorParams.imageInfo = imageInfo;
 
+    for (auto* overlayParams : { &symbolsParams, &glowParams }) {
+        overlayParams->in.camera = &params.cameraObject;
+        overlayParams->in.depth = l0 + Names::MainGraphics::GBuffer::depth;
+        overlayParams->in.defaultDepthTexture = Names::whiteTexture;
+        overlayParams->shadersPath = params.workflowsShadersPath;
+        overlayParams->imageInfo = imageInfo;
+    }
+    symbolsParams.out.color = Names::Symbols::color;
+    symbolsParams.out.bloom = Names::Symbols::bloom;
+    glowParams.out.color = Names::Glow::color;
+    glowParams.out.bloom = Names::Glow::bloom;
+
     postProcessingParams.in.baseColor = Names::LayersCombiner::color;
     postProcessingParams.in.bloom = Names::Bloom::output;
     postProcessingParams.in.blur = Names::Blur::output;
@@ -198,6 +238,8 @@ void DeferredGraphics::createGraphicsPasses()
     workflows[Names::Scattering::name] = std::make_unique<workflows::Scattering>(scatteringParams, &lights, &depthMaps);
     workflows[Names::BoundingBox::name] = std::make_unique<workflows::BoundingBoxGraphics>(bbParams, &objects);
     workflows[Names::Selector::name] = std::make_unique<workflows::SelectorGraphics>(selectorParams, &params.cursor);
+    workflows[Names::Symbols::name] = std::make_unique<workflows::SymbolsGraphics>(symbolsParams, &objects);
+    workflows[Names::Glow::name] = std::make_unique<workflows::GlowGraphics>(glowParams, &glows);
 
     for(auto& [name, workflow]: workflows){
         workflow->setDeviceProp(*device, device->device());
@@ -268,8 +310,9 @@ void DeferredGraphics::createStages()
 
     utils::PipelineStages preCombinedStages;
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0,0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Symbols::name, Names::Glow::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
     nodes.push_back(utils::PipelineNode(device->device(), std::move(preCombinedStages), &nodes.back()));
 
     std::vector<workflows::WorkflowName> deferredStagesNames;
@@ -327,7 +370,7 @@ void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
 
     const auto index = resourceIndex.get();
     CHECK(copyCommandBuffers[index].reset());
-    CHECK(copyCommandBuffers[index].begin());
+    CHECK(copyCommandBuffers[index].begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
     if (params.cameraObject) {
         params.cameraObject->setViewport(float(params.extent[0]), float(params.extent[1]));
         params.cameraObject->update(resourceIndex, copyCommandBuffers[index]);
@@ -434,6 +477,7 @@ void DeferredGraphics::bind(interfaces::Object* object){
     requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
+    requestUpdate(Names::Symbols::name);
     requestUpdate(Names::MainGraphics::name);
 }
 
@@ -448,8 +492,23 @@ bool DeferredGraphics::remove(interfaces::Object* object){
     requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
+    requestUpdate(Names::Symbols::name);
     requestUpdate(Names::MainGraphics::name);
     return size - objects.size() > 0;
+}
+
+void DeferredGraphics::bind(const workflows::Glows* glowList) {
+    if (!CHECK_M(glowList, "[ DeferredGraphics::bind ] : glowList is nullptr")) {
+        return;
+    }
+    // gathered every frame, nothing to record again
+    glows.push_back(glowList);
+}
+
+bool DeferredGraphics::remove(const workflows::Glows* glowList) {
+    const size_t size = glows.size();
+    glows.erase(std::remove(glows.begin(), glows.end(), glowList), glows.end());
+    return size - glows.size() > 0;
 }
 
 void DeferredGraphics::bind(utils::Cursor* cursor) {

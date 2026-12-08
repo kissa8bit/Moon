@@ -45,7 +45,8 @@ public:
         float farPlane{ 20.0f };
     };
 
-    SpotLight(const Coloring& coloring, const Props& props = {}, implementations::SpotLight::Type type = implementations::SpotLight::Type::circle);
+    SpotLight(const Coloring& coloring) : SpotLight(coloring, Props{}) {}
+    SpotLight(const Coloring& coloring, const Props& props, implementations::SpotLight::Type type = implementations::SpotLight::Type::circle);
     ~SpotLight() override = default;
 
     SpotLight(const SpotLight&) = delete;
@@ -95,7 +96,8 @@ public:
         float exponent{ 4.0f };
     };
 
-    IsotropicLight(const Props& props = {});
+    IsotropicLight() : IsotropicLight(Props{}) {}
+    IsotropicLight(const Props& props);
     ~IsotropicLight() = default;
 
     IsotropicLight& setColor(const math::vec4& color);

@@ -15,6 +15,7 @@
 
 namespace moon::interfaces {
 
+// symbols - a line of symbols laid over the frame (see implementations::SymbolsObject), not a geometry of the scene
 #define ObjectType_Value							\
 	enum Value : uint32_t {							\
 		non = 0x0,									\
@@ -26,6 +27,7 @@ namespace moon::interfaces {
 		outlining = 1ul << 4,						\
 		primitive = 1ul << 5,						\
 		geometryTypes = baseTypes | primitive,		\
+		symbols = 1ul << 6,							\
 	};
 FLAG_GENERATOR(ObjectType, ObjectType_Value)
 #undef ObjectType_Value
