@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <initializer_list>
+#include <iostream>
 
 #include <utils/types.h>
 #include <utils/operations.h>
@@ -26,8 +27,7 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     (workflowsParameters[Names::Scattering::param] = &scatteringParams)->enable = false;
     (workflowsParameters[Names::BoundingBox::param] = &bbParams)->enable = false;
     (workflowsParameters[Names::Selector::param] = &selectorParams)->enable = false;
-    (workflowsParameters[Names::Symbols::param] = &symbolsParams)->enable = true;
-    (workflowsParameters[Names::Glow::param] = &glowParams)->enable = true;
+    (workflowsParameters[Names::Overlay::param] = &overlayParams)->enable = true;
 
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
@@ -37,6 +37,10 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     params.workflowsToAllocate.insert(Names::PostProcessing::name);
 }
 
+DeferredGraphics::~DeferredGraphics() {
+    detach();
+}
+
 void DeferredGraphics::setPositionInWindow(const graphicsManager::PositionInWindow& pos) {
     GraphicsInterface::setPositionInWindow(pos);
     linkMember.setPosition(pos);
@@ -44,28 +48,30 @@ void DeferredGraphics::setPositionInWindow(const graphicsManager::PositionInWind
 
 void DeferredGraphics::reset()
 {
-    if(!CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr")))
+    if(!CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr")))
     {
         return;
     }
 
-    commandPool = utils::vkDefault::CommandPool(device->device());
-    copyCommandBuffers = commandPool.allocateCommandBuffers(resourceCount);
+    commandPool = utils::vkDefault::CommandPool(link.device->device());
+    copyCommandBuffers = commandPool.allocateCommandBuffers(link.resourceCount);
 
     aDatabase.destroy();
-    emptyTextures[Names::blackTexture] = utils::Texture::createEmpty(*device, commandPool, utils::Texture::EmptyType::Black);
+    emptyTextures[Names::blackTexture] = utils::Texture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::Black);
     aDatabase.addEmptyTexture(Names::blackTexture, &emptyTextures[Names::blackTexture]);
-    emptyTextures[Names::whiteTexture] = utils::Texture::createEmpty(*device, commandPool, utils::Texture::EmptyType::White);
+    emptyTextures[Names::whiteTexture] = utils::Texture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::White);
     aDatabase.addEmptyTexture(Names::whiteTexture, &emptyTextures[Names::whiteTexture]);
-    emptyTextures[Names::transparentTexture] = utils::Texture::createEmpty(*device, commandPool, utils::Texture::EmptyType::Transparent);
+    emptyTextures[Names::transparentTexture] = utils::Texture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::Transparent);
     aDatabase.addEmptyTexture(Names::transparentTexture, &emptyTextures[Names::transparentTexture]);
-    emptyTextures[Names::blackCubeTexture] = utils::CubeTexture::createEmpty(*device, commandPool, utils::Texture::EmptyType::Black);
+    emptyTextures[Names::blackCubeTexture] = utils::CubeTexture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::Black);
     aDatabase.addEmptyTexture(Names::blackCubeTexture, &emptyTextures[Names::blackCubeTexture]);
     if (depthMaps.find(Names::nullDepthMapKey) == depthMaps.end()) {
-        const utils::vkDefault::ImageInfo shadowsInfo{ resourceCount, VK_FORMAT_D32_SFLOAT, {1,1}, VK_SAMPLE_COUNT_1_BIT };
-        depthMaps[Names::nullDepthMapKey] = utils::DepthMap(*device, commandPool, shadowsInfo);
+        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, {1,1}, VK_SAMPLE_COUNT_1_BIT };
+        depthMaps[Names::nullDepthMapKey] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
         depthMaps[Names::nullDepthMapKey].update();
     }
+
+    if (!params.mediumObject) bind(&emptyMedium);
 
     createGraphicsPasses();
     createStages();
@@ -74,24 +80,25 @@ void DeferredGraphics::reset()
 void DeferredGraphics::createGraphicsPasses()
 {
     if (!CHECK_M(commandPool, std::string("[ DeferredGraphics ] VkCommandPool is VK_NULL_HANDLE")) ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr")) ||
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr")) ||
         !CHECK_M(params.cameraObject, std::string("[ DeferredGraphics ] camera is nullptr"))) 
     {
         return;
     }
 
     utils::vkDefault::ImageInfo imageInfo{};
-	    imageInfo.Count = resourceCount;
+	    imageInfo.Count = link.resourceCount;
         imageInfo.Extent = VkExtent2D{ params.extent[0], params.extent[1] };
 	    imageInfo.Samples = params.MSAASamples;
 
     utils::vkDefault::ImageInfo shadowsInfo{};
-        shadowsInfo.Count = resourceCount;
+        shadowsInfo.Count = link.resourceCount;
         shadowsInfo.Extent = VkExtent2D{ params.shadowsExtent[0], params.shadowsExtent[1] };
         shadowsInfo.Samples = VK_SAMPLE_COUNT_1_BIT;
 
     graphicsParams.in.camera = &params.cameraObject;
     graphicsParams.in.cullingCamera = &params.cullingCamera;
+    graphicsParams.in.medium = &params.mediumObject;
     graphicsParams.in.nullDepthMapKey = Names::nullDepthMapKey;
     graphicsParams.in.emptyCubeTexture = Names::blackCubeTexture;
     graphicsParams.out.image = Names::MainGraphics::image;
@@ -113,15 +120,19 @@ void DeferredGraphics::createGraphicsPasses()
         return std::any_of(names.begin(), names.end(), [this](const workflows::WorkflowName& name) {
             return params.workflowsToAllocate.count(name) > 0; });
     };
-    graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name });
-    graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name });
-    graphicsParams.readAfterPass.emission = false;
-    graphicsParams.readAfterPass.depth = allocated({ Names::LayersCombiner::name, Names::Symbols::name, Names::Glow::name, Names::Scattering::name,
+    const auto l0 = layerPrefix(LayerIndex(0));
+    const auto overlayReads = [this, &l0](const utils::AttachmentName& image) {
+        const auto images = overlay ? overlay->reads() : std::vector<utils::AttachmentName>{};
+        return std::find(images.begin(), images.end(), l0 + image) != images.end();
+    };
+    graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal);
+    graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name }) || overlayReads(Names::MainGraphics::GBuffer::color);
+    graphicsParams.readAfterPass.emission = overlayReads(Names::MainGraphics::GBuffer::emission);
+    graphicsParams.readAfterPass.depth = allocated({ Names::LayersCombiner::name, Names::Overlay::name, Names::Scattering::name,
         Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
-	const auto l0 = layerPrefix(LayerIndex(0));
-
     skyboxParams.in.camera = &params.cameraObject;
+    skyboxParams.in.medium = &params.mediumObject;
     skyboxParams.out.baseColor = Names::Skybox::color;
     skyboxParams.out.bloom = Names::Skybox::bloom;
     skyboxParams.shadersPath = params.workflowsShadersPath;
@@ -129,6 +140,7 @@ void DeferredGraphics::createGraphicsPasses()
 
     scatteringParams.in.camera = &params.cameraObject;
     scatteringParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
+    scatteringParams.in.medium = &params.mediumObject;
     scatteringParams.out.scattering = Names::Scattering::output;
     scatteringParams.shadersPath = params.workflowsShadersPath;
     scatteringParams.imageInfo = imageInfo;
@@ -150,7 +162,6 @@ void DeferredGraphics::createGraphicsPasses()
     SSAOParams.shadersPath = params.workflowsShadersPath;
     SSAOParams.imageInfo = imageInfo;
 
-    layersCombinerParams.in.camera = &params.cameraObject;
     layersCombinerParams.in.color = Names::MainGraphics::image;
     layersCombinerParams.in.bloom = Names::MainGraphics::bloom;
     layersCombinerParams.in.depth = Names::MainGraphics::GBuffer::depth;
@@ -162,13 +173,10 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.in.defaultDepthTexture = Names::whiteTexture;
     layersCombinerParams.in.whiteTexture = Names::whiteTexture;
     layersCombinerParams.in.transparentTexture = Names::transparentTexture;
-    layersCombinerParams.in.symbolsColor = Names::Symbols::color;
-    layersCombinerParams.in.symbolsBloom = Names::Symbols::bloom;
-    layersCombinerParams.in.glowColor = Names::Glow::color;
-    layersCombinerParams.in.glowBloom = Names::Glow::bloom;
+    layersCombinerParams.in.overlayColor = Names::Overlay::color;
+    layersCombinerParams.in.overlayBloom = Names::Overlay::bloom;
     layersCombinerParams.out.color = Names::LayersCombiner::color;
     layersCombinerParams.out.bloom = Names::LayersCombiner::bloom;
-    layersCombinerParams.out.blur = Names::LayersCombiner::blur;
     layersCombinerParams.layersCount = LayerIndex(params.layersCount);
     layersCombinerParams.shadersPath = params.shadersPath;
     layersCombinerParams.imageInfo = imageInfo;
@@ -197,17 +205,14 @@ void DeferredGraphics::createGraphicsPasses()
     selectorParams.shadersPath = params.workflowsShadersPath;
     selectorParams.imageInfo = imageInfo;
 
-    for (auto* overlayParams : { &symbolsParams, &glowParams }) {
-        overlayParams->in.camera = &params.cameraObject;
-        overlayParams->in.depth = l0 + Names::MainGraphics::GBuffer::depth;
-        overlayParams->in.defaultDepthTexture = Names::whiteTexture;
-        overlayParams->shadersPath = params.workflowsShadersPath;
-        overlayParams->imageInfo = imageInfo;
-    }
-    symbolsParams.out.color = Names::Symbols::color;
-    symbolsParams.out.bloom = Names::Symbols::bloom;
-    glowParams.out.color = Names::Glow::color;
-    glowParams.out.bloom = Names::Glow::bloom;
+    overlayParams.in.device = link.device;
+    overlayParams.in.camera = &params.cameraObject;
+    overlayParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
+    overlayParams.in.defaultDepthTexture = Names::whiteTexture;
+    overlayParams.out.color = Names::Overlay::color;
+    overlayParams.out.bloom = Names::Overlay::bloom;
+    overlayParams.shadersPath = params.workflowsShadersPath;
+    overlayParams.imageInfo = imageInfo;
 
     postProcessingParams.in.baseColor = Names::LayersCombiner::color;
     postProcessingParams.in.bloom = Names::Bloom::output;
@@ -238,28 +243,27 @@ void DeferredGraphics::createGraphicsPasses()
     workflows[Names::Scattering::name] = std::make_unique<workflows::Scattering>(scatteringParams, &lights, &depthMaps);
     workflows[Names::BoundingBox::name] = std::make_unique<workflows::BoundingBoxGraphics>(bbParams, &objects);
     workflows[Names::Selector::name] = std::make_unique<workflows::SelectorGraphics>(selectorParams, &params.cursor);
-    workflows[Names::Symbols::name] = std::make_unique<workflows::SymbolsGraphics>(symbolsParams, &objects);
-    workflows[Names::Glow::name] = std::make_unique<workflows::GlowGraphics>(glowParams, &glows);
+    if (overlay) workflows[Names::Overlay::name] = overlay;
 
     for(auto& [name, workflow]: workflows){
-        workflow->setDeviceProp(*device, device->device());
+        workflow->setDeviceProp(*link.device, link.device->device());
         if (params.workflowsToAllocate.find(name) != params.workflowsToAllocate.end()) {
             workflow->create(commandPool, aDatabase);
         }
     }
 
     for (auto& [_, workflow] : workflows) {
-        workflow->updateDescriptors(bDatabase, aDatabase);
-		workflow->raiseUpdateFlags();
+        workflow->updateDescriptors(aDatabase);
+        workflow->requestUpdate();
     }
 
-    utils::vkDefault::ImageInfo linkInfo{resourceCount, swapChainKHR->info().Format, swapChainKHR->info().Extent, VK_SAMPLE_COUNT_1_BIT };
-    linkMember = DeferredLink(device->device(), params.shadersPath, linkInfo, pRenderPass, position, aDatabase.get(postProcessingParams.out.postProcessing));
+    utils::vkDefault::ImageInfo linkInfo{link.resourceCount, link.swapChain->info().Format, link.swapChain->info().Extent, VK_SAMPLE_COUNT_1_BIT };
+    linkMember = DeferredLink(link.device->device(), params.shadersPath, linkInfo, link.renderPass, position, aDatabase.get(postProcessingParams.out.postProcessing));
 }
 
 void DeferredGraphics::createStages()
 {
-    if (!CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr")))
+    if (!CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr")))
     {
         return;
     }
@@ -299,21 +303,21 @@ void DeferredGraphics::createStages()
         utils::PipelineStage(
             getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name, Names::PostProcessing::name }),
             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-            device->device()(0, 0)
+            link.device->device()(0, 0)
         )
     );
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(postProcessingStages), nullptr));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(postProcessingStages), nullptr));
 
     utils::PipelineStages layersCombinerStages;
-    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(layersCombinerStages), &nodes.back()));
+    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(layersCombinerStages), &nodes.back()));
 
     utils::PipelineStages preCombinedStages;
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Symbols::name, Names::Glow::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0, 0)));
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(preCombinedStages), &nodes.back()));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(preCombinedStages), &nodes.back()));
 
     std::vector<workflows::WorkflowName> deferredStagesNames;
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
@@ -321,17 +325,17 @@ void DeferredGraphics::createStages()
         deferredStagesNames.push_back(key);
     };
     utils::PipelineStages deferredStages;
-    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(deferredStages), &nodes.back()));
+    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0,0)));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(deferredStages), &nodes.back()));
 
     utils::PipelineStages prepareStages;
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, device->device()(0,0)));
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(prepareStages), &nodes.back()));
+    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
+    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(prepareStages), &nodes.back()));
 
     utils::PipelineStages copyStages;
-    push(copyStages, utils::PipelineStage({ &copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(device->device(), std::move(copyStages), &nodes.back()));
+    push(copyStages, utils::PipelineStage({ &copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, link.device->device()(0,0)));
+    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(copyStages), &nodes.back()));
 }
 
 utils::vkDefault::VkSemaphores DeferredGraphics::submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore) {
@@ -356,6 +360,14 @@ void DeferredGraphics::updateParameters() {
     }
 }
 
+void DeferredGraphics::warnOfSSAOInMedium() const {
+    static bool warned = false;
+    if (warned || !SSAOParams.enable || params.workflowsToAllocate.count(Names::SSAO::name) == 0) return;
+    if (!params.mediumObject || params.mediumObject == &emptyMedium) return;
+    std::cerr << "[ DeferredGraphics ] the ambient occlusion darkens the light of the medium too, do not use them together yet" << std::endl;
+    warned = true;
+}
+
 void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
     updateParameters();
 
@@ -375,6 +387,9 @@ void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
         params.cameraObject->setViewport(float(params.extent[0]), float(params.extent[1]));
         params.cameraObject->update(resourceIndex, copyCommandBuffers[index]);
     }
+    if (params.mediumObject) {
+        params.mediumObject->update(resourceIndex, copyCommandBuffers[index]);
+    }
     for (auto& object : objects) {
         if (!object) continue;
         object->update(resourceIndex, copyCommandBuffers[index]);
@@ -393,26 +408,26 @@ void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
 
 void DeferredGraphics::create(interfaces::Model *pModel){
     if (!CHECK_M(pModel, "[ DeferredGraphics::create ] : pModel is nullptr") || 
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
         return;
     }
 
-    pModel->create(*device, commandPool);
+    pModel->create(*link.device, commandPool);
 }
 
 void DeferredGraphics::bind(interfaces::Camera* cameraObject){
     if (!CHECK_M(cameraObject, "[ DeferredGraphics::bind ] : cameraObject is nullptr") ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
         return;
     }
 
     params.cameraObject = cameraObject;
-    cameraObject->create(*device, resourceCount);
+    cameraObject->create(*link.device, link.resourceCount);
 }
 
 bool DeferredGraphics::remove(interfaces::Camera* cameraObject){
     if (!CHECK_M(cameraObject, "[ DeferredGraphics::remove ] : cameraObject is nullptr") ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
         return false;
     }
 
@@ -423,21 +438,48 @@ bool DeferredGraphics::remove(interfaces::Camera* cameraObject){
     return res;
 }
 
-void DeferredGraphics::bind(interfaces::Light* lightSource){
-    if (!CHECK_M(lightSource, "[ DeferredGraphics::bind ] : bind is nullptr") ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+void DeferredGraphics::bind(interfaces::Medium* mediumObject){
+    if (!CHECK_M(mediumObject, "[ DeferredGraphics::bind ] : mediumObject is nullptr") ||
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
         return;
     }
 
-    lightSource->create(*device, commandPool, resourceCount);
+    params.mediumObject = mediumObject;
+    mediumObject->create(*link.device, link.resourceCount);
+    warnOfSSAOInMedium();
+
+    requestUpdate(Names::MainGraphics::name);
+    requestUpdate(Names::Skybox::name);
+    requestUpdate(Names::Scattering::name);
+}
+
+bool DeferredGraphics::remove(interfaces::Medium* mediumObject){
+    if (!CHECK_M(mediumObject, "[ DeferredGraphics::remove ] : mediumObject is nullptr")) {
+        return false;
+    }
+
+    bool res = params.mediumObject == mediumObject;
+    if (res) {
+        bind(&emptyMedium);
+    }
+    return res;
+}
+
+void DeferredGraphics::bind(interfaces::Light* lightSource){
+    if (!CHECK_M(lightSource, "[ DeferredGraphics::bind ] : bind is nullptr") ||
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        return;
+    }
+
+    lightSource->create(*link.device, commandPool, link.resourceCount);
     lights.push_back(lightSource);
 
     if (depthMaps.find(lightSource) == depthMaps.end()) {
         const auto lightProps = lightSource->lightMask().property();
         if (lightProps.has(interfaces::LightProperty::enableShadow)) {
             const VkExtent2D shadowsExtent{ params.shadowsExtent[0], params.shadowsExtent[1] };
-            const utils::vkDefault::ImageInfo shadowsInfo{ resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };
-            depthMaps[lightSource] = utils::DepthMap(*device, commandPool, shadowsInfo);
+            const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };
+            depthMaps[lightSource] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
             depthMaps[lightSource].update();
         }
     }
@@ -467,17 +509,20 @@ bool DeferredGraphics::remove(interfaces::Light* lightSource){
 
 void DeferredGraphics::bind(interfaces::Object* object){
     if (!CHECK_M(object, "[ DeferredGraphics::bind ] : object is nullptr") ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        return;
+    }
+    if (object->objectMask().type().has(interfaces::ObjectType::custom) &&
+        !CHECK_M(object->shaders(), "[ DeferredGraphics::bind ] : the custom object has no shaders, see interfaces::Object::shaders")) {
         return;
     }
 
-    object->create(*device, commandPool, resourceCount);
+    object->create(*link.device, commandPool, link.resourceCount);
     objects.push_back(object);
 
     requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
-    requestUpdate(Names::Symbols::name);
     requestUpdate(Names::MainGraphics::name);
 }
 
@@ -492,32 +537,27 @@ bool DeferredGraphics::remove(interfaces::Object* object){
     requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
-    requestUpdate(Names::Symbols::name);
     requestUpdate(Names::MainGraphics::name);
     return size - objects.size() > 0;
 }
 
-void DeferredGraphics::bind(const workflows::Glows* glowList) {
-    if (!CHECK_M(glowList, "[ DeferredGraphics::bind ] : glowList is nullptr")) {
-        return;
+void DeferredGraphics::bind(std::shared_ptr<workflows::OverlayGraphics> newOverlay) {
+    overlay = std::move(newOverlay);
+    if (overlay) {
+        overlay->setParameters(&overlayParams);
+        params.workflowsToAllocate.insert(Names::Overlay::name);
+    } else {
+        params.workflowsToAllocate.erase(Names::Overlay::name);
     }
-    // gathered every frame, nothing to record again
-    glows.push_back(glowList);
-}
-
-bool DeferredGraphics::remove(const workflows::Glows* glowList) {
-    const size_t size = glows.size();
-    glows.erase(std::remove(glows.begin(), glows.end(), glowList), glows.end());
-    return size - glows.size() > 0;
 }
 
 void DeferredGraphics::bind(utils::Cursor* cursor) {
     if (!CHECK_M(cursor, "[ DeferredGraphics::bind ] : cursor is nullptr") ||
-        !CHECK_M(device, std::string("[ DeferredGraphics ] device is nullptr"))) {
+        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
         return;
     }
     params.cursor = cursor;
-    cursor->create(*device, device->device());
+    cursor->create(*link.device, link.device->device());
     requestUpdate(Names::Selector::name);
 }
 
@@ -534,31 +574,31 @@ bool DeferredGraphics::remove(utils::Cursor* cursor) {
 }
 
 DeferredGraphics& DeferredGraphics::requestUpdate(const workflows::WorkflowName& name) {
-    auto raiseUpdateFlags = [&](const workflows::WorkflowName& workflowName) {
+    auto request = [&](const workflows::WorkflowName& workflowName) {
         if (workflows.find(workflowName) == workflows.end()) {
             return;
         }
         auto workflow = workflows[workflowName].get();
         if (CHECK_M(workflow, "[ DeferredGraphics::requestUpdate ] : " + std::string(workflowName) + " is nullptr")) {
-            workflow->raiseUpdateFlags();
+            workflow->requestUpdate();
         }
     };
 
     if (name == Names::MainGraphics::name) {
         for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
             const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
-            raiseUpdateFlags(key);
+            request(key);
         };
     }
     else {
-        raiseUpdateFlags(name);
+        request(name);
     }
     return *this;
 }
 
 DeferredGraphics& DeferredGraphics::requestUpdate() {
     for (auto& [_, workflow] : workflows) {
-        workflow->raiseUpdateFlags();
+        workflow->requestUpdate();
     }
     return *this;
 }
@@ -570,6 +610,7 @@ DeferredGraphics& DeferredGraphics::setEnable(const workflows::ParameterName& na
     if (auto& workflowsParameter = workflowsParameters[name]; workflowsParameter) {
         workflowsParameter->enable = enable;
     }
+    warnOfSSAOInMedium();
     return *this;
 }
 

@@ -19,6 +19,7 @@ set(SOURCES
     cursor.cpp
     memory.cpp
     queueFamily.cpp
+    sharedDescriptorPool.cpp
 )
 
 set(HEADERS
@@ -34,6 +35,7 @@ set(HEADERS
     cursor.h
     memory.h
     queueFamily.h
+    sharedDescriptorPool.h
     window.h
     types.h
 )

@@ -1,5 +1,6 @@
 #include "graphicsManager.h"
 
+#include <iostream>
 #include <string>
 
 namespace moon::graphicsManager {
@@ -14,6 +15,15 @@ GraphicsManager::GraphicsManager(utils::Window* window, uint32_t imageCount, uin
     reset(window);
 }
 
+GraphicsManager::~GraphicsManager() {
+    deviceWaitIdle();
+    for (const auto& [graphics, shown] : layers) {
+        // the checks throw, a destructor must not
+        std::cerr << "[ GraphicsManager::~GraphicsManager ] a linked graphics outlives its manager" << std::endl;
+        graphics->link = {};
+    }
+}
+
 void GraphicsManager::reset(utils::Window* window){
     deviceWaitIdle();
     moon::utils::debug::checkResult(createSwapChain(window, imageCount), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
@@ -21,9 +31,9 @@ void GraphicsManager::reset(utils::Window* window){
     moon::utils::debug::checkResult(createSyncObjects(), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
 
     // Update renderPass in all graphics after linker recreation
-    for (auto& graph : graphics) {
-        graph->setProperties(devices, activeDevice->properties().index, &swapChainKHR, resourceCount, linker.getRenderPass());
-        graph->reset();
+    for (const auto& [graphics, shown] : layers) {
+        attach(graphics);
+        graphics->reset();
     }
 }
 
@@ -134,13 +144,31 @@ VkResult GraphicsManager::createSwapChain(utils::Window* window, uint32_t imageC
 }
 
 VkResult GraphicsManager::createLinker(){
-    linker = GraphicsLinker(activeDevice->device(), &swapChainKHR, &graphics);
+    linker = GraphicsLinker(activeDevice->device(), &swapChainKHR, &layers);
     return VK_SUCCESS;
 }
 
-void GraphicsManager::setGraphics(GraphicsInterface* ingraphics){
-    graphics.push_back(ingraphics);
-    ingraphics->setProperties(devices, activeDevice->properties().index, &swapChainKHR, resourceCount, linker.getRenderPass());
+void GraphicsManager::attach(GraphicsInterface* graphics) {
+    graphics->link = { this, activeDevice, &swapChainKHR, resourceCount, linker.getRenderPass() };
+}
+
+Layer GraphicsManager::setGraphics(GraphicsInterface* graphics){
+    if (graphics->link.manager != this) {
+        graphics->detach();
+        attach(graphics);
+    }
+    return layers.add(graphics);
+}
+
+void GraphicsManager::removeGraphics(GraphicsInterface* graphics) {
+    if (graphics->link.manager != this) return;
+    deviceWaitIdle();
+    layers.remove(graphics);
+    graphics->link = {};
+}
+
+Layer GraphicsManager::layer(const GraphicsInterface* graphics) {
+    return layers.layer(graphics);
 }
 
 void GraphicsManager::setDevice(utils::PhysicalDevice::Index deviceIndex){
@@ -182,17 +210,17 @@ VkResult GraphicsManager::checkNextFrame(){
 }
 
 VkResult GraphicsManager::drawFrame(){
-    for(auto graph : graphics){
-        if (graph) {
-            graph->update(resourceIndex);
+    for (const auto& [graphics, shown] : layers) {
+        if (shown) {
+            graphics->update(resourceIndex);
         }
     }
     linker.update(resourceIndex, imageIndex);
 
     utils::vkDefault::VkSemaphores waitSemaphores = {availableSemaphores.at(resourceIndex.get()) };
-    for(auto graph: graphics){
-        if (graph) {
-            waitSemaphores = graph->submit(resourceIndex, waitSemaphores);
+    for (const auto& [graphics, shown] : layers) {
+        if (shown) {
+            waitSemaphores = graphics->submit(resourceIndex, waitSemaphores);
         }
     }
 

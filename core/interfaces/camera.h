@@ -34,9 +34,7 @@ class Camera{
 protected:
     CameraMask mask{};
 
-    utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-    utils::vkDefault::DescriptorPool descriptorPool;
-    utils::vkDefault::DescriptorSets descriptorSets;
+    utils::SharedDescriptorPool::Sets descriptorSets;
 
 public:
     virtual ~Camera(){};

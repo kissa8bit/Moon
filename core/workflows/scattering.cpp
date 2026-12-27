@@ -7,10 +7,7 @@
 namespace moon::workflows {
 
 struct ScatteringPushConst {
-    alignas(4) uint32_t width   { 0 };
-    alignas(4) uint32_t height  { 0 };
-    alignas(4) float    density { 0.0f };
-    alignas(4) int32_t  steps   { 50 };
+    alignas(4) int32_t steps{ 50 };
 };
 
 Scattering::Scattering(ScatteringParameters& parameters, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps) :
@@ -95,6 +92,7 @@ void Scattering::Lighting::createPipeline(interfaces::LightType type, const work
         cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
         descriptorSetLayout,
         shadowDescriptorSetLayout,
+        mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device),
         pipelineDesc.descriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device)
     };
     pipelineDesc.pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
@@ -153,7 +151,7 @@ void Scattering::create(const utils::vkDefault::CommandPool& commandPool, utils:
     created = true;
 }
 
-void Scattering::updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) {
+void Scattering::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
@@ -168,6 +166,7 @@ void Scattering::updateDescriptors(const utils::BuffersDatabase& bDatabase, cons
 
 void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     if (!parameters.in.camera || !*parameters.in.camera) return;
+    if (!parameters.in.medium || !*parameters.in.medium) return;
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
@@ -190,19 +189,23 @@ void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
 
             const auto mask = lightSource->lightMask();
             const auto type = mask.type();
-            const auto property = mask.property();
 
-            if(!property.has(interfaces::LightProperty::enableScattering)) continue;
+            if(lightSource->getScattering() != interfaces::Scattering::traced) continue;
             if(lighting.pipelineDescs.find(type) == lighting.pipelineDescs.end()) continue;
             if (lighting.depthMaps->find(lightSource) == lighting.depthMaps->end()) continue;
 
             const auto& pipelineDesc = lighting.pipelineDescs.at(type);
             const auto& depthMap = lighting.depthMaps->at(lightSource);
 
-            ScatteringPushConst pushConst{ parameters.imageInfo.Extent.width, parameters.imageInfo.Extent.height, parameters.density, parameters.steps };
+            ScatteringPushConst pushConst{ parameters.steps };
             vkCmdPushConstants(commandBuffers[frameNumber], pipelineDesc.pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(ScatteringPushConst), &pushConst);
 
-            const utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), lighting.descriptorSets.at(frameNumber), depthMap.descriptorSets().at(frameNumber) };
+            const utils::vkDefault::DescriptorSets descriptors = {
+                (*parameters.in.camera)->getDescriptorSet(resourceIndex),
+                lighting.descriptorSets.at(frameNumber),
+                depthMap.descriptorSets().at(frameNumber),
+                (*parameters.in.medium)->getDescriptorSet(resourceIndex)
+            };
             lightSource->render(resourceIndex, commandBuffers.at(frameNumber), descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
         }
     }

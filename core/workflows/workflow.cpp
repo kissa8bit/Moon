@@ -29,7 +29,7 @@ Workflow::operator utils::vkDefault::CommandBuffers* () {
     return &commandBuffers;
 }
 
-void Workflow::raiseUpdateFlags() {
+void Workflow::requestUpdate() {
     utils::vkDefault::raiseFlags(commandBuffers);
 }
 

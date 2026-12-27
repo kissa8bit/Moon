@@ -10,14 +10,14 @@
 #include <utils/swapChain.h>
 #include <utils/types.h>
 
-#include "graphicsInterface.h"
+#include "graphicsLayers.h"
 
 namespace moon::graphicsManager {
 
 class GraphicsLinker
 {
 private:
-    std::vector<GraphicsInterface*>*    graphics;
+    const GraphicsLayers*               layers{ nullptr };
     moon::utils::vkDefault::ImageInfo   imageInfo;
 
     utils::vkDefault::RenderPass     renderPass;
@@ -39,7 +39,7 @@ public:
     GraphicsLinker& operator=(GraphicsLinker&&);
     void swap(GraphicsLinker&);
 
-    GraphicsLinker(VkDevice device, const moon::utils::SwapChain* swapChainKHR, std::vector<GraphicsInterface*>* graphics);
+    GraphicsLinker(VkDevice device, const moon::utils::SwapChain* swapChainKHR, const GraphicsLayers* layers);
     void update(utils::ResourceIndex resourceIndex, utils::ImageIndex imageNumber);
     VkRenderPass getRenderPass() const;
 

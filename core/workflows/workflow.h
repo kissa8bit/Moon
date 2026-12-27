@@ -12,16 +12,12 @@
 #include <utils/buffer.h>
 #include <utils/vkdefault.h>
 
+#include <interfaces/objectShaders.h>
+
 namespace moon::workflows {
 
-enum class ShaderType
-{
-    Vertex,
-    Fragment,
-    Compute
-};
-
-using ShaderNames = std::unordered_map<ShaderType, std::string>;
+using interfaces::ShaderType;
+using interfaces::ShaderNames;
 
 struct Workbody {
     utils::vkDefault::Pipeline pipeline;
@@ -54,11 +50,13 @@ public:
     Workflow& setDeviceProp(VkPhysicalDevice physicalDevice, VkDevice device);
 
     virtual void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) = 0;
-    virtual void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) = 0;
+    virtual void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) = 0;
 
     // records the command buffer of the frame again if it was asked for
     virtual void update(utils::ResourceIndex resourceIndex);
-    void raiseUpdateFlags();
+    // Asks for that, for all the frames. Called whenever the scene changes and once after create: the place to make what new
+    // objects of it need, never while the commands are recorded.
+    virtual void requestUpdate();
 
     operator utils::vkDefault::CommandBuffers&();
     operator utils::vkDefault::CommandBuffers*();
@@ -79,7 +77,7 @@ using WorkflowName = utils::Name<WorkflowNameTag>;
 using WorkflowNames = std::unordered_set<WorkflowName>;
 
 using ParametersMap = std::unordered_map<ParameterName, Parameters*>;
-using WorkflowsMap = std::unordered_map<WorkflowName, std::unique_ptr<workflows::Workflow>>;
+using WorkflowsMap = std::unordered_map<WorkflowName, std::shared_ptr<workflows::Workflow>>;
 
 } // moon::workflows
 

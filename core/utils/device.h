@@ -5,8 +5,10 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <memory>
 
 #include "vkdefault.h"
+#include "sharedDescriptorPool.h"
 
 namespace moon::utils {
 
@@ -55,6 +57,7 @@ private:
     VkPhysicalDevice physicalDevice{ VK_NULL_HANDLE };
     VkDevice descriptor{ VK_NULL_HANDLE };
     std::map<QueueFamily::Index, std::vector<VkQueue>> queueMap;
+    std::map<DescriptorPoolType, std::unique_ptr<SharedDescriptorPool>> descriptorPools;
 
 public:
     ~Device();
@@ -70,6 +73,7 @@ public:
     operator const VkDevice* () const;
 
     VkQueue operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const;
+    SharedDescriptorPool& descriptorPool(DescriptorPoolType type) const;
 };
 
 }

@@ -6,9 +6,13 @@
 
 namespace moon::deferredGraphics {
 
-void Graphics::Lighting::createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
+void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
+    const VkBool32 lightsAir = scattering == interfaces::Scattering::simple;
+    const VkSpecializationMapEntry specializationMapEntry{ 0, 0, sizeof(lightsAir) };
+    const VkSpecializationInfo specializationInfo{ 1, &specializationMapEntry, sizeof(lightsAir), &lightsAir };
+
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -19,7 +23,8 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, const workfl
     VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState();
     VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
     VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-    depthStencil.depthTestEnable = VK_TRUE;
+    // The surfaces farther than the volume of the light are not lit by it, but its air is seen before them.
+    depthStencil.depthTestEnable = !lightsAir;
     depthStencil.depthWriteEnable = VK_FALSE;
     depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER;
 
@@ -34,12 +39,13 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, const workfl
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());
 
-    auto& pipelineDesc = pipelineDescs[type];
+    auto& pipelineDesc = pipelineDescs[scattering][type];
 
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
-        cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
+        cameraDescriptorSetLayout,
         descriptorSetLayout,
         shadowDescriptorSetLayout,
+        mediumDescriptorSetLayout,
         pipelineDesc.descriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device)
     };
     pipelineDesc.pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);

@@ -126,6 +126,62 @@ vec3 reconstructPosition(mat4 invViewProj, vec2 screenUV, float depth) {
     return world.xyz / world.w;
 }
 
+// The direction from the eye through the point of the screen, a unit vector. Not through reconstructPosition: the far end of
+// the view may be infinitely far.
+vec3 viewRay(mat4 invViewProj, vec2 screenUV, vec3 eye) {
+    const vec4 far = invViewProj * vec4(screenUV * 2.0 - 1.0, 1.0, 1.0);
+    return normalize(far.xyz - far.w * eye);
+}
+
+// The part of a ray inside a volume: from x to y along it, there is none if x is not less than y.
+const vec2 NO_PART = vec2(0.0);
+
+// around the origin
+vec2 partInSphere(const in float radius, const in vec3 eye, const in vec3 ray) {
+    const float middle = -dot(eye, ray);
+    const float half2 = radius * radius - (dot(eye, eye) - middle * middle);
+    return half2 > 0.0 ? middle + sqrt(half2) * vec2(-1.0, 1.0) : NO_PART;
+}
+
+// leaves where at + change * way > 0
+vec2 cutPart(const in vec2 part, const in float at, const in float change) {
+    if (change == 0.0) return at > 0.0 ? part : NO_PART;
+    const float end = -at / change;
+    return change > 0.0 ? vec2(max(part.x, end), part.y) : vec2(part.x, min(part.y, end));
+}
+
+// The same volume as outsideSpot has, up to the far plane; the eye and the ray in the view space of the light.
+vec2 partInSpot(const in mat4 proj, const in uint type, const in vec3 eye, const in vec3 ray) {
+    // z goes forward from the light, at the edge of the spot x and y are equal to it
+    const vec3 scale = vec3(proj[0][0], proj[1][1], -1.0);
+    const vec3 e = scale * eye;
+    const vec3 r = scale * ray;
+
+    vec2 part = vec2(-1e10, 1e10);
+    part = cutPart(part, e.z, r.z);
+    part = cutPart(part, getFar(proj) - e.z, -r.z);
+
+    if (type == SPOT_LIGHTING_TYPE_SQUARE) {
+        part = cutPart(part, e.z - e.x, r.z - r.x);
+        part = cutPart(part, e.z + e.x, r.z + r.x);
+        part = cutPart(part, e.z - e.y, r.z - r.y);
+        return cutPart(part, e.z + e.y, r.z + r.y);
+    }
+
+    // z^2 - x^2 - y^2 = a t^2 + 2 b t + c > 0
+    float a = r.z * r.z - dot(r.xy, r.xy);
+    if (abs(a) < 1e-7) a = -1e-7;
+    const float b = e.z * r.z - dot(e.xy, r.xy);
+    const float c = e.z * e.z - dot(e.xy, e.xy);
+    const float d = b * b - a * c;
+    if (d <= 0.0) return NO_PART;
+    const float q = -(b + (b < 0.0 ? -sqrt(d) : sqrt(d)));
+    const vec2 roots = vec2(min(q / a, c / q), max(q / a, c / q));
+    // across the cone it is between the roots, along the cone - beyond one of them, on the side it shines to
+    if (a < 0.0) return vec2(max(part.x, roots.x), min(part.y, roots.y));
+    return r.z > 0.0 ? vec2(max(part.x, roots.y), part.y) : vec2(part.x, min(part.y, roots.x));
+}
+
 #define PYRAMID_INDICES int pyramid_indices[18] = int[](0,4,1,0,1,2,0,2,3,0,3,4,4,2,1,2,4,3);
 
 #define SPHERE_LON 8

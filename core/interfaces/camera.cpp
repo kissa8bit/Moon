@@ -5,7 +5,7 @@
 namespace moon::interfaces {
 
 const VkDescriptorSet& Camera::getDescriptorSet(utils::ResourceIndex resourceIndex) const {
-    return descriptorSets[resourceIndex.get()];
+    return descriptorSets.at(resourceIndex.get());
 }
 
 utils::vkDefault::DescriptorSetLayout Camera::createDescriptorSetLayout(VkDevice device) {

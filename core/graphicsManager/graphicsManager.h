@@ -9,6 +9,7 @@
 #include <utils/types.h>
 
 #include "graphicsInterface.h"
+#include "graphicsLayers.h"
 #include "graphicsLinker.h"
 
 namespace moon::graphicsManager {
@@ -27,7 +28,7 @@ private:
     moon::utils::PhysicalDevice*            activeDevice{nullptr};
     moon::utils::SwapChain                  swapChainKHR;
 
-    std::vector<GraphicsInterface*>         graphics;
+    GraphicsLayers                          layers;
     GraphicsLinker                          linker;
 
     utils::vkDefault::Semaphores            availableSemaphores;
@@ -45,11 +46,17 @@ private:
     VkResult createLinker();
     VkResult createSyncObjects();
 
+    void attach(GraphicsInterface* graphics);
+
 public:
     // As imageCount: as many swapchain images as the surface suits best (see utils::SwapChain::reset).
     static constexpr uint32_t autoImageCount = utils::SwapChain::autoImageCount;
 
     GraphicsManager(utils::Window* window, uint32_t imageCount = autoImageCount, uint32_t resourceCount = 1, const VkPhysicalDeviceFeatures& deviceFeatures = {});
+    // the modules and the linker keep its address
+    GraphicsManager(const GraphicsManager&) = delete;
+    GraphicsManager& operator=(const GraphicsManager&) = delete;
+    ~GraphicsManager();
 
     VkInstance              getInstance() const;
     VkExtent2D              getImageExtent() const;
@@ -59,7 +66,17 @@ public:
     uint32_t                getImageCount() const;  // the images the swapchain has, not the ones asked for
 
     void setDevice(utils::PhysicalDevice::Index deviceIndex);
-    void setGraphics(GraphicsInterface* graphics);
+
+    // Links the module to the manager: it is drawn over those linked before, or where the returned layer is told to be:
+    //     app.setGraphics(&game);
+    //     app.setGraphics(&panel);
+    //     app.setGraphics(&preview).above(&game);
+    // One linked already stays as it is. One linked anew needs a reset. The module leaves by itself as it is destroyed.
+    Layer setGraphics(GraphicsInterface* graphics);
+    // Waits for the device to finish with it; nothing for a module of another manager. Not while a frame is being drawn.
+    void removeGraphics(GraphicsInterface* graphics);
+    // to move, show or hide a linked one
+    Layer layer(const GraphicsInterface* graphics);
 
     void reset(utils::Window* window);
     // The window loses its surface (a phone app goes to the background): nothing may be drawn until it is

@@ -678,10 +678,7 @@ inline void drawProperties(sceneEditor& se) {
                     bool shadow = iso->getEnableShadow();
                     if (ImGui::Checkbox("Shadow##iso", &shadow))
                         { iso->setEnableShadow(shadow); reqLight(); }
-                    ImGui::SameLine();
-                    bool scattering = iso->getEnableScattering();
-                    if (ImGui::Checkbox("Scattering##iso", &scattering))
-                        { iso->setEnableScattering(scattering); reqLight(); }
+                    if (moon::tests::gui::scatteringSwitch(*iso, true)) reqLight();
                 } else if (auto* pl = dynamic_cast<moon::entities::PointLight*>(lptr)) {
                     moon::math::vec4 color = pl->getColor();
                     ImGui::SetNextItemWidth(sliderW);
@@ -699,6 +696,7 @@ inline void drawProperties(sceneEditor& se) {
                     ImGui::SetNextItemWidth(sliderW);
                     if (ImGui::SliderFloat("Radius##pl", &radius, 0.1f, 100.0f))
                         { pl->setRadius(radius); reqLight(); }
+                    if (moon::tests::gui::scatteringSwitch(*pl, false)) reqLight();
                 }
             }
         }
@@ -937,6 +935,12 @@ inline void drawInspector(sceneEditor& se) {
             ImGui::PushID("sec_scatter");
             moon::tests::gui::switcher(sp, N::Scattering::param, N::Scattering::name);
             moon::tests::gui::scatteringProps(sp, sliderW);
+            ImGui::PopID();
+        }
+        // -- Medium --
+        if (ImGui::CollapsingHeader("Medium")) {
+            ImGui::PushID("sec_medium");
+            moon::tests::gui::mediumProps(se.getMedium(), sliderW);
             ImGui::PopID();
         }
         // -- Other toggles --

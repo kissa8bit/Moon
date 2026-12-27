@@ -8,6 +8,7 @@
 #include <math/linearAlgebra.h>
 
 #include <interfaces/object.h>
+#include <interfaces/objectShaders.h>
 
 namespace moon::implementations {
 
@@ -37,6 +38,10 @@ public:
     math::box worldBoundingBox() const override;
 
     static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    // of all the sets such an object is drawn with: its own one, then those of its model
+    static interfaces::ObjectLayouts descriptorSetLayouts();
+    // how the engine draws the objects of the type in the passes by the shaders given
+    static interfaces::ObjectShaders meshShaders(interfaces::ObjectType type, const interfaces::ShaderNames& drawing, const interfaces::ShaderNames& shadow = {});
 
 private:
     Buffer hostBuffer;

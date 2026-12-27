@@ -57,7 +57,6 @@ private:
     VkExtent2D extent;
 
     moon::utils::AttachmentsDatabase    aDatabase;
-    moon::utils::BuffersDatabase        bDatabase;
 
     utils::vkDefault::CommandPool     commandPool;
     utils::vkDefault::Semaphores      signalSemaphores;
@@ -74,6 +73,7 @@ private:
 
 public:
     RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent);
+    ~RayTracingGraphics() override;
 
     void reset() override;
 

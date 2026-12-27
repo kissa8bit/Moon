@@ -10,6 +10,7 @@ struct BloomPushConst{
     alignas(4) float srcHeight;
     alignas(4) float filterRadius;
     alignas(4) float strength;
+    alignas(4) float scale{ 1.0f };     // of the sum, the upsampling only
 };
 
 BloomGraphics::BloomGraphics(BloomParameters& parameters)
@@ -130,7 +131,7 @@ void BloomGraphics::create(const utils::vkDefault::CommandPool& commandPool, uti
     }
 }
 
-void BloomGraphics::updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase& aDatabase)
+void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase)
 {
     if(!created) return;
 
@@ -254,6 +255,12 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         uint32_t dstH = std::max(parameters.imageInfo.Extent.height >> level, 1u);
 
         BloomPushConst pushConst{ 0.0f, 0.0f, parameters.filterRadius, parameters.strength };
+        if (level == 0 && parameters.keepLight) {
+            // the last one: the sum of all the levels back to the light that was emitted
+            float gain = 0.0f, weight = 1.0f;
+            for (uint32_t i = 0; i < mipCount; i++, weight *= parameters.strength) gain += weight;
+            pushConst.scale = 1.0f / std::max(gain, 1e-3f);
+        }
         vkCmdPushConstants(commandBuffers[frameNumber], upsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
         vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipelineLayout, 0, 1, &upsample.descriptorSets[setIndex], 0, nullptr);
 

@@ -15,7 +15,7 @@ GraphicsLinker& GraphicsLinker::operator=(GraphicsLinker&& other) {
 }
 
 void GraphicsLinker::swap(GraphicsLinker& other) {
-    std::swap(graphics, other.graphics);
+    std::swap(layers, other.layers);
     std::swap(imageInfo, other.imageInfo);
     renderPass.swap(other.renderPass);
     framebuffers.swap(other.framebuffers);
@@ -24,8 +24,8 @@ void GraphicsLinker::swap(GraphicsLinker& other) {
     signalSemaphores.swap(other.signalSemaphores);
 }
 
-GraphicsLinker::GraphicsLinker(VkDevice device, const moon::utils::SwapChain* swapChainKHR, std::vector<GraphicsInterface*>* graphics)
-    : graphics(graphics), imageInfo(swapChainKHR->info())
+GraphicsLinker::GraphicsLinker(VkDevice device, const moon::utils::SwapChain* swapChainKHR, const GraphicsLayers* layers)
+    : layers(layers), imageInfo(swapChainKHR->info())
 {
     createRenderPass(device);
     createFramebuffers(device, swapChainKHR);
@@ -96,8 +96,10 @@ void GraphicsLinker::update(utils::ResourceIndex resourceIndex, utils::ImageInde
 
     vkCmdBeginRenderPass(commandBuffers.at(imageIndex.get()), &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
-    for(auto& graph: *graphics){
-        graph->draw(resourceIndex, commandBuffers.at(imageIndex.get()));
+    for (const auto& [graphics, shown] : *layers) {
+        if (shown) {
+            graphics->draw(resourceIndex, commandBuffers.at(imageIndex.get()));
+        }
     }
 
     vkCmdEndRenderPass(commandBuffers.at(imageIndex.get()));

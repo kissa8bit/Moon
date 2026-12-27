@@ -81,7 +81,8 @@ void SkyboxGraphics::Skybox::create(const workflows::ShaderNames& shadersNames, 
 
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
-        objectDescriptorSetLayout = implementations::SkyboxObject::createDescriptorSetLayout(device)
+        objectDescriptorSetLayout = implementations::SkyboxObject::createDescriptorSetLayout(device),
+        mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device)
     };
     pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
@@ -120,12 +121,9 @@ void SkyboxGraphics::create(const utils::vkDefault::CommandPool& commandPool, ut
     }
 }
 
-void SkyboxGraphics::updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase&) {
-    if (!created) return;
-}
-
 void SkyboxGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     if (!parameters.in.camera || !*parameters.in.camera) return;
+    if (!parameters.in.medium || !*parameters.in.medium) return;
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
@@ -155,7 +153,11 @@ void SkyboxGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
             if (!property.has(interfaces::ObjectProperty::enable)) continue;
             if (!type.has(interfaces::ObjectType::Value::skybox)) continue;
 
-            utils::vkDefault::DescriptorSets descriptorSets = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), object->getDescriptorSet(resourceIndex) };
+            utils::vkDefault::DescriptorSets descriptorSets = {
+                (*parameters.in.camera)->getDescriptorSet(resourceIndex),
+                object->getDescriptorSet(resourceIndex),
+                (*parameters.in.medium)->getDescriptorSet(resourceIndex)
+            };
             vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, skybox.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, NULL);
             vkCmdDraw(commandBuffers[frameNumber], 36, 1, 0, 0);
         }

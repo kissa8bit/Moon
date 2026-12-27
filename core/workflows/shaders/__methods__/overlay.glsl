@@ -1,13 +1,15 @@
 #ifndef METHODS_OVERLAY
 #define METHODS_OVERLAY
 
-// Shared by the shaders of the workflows laid over the frame (workflows::OverlayGraphics): the camera at set 0,
-// the depth of the scene at set 1 binding 0. The rest of set 1 and the sets from 2 on belong to the workflow.
+// Shared by the shaders of the overlay (workflows::OverlayGraphics): the camera at set 0, the depth of the scene at set 1
+// binding 0, then the images it reads. The sets from 2 on are of what it draws.
 
 layout(set = 0, binding = 0) uniform GlobalBuffer
 {
     mat4 view;
     mat4 proj;
+    mat4 invViewProj;
+    vec2 viewport;
 } global;
 
 // two triangles of a square from -1 to 1, counter-clockwise when seen from +Z

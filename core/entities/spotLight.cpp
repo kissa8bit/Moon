@@ -10,9 +10,9 @@ SpotLight::SpotLight(const Coloring& coloring, const Props& props, implementatio
 
 	m_light.setTexture(coloring.texturePath);
 	interfaces::LightProperty properties;
-	properties.set(interfaces::LightProperty::enableScattering, props.enableScattering);
 	properties.set(interfaces::LightProperty::enableShadow, props.enableShadow);
 	m_light.lightMask().set(properties, true);
+	m_light.setScattering(props.scattering);
 }
 
 #define SpotLightSetter(field, v)		\
@@ -57,13 +57,13 @@ SpotLight& SpotLight::setEnableShadow(bool enable) {
 	return *this;
 }
 
-SpotLight& SpotLight::setEnableScattering(bool enable) {
-	m_light.lightMask().set(interfaces::LightProperty::enableScattering, enable);
+SpotLight& SpotLight::setScattering(interfaces::Scattering scattering) {
+	m_light.setScattering(scattering);
 	return *this;
 }
 
 bool SpotLight::getEnableShadow()     { return m_light.lightMask().property().has(interfaces::LightProperty::enableShadow); }
-bool SpotLight::getEnableScattering() { return m_light.lightMask().property().has(interfaces::LightProperty::enableScattering); }
+interfaces::Scattering SpotLight::getScattering() { return m_light.getScattering(); }
 
 SpotLight& SpotLight::setFov(float fov) {
 	m_fov = fov;
@@ -87,7 +87,7 @@ float SpotLight::getFar()    const { return m_far; }
 IsotropicLight::IsotropicLight(const Props& props) {
 	const SpotLight::Coloring coloring(props.color);
 	const SpotLight::Props spotProps{
-		props.enableShadow, props.enableScattering,
+		props.enableShadow, props.scattering,
 		props.drop, props.power, props.innerFraction, props.exponent,
 		math::radians(90.0f), 1.0f, props.radius
 	};
@@ -140,12 +140,12 @@ IsotropicLight& IsotropicLight::setEnableShadow(bool val) {
 	GENERATE_SETTER(setEnableShadow)
 }
 
-IsotropicLight& IsotropicLight::setEnableScattering(bool val) {
-	GENERATE_SETTER(setEnableScattering)
+IsotropicLight& IsotropicLight::setScattering(interfaces::Scattering val) {
+	GENERATE_SETTER(setScattering)
 }
 
 bool IsotropicLight::getEnableShadow()     { return lights.empty() ? false : lights.front().getEnableShadow(); }
-bool IsotropicLight::getEnableScattering() { return lights.empty() ? false : lights.front().getEnableScattering(); }
+interfaces::Scattering IsotropicLight::getScattering() { return lights.empty() ? interfaces::Scattering::off : lights.front().getScattering(); }
 
 std::vector<interfaces::Light*> IsotropicLight::getLights() {
 	std::vector<interfaces::Light*> pLights;

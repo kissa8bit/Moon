@@ -13,6 +13,7 @@
 #include <entities/directionalLight.h>
 #include <transformationals/cameras.h>
 #include <transformationals/objects.h>
+#include <implementations/medium.h>
 #include <deferredGraphics/deferredGraphics.h>
 
 namespace moon::tests::gui {
@@ -138,6 +139,26 @@ inline bool setPlyMaterial(moon::models::PlyModel* model) {
 }
 
 template<typename T>
+bool scatteringSwitch(T& light, bool canTrace) {
+    using moon::interfaces::Scattering;
+    bool res = false;
+    const auto button = [&](const char* name, Scattering scattering) {
+        if (ImGui::RadioButton(name, light.getScattering() == scattering)) {
+            light.setScattering(scattering);
+            res = true;
+        }
+    };
+    ImGui::TextUnformatted("scattering"); ImGui::SameLine();
+    button("off##scattering", Scattering::off); ImGui::SameLine();
+    button("simple##scattering", Scattering::simple);
+    if (canTrace) {
+        ImGui::SameLine();
+        button("traced##scattering", Scattering::traced);
+    }
+    return res;
+}
+
+template<typename T>
 bool spotLightSliders(T& light, int index, float width = 150.0f) {
 	bool res = false;
     ImGui::PushID(index);
@@ -161,12 +182,7 @@ bool spotLightSliders(T& light, int index, float width = 150.0f) {
         light.setEnableShadow(!shadow);
         res = true;
     }
-    ImGui::SameLine();
-    bool scattering = light.getEnableScattering();
-    if (ImGui::RadioButton("scattering", scattering)) {
-        light.setEnableScattering(!scattering);
-        res = true;
-    }
+    if (scatteringSwitch(light, true)) res = true;
     ImGui::PopID();
     return res;
 }
@@ -217,13 +233,23 @@ inline void scatteringProps(std::shared_ptr<moon::deferredGraphics::DeferredGrap
     if (!graphics) return;
     auto& params = graphics->scatteringWorkflowParams();
     ImGui::SetNextItemWidth(width);
-    if (ImGui::SliderFloat("density", &params.density, 0.0f, 1.0f)){
-		graphics->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
-    }
-    ImGui::SetNextItemWidth(width);
     if(ImGui::SliderInt("steps", &params.steps, 2, 200)){
         graphics->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
 	}
+}
+
+inline void mediumProps(moon::implementations::Medium& object, float width = 150.0f) {
+    auto& medium = object.buffer(true);
+    ImGui::SetNextItemWidth(width);
+    ImGui::SliderFloat("density##medium", &medium.density, 0.0f, 1.0f, "%.4f", ImGuiSliderFlags_Logarithmic);
+    ImGui::SetNextItemWidth(width);
+    ImGui::SliderFloat("base##medium", &medium.base, -20.0f, 20.0f);
+    ImGui::SetNextItemWidth(width);
+    ImGui::SliderFloat("height##medium", &medium.height, 0.0f, 50.0f);
+    ImGui::SetNextItemWidth(width);
+    ImGui::SliderFloat("reach##medium", &medium.reach, 0.0f, 500.0f);
+    ImGui::SetNextItemWidth(width);
+    ImGui::ColorEdit3("color##medium", (float*)&medium.color, ImGuiColorEditFlags_NoDragDrop);
 }
 
 inline void bloomProps(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> graphics, float width = 150.0f) {
@@ -266,6 +292,7 @@ inline bool directionalLightSliders(moon::entities::DirectionalLight& light, flo
         light.setEnableShadow(!shadow);
         res = true;
     }
+    if (scatteringSwitch(light, false)) res = true;
 
     float w = light.getWidth();
     ImGui::SetNextItemWidth(width);

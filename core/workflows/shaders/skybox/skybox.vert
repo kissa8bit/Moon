@@ -19,6 +19,8 @@ layout (set = 1, binding = 0) uniform LocalUniformBuffer
 layout(location = 0) out vec3 outUVW;
 layout(location = 1) out vec4 constColor;
 layout(location = 2) out vec4 colorFactor;
+layout(location = 3) out vec3 eyeRay;    // from the eye, in the world
+layout(location = 4) out vec3 eye;
 
 vec3 vertex[36] = vec3[](
     vec3(-1.0f,-1.0f,-1.0f),
@@ -71,6 +73,8 @@ void main()
     cameraModel[3][2] = eyePosition.z;
 
     vec3 Position = vertex[gl_VertexIndex];
+    eyeRay = (local.matrix * vec4(Position, 1.0f)).xyz;
+    eye = eyePosition;
     outUVW = vec4(vec4(Position,1.0f)).xyz;
     gl_Position = camera.proj * camera.view * cameraModel * local.matrix * vec4(Position,1.0f);
 }

@@ -18,15 +18,23 @@ struct PositionInWindow {
     math::vec2 size{ 1.0f, 1.0f };
 };
 
+class GraphicsManager;
+
+// A module that draws into the window of a manager, see GraphicsManager::setGraphics. Its resources are on the device of
+// the manager: the manager is made before the module and is destroyed after it.
 class GraphicsInterface{
 protected:
-    const utils::PhysicalDevice::Map* devices{ nullptr };
-    const utils::PhysicalDevice* device{ nullptr };
-    const utils::SwapChain* swapChainKHR{ nullptr };
+    // The manager the module is linked to and what the module draws with, all of it belongs to that manager. Set by the
+    // manager, anew before each reset; empty while the module is not linked.
+    struct Link {
+        GraphicsManager* manager{ nullptr };
+        const utils::PhysicalDevice* device{ nullptr };
+        const utils::SwapChain* swapChain{ nullptr };
+        uint32_t resourceCount{ 0 };
+        VkRenderPass renderPass{ VK_NULL_HANDLE };
+    };
 
-    uint32_t resourceCount{ 0 };
-
-    VkRenderPass pRenderPass{ VK_NULL_HANDLE };
+    Link link;
     PositionInWindow position;
 
 private:
@@ -34,25 +42,22 @@ private:
     virtual utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore) = 0;
     virtual void draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const = 0;
 
-    virtual void setProperties(
-        const utils::PhysicalDevice::Map& devicesMap,
-        const utils::PhysicalDevice::Index deviceIndex,
-        const utils::SwapChain* swapChain,
-        uint32_t resources,
-        VkRenderPass renderPass)
-    {
-        pRenderPass = renderPass;
-        swapChainKHR = swapChain;
-        resourceCount = resources;
-        devices = &devicesMap;
-        device = &devicesMap.at(deviceIndex);
-    }
-
     friend class GraphicsLinker;
     friend class GraphicsManager;
 
 public:
-    virtual ~GraphicsInterface(){};
+    GraphicsInterface() = default;
+    // the manager keeps its address
+    GraphicsInterface(const GraphicsInterface&) = delete;
+    GraphicsInterface& operator=(const GraphicsInterface&) = delete;
+    // It leaves its manager, but the resources of the heir are gone by then: the heir calls detach() first of all in
+    // a destructor of its own, so that the device does not use them any more. So does the owner of the objects bound to
+    // the module, if they are destroyed before it.
+    virtual ~GraphicsInterface();
+
+    // Leaves the manager as soon as the device has finished with the module; not while a frame is being drawn.
+    void detach();
+    bool isAttached() const { return link.manager != nullptr; }
 
     virtual void reset() = 0;
 

@@ -40,7 +40,7 @@ void SelectorGraphics::create(const utils::vkDefault::CommandPool& commandPool, 
     }
 }
 
-void SelectorGraphics::updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) {
+void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!parameters.enable || !created || !cursor) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {

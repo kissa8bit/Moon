@@ -14,6 +14,7 @@ ImguiGraphics::ImguiGraphics(VkInstance instance, uint32_t imageCount)
 }
 
 ImguiGraphics::~ImguiGraphics(){
+    detach();
     if (isImGuilVulkanInit) {
         ImGui_ImplVulkan_Shutdown();
     }
@@ -40,14 +41,14 @@ void ImguiGraphics::reset() {
         poolInfo.maxSets = 1;
         poolInfo.poolSizeCount = static_cast<uint32_t>(descriptorPoolSize.size());
         poolInfo.pPoolSizes = descriptorPoolSize.data();
-    descriptorPool = utils::vkDefault::DescriptorPool(device->device(), poolInfo);
+    descriptorPool = utils::vkDefault::DescriptorPool(link.device->device(), poolInfo);
 
     ImGui_ImplVulkan_InitInfo initInfo = {};
         initInfo.Instance = instance;
-        initInfo.PhysicalDevice = *device;
-        initInfo.Device = device->device();
+        initInfo.PhysicalDevice = *link.device;
+        initInfo.Device = link.device->device();
         initInfo.QueueFamily = 0;
-        initInfo.Queue = device->device()(0,0);
+        initInfo.Queue = link.device->device()(0,0);
         initInfo.PipelineCache = VK_NULL_HANDLE;
         initInfo.DescriptorPool = descriptorPool;
         initInfo.Subpass = 0;
@@ -56,7 +57,7 @@ void ImguiGraphics::reset() {
         initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
         initInfo.Allocator = VK_NULL_HANDLE;
         initInfo.CheckVkResultFn = [](VkResult result){moon::utils::debug::checkResult(result,"");};
-        initInfo.RenderPass = pRenderPass;
+        initInfo.RenderPass = link.renderPass;
     ImGui_ImplVulkan_Init(&initInfo);
 
     if (!ImGui_ImplVulkan_CreateFontsTexture()) {

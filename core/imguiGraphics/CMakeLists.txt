@@ -29,6 +29,12 @@ set(HEADERS
     ${IMGUI_DIR}/backends/imgui_impl_glfw.h
 )
 
+if(ANDROID)
+    # no GLFW there: the application gives imgui its input itself
+    list(FILTER SOURCES EXCLUDE REGEX "imgui_impl_glfw|imGuIZMOquat")
+    list(FILTER HEADERS EXCLUDE REGEX "imgui_impl_glfw")
+endif()
+
 add_library(imguiGraphics STATIC ${SOURCES} ${HEADERS})
 target_include_directories(imguiGraphics PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}

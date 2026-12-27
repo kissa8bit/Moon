@@ -10,7 +10,7 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     vec2 viewport;
 } global;
 
-layout(set = 3, binding = 0) uniform LightBufferObject {
+layout(set = 4, binding = 0) uniform LightBufferObject {
     vec4 position;
     vec4 color;
     vec4 prop;  // x=radius, y=powerFactor, z=dropFactor, w=unused

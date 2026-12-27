@@ -21,6 +21,7 @@ DirectionalLight::DirectionalLight(const math::vec4& color, const Props& props)
     interfaces::LightProperty properties;
     properties.set(interfaces::LightProperty::enableShadow, props.enableShadow);
     m_light.lightMask().set(properties, true);
+    m_light.setScattering(props.scattering);
 }
 
 DirectionalLight& DirectionalLight::setEnable(bool enable) { m_light.setEnable(enable); return *this; }
@@ -51,6 +52,11 @@ DirectionalLight& DirectionalLight::setEnableShadow(bool enable) {
     return *this;
 }
 
+DirectionalLight& DirectionalLight::setScattering(interfaces::Scattering scattering) {
+    m_light.setScattering(scattering);
+    return *this;
+}
+
 DirectionalLight& DirectionalLight::setWidth(float width) {
     m_width = width;
     return setProjectionMatrix(makeOrthoProj(m_width, m_height, kNear, m_far));
@@ -69,6 +75,7 @@ DirectionalLight& DirectionalLight::setFar(float far) {
 math::vec4 DirectionalLight::getColor() const    { return m_light.buffer().color; }
 float      DirectionalLight::getPower() const    { return m_light.buffer().props.powerFactor; }
 float      DirectionalLight::getDrop() const     { return m_light.buffer().props.dropFactor; }
+interfaces::Scattering DirectionalLight::getScattering() const { return m_light.getScattering(); }
 float      DirectionalLight::getWidth() const    { return m_width; }
 float      DirectionalLight::getHeight() const   { return m_height; }
 float      DirectionalLight::getFar() const      { return m_far; }

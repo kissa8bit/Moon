@@ -4,13 +4,8 @@
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/math.glsl"
+#include "gbuffer.glsl"
 #include "material.glsl"
-
-layout(constant_id = 0) const int layerIndex = 0;
-
-layout(set = 1, binding = 0) uniform samplerCube samplerCubeMap;
-layout(set = 1, binding = 1) uniform sampler2D prevLayerDepthMap;
-layout(set = 1, binding = 2) uniform sampler2D prevLayerColorMap;
 
 layout (push_constant) uniform PC{
     Material material;
@@ -37,10 +32,6 @@ layout (set = 2, binding = 0) uniform LocalUniformBuffer
     vec4 bloomColor;
     vec4 bloomFactor;
 } local;
-
-layout(location = 0) out vec4 outNormal;
-layout(location = 1) out vec4 outBaseColor;
-layout(location = 2) out vec4 outEmissiveColor;
 
 vec3 faceNormal() {
     vec3 n = normalize(normal);
@@ -121,16 +112,6 @@ void main()
     vec4 baseColor = vec4(local.colorFactor.xyz, 1.0f) * texture(baseColorTexture, baseColorUV) + local.constColor;
     vec4 bloomColor = vec4(local.bloomFactor.xyz, 1.0f) * texture(emissiveTexture, emissiveUV) + local.bloomColor;
 
-    const float depth = gl_FragCoord.z;
-    const vec2 uv = gl_FragCoord.xy / textureSize(prevLayerDepthMap, 0);
-
-    const float prevDepth = layerIndex > 0 ? texture(prevLayerDepthMap, uv).x : 0.0f;
-    const vec4 prevColor = layerIndex > 0 ? texture(prevLayerColorMap, uv) : vec4(0.0f);
-
-    if(layerIndex > 0 && (prevColor.a >= 0.999f || depth <= prevDepth + 1e-6)){
-        discard;
-    }
-
     if(pc.material.doubleSided == 0.0){
         vec3 V = normalize(eyePos - position.xyz);
         if(dot(normalize(normal), V) < 0.0) discard;
@@ -172,17 +153,8 @@ void main()
     vec2 occlusionUV = pc.material.occlusionTextureSet == 1 ? UV1 : UV0;
     float ao = pc.material.occlusionTextureSet > -1 ? texture(occlusionTexture, occlusionUV).r : 1.0f;
 
-    uint perceptualRoughness_u8 = uint(255.0f * perceptualRoughness);
-    uint metallic_u8 = uint(255.0f * metallic);
-    uint ao_u8 = uint(255.0f * ao);
-    uint outlining = uint(0);
-    float params = uintBitsToFloat((perceptualRoughness_u8 << 0) | (metallic_u8 << 8) | (ao_u8 << 16) | (outlining << 24));
-    float number = uintBitsToFloat(pc.material.number);
-
     vec3 n = pc.material.normalTextureSet > -1 ? getNormal() : faceNormal();
-    vec2 spherical = encodeSphericalNormal(n);
 
-    outNormal = vec4(spherical, params, number);
-    outBaseColor = baseColor;
-    outEmissiveColor = bloomColor;
+    // the emission - as it was in 8 bits
+    writeGBuffer(n, perceptualRoughness, metallic, ao, baseColor, clamp(bloomColor, 0.0, 1.0), pc.material.number);
 }

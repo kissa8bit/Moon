@@ -1,6 +1,5 @@
 #include "layersCombiner.h"
 
-#include <interfaces/camera.h>
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 
@@ -17,17 +16,14 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
 
     frame.color = utils::Attachments(physicalDevice, device, f32Info, usage);
     frame.bloom = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-    frame.blur = utils::Attachments(physicalDevice, device, f32Info, usage);
     aDatabase.addAttachmentData(parameters.out.color, &frame.color);
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
-    aDatabase.addAttachmentData(parameters.out.blur, &frame.blur);
 }
 
 void LayersCombiner::createRenderPass(){
     utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
         utils::Attachments::imageDescription(frame.color.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL),
-        utils::Attachments::imageDescription(frame.bloom.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL),
-        utils::Attachments::imageDescription(frame.blur.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+        utils::Attachments::imageDescription(frame.bloom.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
     };
 
     utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
@@ -49,7 +45,7 @@ void LayersCombiner::createRenderPass(){
 void LayersCombiner::createFramebuffers(){
     framebuffers.resize(parameters.imageInfo.Count);
     for(size_t i = 0; i < parameters.imageInfo.Count; i++){
-        std::vector<VkImageView> attachments = { frame.color.imageView(i), frame.bloom.imageView(i), frame.blur.imageView(i) };
+        std::vector<VkImageView> attachments = { frame.color.imageView(i), frame.bloom.imageView(i) };
         VkFramebufferCreateInfo framebufferInfo{};
             framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
             framebufferInfo.renderPass = renderPass;
@@ -69,8 +65,6 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -114,7 +108,7 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(float);
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSetLayout };
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
     pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
@@ -156,7 +150,6 @@ void LayersCombiner::create(const utils::vkDefault::CommandPool& commandPool, ut
 }
 
 void LayersCombiner::updateDescriptors(
-    const utils::BuffersDatabase& bDatabase,
     const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
 
@@ -186,20 +179,17 @@ void LayersCombiner::updateDescriptors(
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.scattering, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.sslr, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.ssao, i, parameters.in.whiteTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.symbolsColor, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.symbolsBloom, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.glowColor, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.glowBloom, i, parameters.in.transparentTexture));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayColor, i, parameters.in.transparentTexture));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayBloom, i, parameters.in.transparentTexture));
         utils::descriptorSet::update(device, writes);
     }
 }
 
 void LayersCombiner::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     if (!created) return;
-    if (!parameters.in.camera || !*parameters.in.camera) return;
 
     const auto frameNumber = resourceIndex.get();
-    std::vector<VkClearValue> clearValues = { frame.color.clearValue(), frame.bloom.clearValue(), frame.blur.clearValue() };
+    std::vector<VkClearValue> clearValues = { frame.color.clearValue(), frame.bloom.clearValue() };
 
     VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -214,8 +204,7 @@ void LayersCombiner::updateCommandBuffer(utils::ResourceIndex resourceIndex){
 
     if (parameters.enable) {
         vkCmdBindPipeline(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipeline);
-        utils::vkDefault::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), combiner.descriptorSets.at(frameNumber)};
-        vkCmdBindDescriptorSets(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipelineLayout, 0, descriptors.size(), descriptors.data(), 0, nullptr);
+        vkCmdBindDescriptorSets(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipelineLayout, 0, 1, &combiner.descriptorSets.at(frameNumber), 0, nullptr);
         vkCmdPushConstants(commandBuffers.at(frameNumber), combiner.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.bloomThreshold);
         vkCmdDraw(commandBuffers.at(frameNumber), 6, 1, 0, 0);
     }

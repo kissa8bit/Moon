@@ -16,9 +16,7 @@ SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths) :
 {}
 
 void SkyboxObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSetLayout = createDescriptorSetLayout(device.device());
-    descriptorPool = utils::vkDefault::DescriptorPool(device.device(), { &descriptorSetLayout }, imageCount);
-    descriptors = descriptorPool.allocateDescriptorSets(descriptorSetLayout, imageCount);
+    descriptors = device.device().descriptorPool(utils::DescriptorPoolType::Objects).allocate(&createDescriptorSetLayout, imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
         utils::descriptorSet::Writes writes;

@@ -4,6 +4,7 @@
 #include "workflow.h"
 
 #include <interfaces/camera.h>
+#include <interfaces/medium.h>
 #include <interfaces/object.h>
 
 namespace moon::workflows {
@@ -24,6 +25,7 @@ struct SkyboxAttachments
 struct SkyboxParameters : workflows::Parameters {
     struct{
         interfaces::Camera** camera{nullptr};
+        interfaces::Medium** medium{nullptr};
     }in;
     struct{
         utils::AttachmentName baseColor;
@@ -41,6 +43,7 @@ private:
         const SkyboxParameters& parameters;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
+        utils::vkDefault::DescriptorSetLayout mediumDescriptorSetLayout;
         const interfaces::Objects* objects{nullptr};
 
         Skybox(const SkyboxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};
@@ -56,7 +59,7 @@ public:
     SkyboxGraphics(SkyboxParameters& parameters, const interfaces::Objects* object = nullptr);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) override;
+    void updateDescriptors(const utils::AttachmentsDatabase&) override{};
 };
 
 } // moon::workflows

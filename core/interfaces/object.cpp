@@ -38,6 +38,13 @@ bool Object::comparePrimitive(uint32_t primitiveIndex) const {
     return !(primitiveIndex < primitive.range.first) && (primitiveIndex < primitive.range.last());
 }
 
+void Object::render(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout,
+                    const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+    if (pModel) {
+        pModel->render(instanceNumber, commandBuffer, pipelineLayout, descriptorSets, primitiveCount);
+    }
+}
+
 const VkDescriptorSet& Object::getDescriptorSet(utils::ResourceIndex resourceIndex) const {
     return descriptors.at(resourceIndex.get());
 }

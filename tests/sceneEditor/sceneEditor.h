@@ -18,6 +18,8 @@
 #include <math/linearAlgebra.h>
 #include <math/quaternion.h>
 
+#include <implementations/medium.h>
+
 namespace moon::interfaces { class Model; class Object; }
 namespace moon::graphicsManager { class GraphicsManager; }
 namespace moon::imguiGraphics { class ImguiGraphics; }
@@ -125,6 +127,7 @@ private:
 
     std::unordered_map<std::string, std::shared_ptr<moon::interfaces::Model>>           models;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Camera>>    cameras;
+    moon::implementations::Medium                                                       medium;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Object>>    objects;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Object>>    skyboxObjects;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Group>>     groups;
@@ -212,6 +215,7 @@ public:
     moon::deferredGraphics::DeferredGraphics* baseGraphics() const;
     moon::transformational::Camera*           activeCamera() const;
     EditorState&                              state() { return editorState; }
+    moon::implementations::Medium&            getMedium() { return medium; }
     float                                     fps()   const { return frameTime > 0.0f ? 1.0f / frameTime : 0.0f; }
 
     const std::unordered_map<std::string, std::shared_ptr<moon::transformational::Object>>& getObjects()       const { return objects; }

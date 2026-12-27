@@ -158,7 +158,7 @@ void GaussianBlur::create(const utils::vkDefault::CommandPool& commandPool, util
     }
 }
 
-void GaussianBlur::updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase& aDatabase) {
+void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if(!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {

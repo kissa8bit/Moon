@@ -5,6 +5,7 @@
 
 #include <interfaces/object.h>
 #include <interfaces/model.h>
+#include <implementations/baseObject.h>
 
 namespace moon::deferredGraphics {
 
@@ -17,15 +18,8 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const wor
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
-    const auto bindingDescription = interfaces::VertexInputBindingDescriptionFromObjectType(type);
-    const auto attributeDescriptions = interfaces::AttributeDescriptionsFromObjectType(type);
-
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
-        vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-        vertexInputInfo.vertexBindingDescriptionCount = 1;
-        vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size());
-        vertexInputInfo.pVertexBindingDescriptions = &bindingDescription;
-        vertexInputInfo.pVertexAttributeDescriptions = attributeDescriptions.data();
+    const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
+    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
     VkRect2D scissor = utils::vkDefault::scissor({0,0}, parent.parameters.imageInfo.Extent);
@@ -53,23 +47,9 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const wor
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    auto& pipelineDesc = pipelineDescs[type];
+    auto& pipelineDesc = pipelines.types[type];
 
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(interfaces::Material::Buffer);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayout = {
-        parent.cameraDescriptorSetLayout,
-        parent.descriptorSetLayout,
-        parent.objectDescriptorSetLayout,
-        parent.skeletonDescriptorSetLayout,
-        parent.morphWeightsDescriptorSetLayout,
-        parent.materialDescriptorSetLayout,
-        parent.morphDeltasDescriptorSetLayout
-    };
-    pipelineDesc.pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayout, pushConstantRange);
+    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { parent.cameraDescriptorSetLayout, parent.descriptorSetLayout });
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -111,7 +91,7 @@ void Graphics::OutliningExtension::render(utils::ResourceIndex resourceIndex, Vk
 
         const utils::vkDefault::DescriptorSets descriptorSets = { (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex), parent.descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
 
-        const auto& pipelineDesc = pipelineDescs.at(type);
+        const auto& pipelineDesc = pipelines.types.at(type);
 
         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineDesc.pipeline);
 

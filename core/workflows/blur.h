@@ -41,7 +41,7 @@ public:
     GaussianBlur(GaussianBlurParameters& parameters);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    void updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase& aDatabase) override;
+    void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 
 } // moon::workflows

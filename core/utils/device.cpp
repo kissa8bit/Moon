@@ -91,6 +91,7 @@ VkPhysicalDeviceFeatures supportedOf(VkPhysicalDevice physicalDevice, const VkPh
 
 
 Device::~Device() {
+    descriptorPools.clear();
     if (descriptor) {
         vkDestroyDevice(descriptor, nullptr);
     }
@@ -110,6 +111,7 @@ void Device::swap(Device& other) noexcept {
     std::swap(physicalDevice, other.physicalDevice);
     std::swap(descriptor, other.descriptor);
     std::swap(queueMap, other.queueMap);
+    std::swap(descriptorPools, other.descriptorPools);
 }
 
 Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties& properties, const QueueFamily::Map& queueFamilies, const QueueRequest& queueRequest)
@@ -155,6 +157,16 @@ Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties
             vkGetDeviceQueue(descriptor, queueCreateInfo.queueFamilyIndex, index, &queueMap[queueCreateInfo.queueFamilyIndex][index]);
         }
     }
+
+    // How many owners a block is for: not a limit, the pool adds a block when it runs out.
+    const auto addDescriptorPool = [this](DescriptorPoolType type, uint32_t ownersPerBlock) {
+        descriptorPools[type] = std::make_unique<SharedDescriptorPool>(descriptor, ownersPerBlock);
+    };
+    addDescriptorPool(DescriptorPoolType::Objects, 64);
+    addDescriptorPool(DescriptorPoolType::Lights, 8);
+    addDescriptorPool(DescriptorPoolType::Cameras, 1);
+    addDescriptorPool(DescriptorPoolType::Mediums, 2);
+    addDescriptorPool(DescriptorPoolType::DepthMaps, 4);
 }
 
 Device::operator const VkDevice& () const {
@@ -172,6 +184,10 @@ VkQueue Device::operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex
         }
     }
     return VK_NULL_HANDLE;
+}
+
+SharedDescriptorPool& Device::descriptorPool(DescriptorPoolType type) const {
+    return *descriptorPools.at(type);
 }
 
 PhysicalDevice& PhysicalDevice::operator=(PhysicalDevice&& other) {

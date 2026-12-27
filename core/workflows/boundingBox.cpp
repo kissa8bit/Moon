@@ -132,7 +132,7 @@ void BoundingBoxGraphics::create(const utils::vkDefault::CommandPool& commandPoo
     }
 }
 
-void BoundingBoxGraphics::updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) {
+void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {

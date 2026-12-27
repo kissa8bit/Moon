@@ -35,7 +35,7 @@ public:
     struct Props
     {
         bool enableShadow{ true };
-        bool enableScattering{ false };
+        interfaces::Scattering scattering{ interfaces::Scattering::off };
         float drop{ 1.0f };
         float power{ 10.0f };
         float innerFraction{ 1.0f };
@@ -61,7 +61,7 @@ public:
     SpotLight& setInnerFraction(const float& innerFraction);
     SpotLight& setExponent(const float& exponent);
     SpotLight& setEnableShadow(bool enable);
-    SpotLight& setEnableScattering(bool enable);
+    SpotLight& setScattering(interfaces::Scattering scattering);
     SpotLight& setFov(float fov);
     SpotLight& setAspect(float aspect);
     SpotLight& setFar(float far);
@@ -73,7 +73,7 @@ public:
     float getInnerFraction();
     float getExponent();
     bool getEnableShadow();
-    bool getEnableScattering();
+    interfaces::Scattering getScattering();
     float getFov() const;
     float getAspect() const;
     float getFar() const;
@@ -89,7 +89,7 @@ public:
         math::vec4 color{ 0.0f };
         float radius{ 100.0f };
         bool enableShadow{ true };
-        bool enableScattering{ false };
+        interfaces::Scattering scattering{ interfaces::Scattering::off };
         float drop{ 1.0f };
         float power{ 10.0f };
         float innerFraction{ 1.0f };
@@ -106,7 +106,7 @@ public:
     IsotropicLight& setInnerFraction(const float& innerFraction);
     IsotropicLight& setExponent(const float& exponent);
     IsotropicLight& setEnableShadow(bool enable);
-    IsotropicLight& setEnableScattering(bool enable);
+    IsotropicLight& setScattering(interfaces::Scattering scattering);
     IsotropicLight& setProjectionMatrix(const math::mat4& projection);
 
     math::vec4 getColor();
@@ -115,7 +115,7 @@ public:
     float getInnerFraction();
     float getExponent();
     bool getEnableShadow();
-    bool getEnableScattering();
+    interfaces::Scattering getScattering();
 
     std::vector<interfaces::Light*> getLights();
 };

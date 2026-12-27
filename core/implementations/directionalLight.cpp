@@ -31,7 +31,7 @@ void DirectionalLight::render(
 {
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-    descriptors.push_back(descriptorSets[resourceIndex.get()]);
+    descriptors.push_back(descriptorSets.at(resourceIndex.get()));
     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
     if (enabled) {
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
@@ -43,9 +43,7 @@ void DirectionalLight::update(utils::ResourceIndex resourceIndex, VkCommandBuffe
 }
 
 void DirectionalLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device.device());
-    descriptorPool = utils::vkDefault::DescriptorPool(device.device(), { &descriptorSetLayout }, imageCount);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, imageCount);
+    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(&interfaces::Light::createDescriptorSetLayout, imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
         utils::descriptorSet::Writes writes;

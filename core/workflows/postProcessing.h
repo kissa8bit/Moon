@@ -9,7 +9,9 @@ namespace moon::workflows {
 // The values must match TONE_MAPPING_* in shaders/postProcessing/postProcessing.frag.
 enum class ToneMapping : uint32_t {
     none,   // values above one are clipped
-    aces,   // filmic curve, fitted to ACES by K. Narkowicz
+    aces,   // filmic curve, fitted to ACES by K. Narkowicz; per channel: the bright colours drift towards yellow
+    agx,    // AgX by T. Sobotka, the polynomial fit: the bright colours keep their hue going to white
+    agxPunchy,  // AgX with more contrast and saturation
 };
 
 struct PostProcessingParameters : workflows::Parameters{
@@ -48,7 +50,7 @@ public:
     PostProcessingGraphics(PostProcessingParameters& parameters);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) override;
+    void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 
 } // moon::workflows

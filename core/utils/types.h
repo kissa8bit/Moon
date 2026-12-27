@@ -85,11 +85,9 @@ public:
 	}
 };
 
-struct BufferNameTag {};
 struct ImageNameTag {};
 struct AttachmentNameTag {};
 
-using BufferName = Name<BufferNameTag>;
 using ImageName = Name<ImageNameTag>;
 using AttachmentName = Name<AttachmentNameTag>;
 

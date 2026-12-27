@@ -19,9 +19,7 @@ void BaseCamera::create(const utils::PhysicalDevice& device, uint32_t imageCount
 }
 
 void BaseCamera::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device.device());
-    descriptorPool = utils::vkDefault::DescriptorPool(device.device(), { &descriptorSetLayout }, imageCount);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, imageCount);
+    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Cameras).allocate(&interfaces::Camera::createDescriptorSetLayout, imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
         utils::descriptorSet::Writes writes;

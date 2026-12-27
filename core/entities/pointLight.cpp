@@ -4,7 +4,7 @@ namespace moon::entities {
 
 PointLight::PointLight(const Props& props) : transformational::Light(), m_light()
 {
-    setColor(props.color).setRadius(props.radius).setPower(props.power).setDrop(props.drop);
+    setColor(props.color).setRadius(props.radius).setPower(props.power).setDrop(props.drop).setScattering(props.scattering);
 }
 
 #define PointLightSetter(field, v)      \
@@ -27,9 +27,15 @@ PointLight& PointLight::setDrop(float drop) {
     PointLightSetter(props.dropFactor, drop)
 }
 
+PointLight& PointLight::setScattering(interfaces::Scattering scattering) {
+    m_light.setScattering(scattering);
+    return *this;
+}
+
 math::vec4 PointLight::getColor()  const { return m_light.buffer().color; }
 float PointLight::getRadius()      const { return m_light.buffer().props.radius; }
 float PointLight::getPower()       const { return m_light.buffer().props.powerFactor; }
 float PointLight::getDrop()        const { return m_light.buffer().props.dropFactor; }
+interfaces::Scattering PointLight::getScattering() const { return m_light.getScattering(); }
 
 } // moon::entities

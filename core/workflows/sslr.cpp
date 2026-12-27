@@ -116,7 +116,7 @@ void SSLRGraphics::create(const utils::vkDefault::CommandPool& commandPool, util
     }
 }
 
-void SSLRGraphics::updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) {
+void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {

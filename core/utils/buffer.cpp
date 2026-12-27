@@ -64,46 +64,4 @@ void UniformBuffer::update(ResourceIndex resourceIndex, VkCommandBuffer commandB
     }
 }
 
-bool BuffersDatabase::add(const utils::BufferName& id, const Buffers* pBuffer) {
-    if (!pBuffer) return false;
-    buffersMap[id] = pBuffer;
-    return true;
-}
-
-bool BuffersDatabase::remove(const utils::BufferName& id) {
-    return buffersMap.erase(id) > 0;
-}
-
-const Buffers* BuffersDatabase::get(const utils::BufferName& id) const {
-    auto it = buffersMap.find(id);
-    return it != buffersMap.end() ? it->second : nullptr;
-}
-
-VkBuffer BuffersDatabase::buffer(const utils::BufferName& id, ResourceIndex resourceIndex) const
-{
-    const auto index = resourceIndex.get();
-    auto it = buffersMap.find(id);
-    if (it == buffersMap.end() || !(it->second) || index >= it->second->size()) return VK_NULL_HANDLE;
-    return static_cast<VkBuffer>(it->second->at(index));
-}
-
-VkDescriptorBufferInfo BuffersDatabase::descriptorBufferInfo(const utils::BufferName& id, ResourceIndex resourceIndex) const
-{
-    const auto index = resourceIndex.get();
-    VkDescriptorBufferInfo bufferInfo{};
-    auto it = buffersMap.find(id);
-    if (it == buffersMap.end() || !(it->second) || index >= it->second->size()) {
-        bufferInfo.buffer = VK_NULL_HANDLE;
-        bufferInfo.offset = 0;
-        bufferInfo.range = 0;
-        return bufferInfo;
-    }
-
-    const auto& buffer = it->second->at(index);
-    bufferInfo.buffer = static_cast<VkBuffer>(buffer);
-    bufferInfo.offset = 0;
-    bufferInfo.range = buffer.size();
-    return bufferInfo;
-}
-
 }

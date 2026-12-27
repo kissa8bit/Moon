@@ -55,11 +55,12 @@ message(STATUS "CMAKE_CURRENT_LIST_DIR is ${CMAKE_CURRENT_LIST_DIR}")
 add_compile_definitions(ROOT_PATH="${CMAKE_CURRENT_LIST_DIR}")
 
 add_subdirectory(core/utils)
+if(MOON_SHADER_EMBED)
+    add_dependencies(utils moon_shaders_embedded)
+endif()
 add_subdirectory(core/workflows)
 add_subdirectory(core/graphicsManager)
-if(NOT ANDROID)
-    add_subdirectory(core/imguiGraphics)    # its input comes from GLFW
-endif()
+add_subdirectory(core/imguiGraphics)
 add_subdirectory(core/interfaces)
 add_subdirectory(core/implementations)
 add_subdirectory(core/deferredGraphics)
@@ -86,6 +87,8 @@ endif()
 # the folders of the libraries the engine comes with, for the projects including it
 set(MOON_GLFW_DIR ${GLFW_DIR} CACHE INTERNAL "")
 set(MOON_STB_DIR ${STB_DIR} CACHE INTERNAL "")
+# nlohmann/json, it comes with tinygltf
+set(MOON_JSON_DIR ${GLTF_DIR} CACHE INTERNAL "")
 
 # moon_copy_runtime(TARGET): puts the shared libraries the engine needs next to the application
 function(moon_copy_runtime TARGET)
@@ -105,13 +108,6 @@ if(CUDA_RAY_TRACING)
     add_subdirectory(core/rayTracingGraphics/cudaRayTracing)
     add_subdirectory(core/rayTracingGraphics)
     add_subdirectory(tests/testCuda)
-endif()
-
-# Generate the combined shaders_embedded.h from all accumulated SPV files.
-# Must come after ALL add_subdirectory calls that invoke moon_compile_shaders.
-moon_generate_embed_header()
-if(MOON_SHADER_EMBED)
-    add_dependencies(utils moon_shaders_embedded)
 endif()
 
 # Convenience target: cmake --build . --target compile_shaders

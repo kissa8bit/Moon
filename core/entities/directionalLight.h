@@ -25,6 +25,7 @@ public:
         float width{ 100.0f };
         float height{ 100.0f };
         float farPlane{ 200.0f };
+        interfaces::Scattering scattering{ interfaces::Scattering::off };
     };
 
     DirectionalLight(const math::vec4& color = math::vec4(1.0f)) : DirectionalLight(color, Props{}) {}
@@ -44,6 +45,7 @@ public:
     DirectionalLight& setPower(float power);
     DirectionalLight& setDrop(float drop);
     DirectionalLight& setEnableShadow(bool enable);
+    DirectionalLight& setScattering(interfaces::Scattering scattering);
     DirectionalLight& setWidth(float width);
     DirectionalLight& setHeight(float height);
     DirectionalLight& setFar(float far);
@@ -53,6 +55,7 @@ public:
     float getPower() const;
     float getDrop() const;
     bool getEnableShadow() const;
+    interfaces::Scattering getScattering() const;
     float getWidth() const;
     float getHeight() const;
     float getFar() const;

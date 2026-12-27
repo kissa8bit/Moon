@@ -13,8 +13,6 @@ set(SOURCES
     boundingBox.cpp
     selector.cpp
     overlay.cpp
-    symbols.cpp
-    glow.cpp
 )
 
 set(HEADERS
@@ -30,8 +28,6 @@ set(HEADERS
     boundingBox.h
     selector.h
     overlay.h
-    symbols.h
-    glow.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

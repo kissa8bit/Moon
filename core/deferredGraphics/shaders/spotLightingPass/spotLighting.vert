@@ -10,7 +10,7 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     vec2 viewport;
 } global;
 
-layout(set = 3, binding = 0) uniform LightBufferObject {
+layout(set = 4, binding = 0) uniform LightBufferObject {
     mat4 proj;
     mat4 view;
     vec4 color;

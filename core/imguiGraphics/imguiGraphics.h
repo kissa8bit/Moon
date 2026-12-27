@@ -32,7 +32,7 @@ private:
 
 public:
     ImguiGraphics(VkInstance instance, uint32_t maxImageCount);
-    ~ImguiGraphics();
+    ~ImguiGraphics() override;
 
     void reset() override;
 };

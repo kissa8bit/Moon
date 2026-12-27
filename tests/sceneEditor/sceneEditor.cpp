@@ -227,6 +227,7 @@ void sceneEditor::create() {
     // ── Temporary camera for initial reset (replaced by JSON camera below) ──
     cameras["base"] = std::make_shared<moon::entities::BaseCamera>(45.0f, window.aspectRatio(), 0.1f);
     graphics["base"]->bind(cameras["base"]->camera());
+    graphics["base"]->bind(&medium);
     graphics["base"]->bind(mouse);
     graphics["base"]
         ->setEnable(moon::deferredGraphics::Names::Skybox::param,     true)
@@ -238,7 +239,6 @@ void sceneEditor::create() {
         .setEnable(moon::deferredGraphics::Names::Shadow::param,      true)
         .setEnable(moon::deferredGraphics::Names::Selector::param,    true);
     graphics["base"]->reset();
-    graphics["base"]->scatteringWorkflowParams().density = 0.05f;
 
     gui = std::make_shared<moon::imguiGraphics::ImguiGraphics>(app.getInstance(), app.getImageCount());
     app.setGraphics(gui.get());
@@ -631,7 +631,7 @@ void sceneEditor::createLights() {
     // ── UFO Spotlight (atomic light unit inside ufo group) ────────────────────
     auto ufoLight = std::make_shared<SpotLight>(
         moon::math::vec4(1.0f,0.85f,0.6f,1.0f),
-        SpotLight::Props{ true, true, 0.2f, 10.0f, 0.3f });
+        SpotLight::Props{ true, moon::interfaces::Scattering::traced, 0.2f, 10.0f, 0.3f });
     lightSources.push_back(ufoLight);
     groupSpotLights["ufo"].push_back(static_cast<SpotLight*>(ufoLight.get()));
 
@@ -1593,6 +1593,24 @@ void sceneEditor::onReorderNode(const std::string& srcName, const std::string& d
 // Scene JSON load
 // ─────────────────────────────────────────────────────────────────────────────
 
+static const char* scatteringName(moon::interfaces::Scattering scattering) {
+    switch (scattering) {
+        case moon::interfaces::Scattering::simple: return "simple";
+        case moon::interfaces::Scattering::traced: return "traced";
+        default: return "off";
+    }
+}
+
+// the older scenes have only true or false, true is the one given
+static moon::interfaces::Scattering scatteringFrom(const json& light, moon::interfaces::Scattering whenTrue) {
+    const auto it = light.find("scattering");
+    if (it == light.end()) return moon::interfaces::Scattering::off;
+    if (it->is_boolean()) return it->get<bool>() ? whenTrue : moon::interfaces::Scattering::off;
+    if (*it == "simple") return moon::interfaces::Scattering::simple;
+    if (*it == "traced") return moon::interfaces::Scattering::traced;
+    return moon::interfaces::Scattering::off;
+}
+
 static void applyRotations(moon::transformational::Transformational& obj, const json& rotations) {
     for (const auto& r : rotations) {
         if (r.contains("quat")) {
@@ -1635,6 +1653,20 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                                                      q[2].get<float>(), q[3].get<float>()));
         }
         registerNode(NodeKind::Camera, "base", cameras["base"].get());
+    }
+
+    // ── Medium ───────────────────────────────────────────────────────────────
+    auto& air = medium.buffer(true);
+    air = {};
+    air.up = moon::math::vec3(0.0f, 0.0f, 1.0f);
+    if (scene.contains("medium")) {
+        const auto& md = scene["medium"];
+        const auto& c  = md["color"];
+        air.color   = { c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>() };
+        air.density = md["density"].get<float>();
+        air.base    = md["base"].get<float>();
+        air.height  = md["height"].get<float>();
+        air.reach   = md["reach"].get<float>();
     }
 
     // ── Pass 1: Load all models ─────────────────────────────────────────────
@@ -1782,7 +1814,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                     moon::entities::SpotLight::Coloring(color),
                     moon::entities::SpotLight::Props{
                         lt.value("shadow", true),
-                        lt.value("scattering", false),
+                        scatteringFrom(lt, moon::interfaces::Scattering::traced),
                         lt.value("drop", 1.0f),
                         lt.value("power", 10.0f),
                         lt.value("innerFraction", 1.0f),
@@ -1839,7 +1871,8 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                         lt.value("drop", 0.0f),
                         lt.value("width", 100.0f),
                         lt.value("height", 100.0f),
-                        lt.value("far", 200.0f)
+                        lt.value("far", 200.0f),
+                        scatteringFrom(lt, moon::interfaces::Scattering::simple)
                     });
 
                 auto marker = makeMarkerCube(models[markerModel].get(), markerColor, markerSize);
@@ -1879,7 +1912,8 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                         color,
                         lt.value("radius", 10.0f),
                         lt.value("power", 10.0f),
-                        lt.value("drop", 1.0f)
+                        lt.value("drop", 1.0f),
+                        scatteringFrom(lt, moon::interfaces::Scattering::simple)
                     });
                 pointLightPtrs.push_back(light.get());
                 lightSources.push_back(light);
@@ -1923,7 +1957,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                         color,
                         lt.value("radius", 100.0f),
                         lt.value("shadow", true),
-                        lt.value("scattering", false),
+                        scatteringFrom(lt, moon::interfaces::Scattering::traced),
                         lt.value("drop", 1.0f),
                         lt.value("power", 10.0f),
                         lt.value("innerFraction", 1.0f),
@@ -2075,6 +2109,16 @@ void sceneEditor::saveSceneToJson(const std::filesystem::path& jsonPath) const {
         };
     }
 
+    // ── Medium ───────────────────────────────────────────────────────────────
+    const auto& air = medium.buffer();
+    scene["medium"] = {
+        { "color", { air.color[0], air.color[1], air.color[2], air.color[3] } },
+        { "density", air.density },
+        { "base", air.base },
+        { "height", air.height },
+        { "reach", air.reach }
+    };
+
     // ── Skybox ───────────────────────────────────────────────────────────────
     for (const auto& [name, obj] : skyboxObjects) {
         auto it = skyboxTexturePaths.find(name);
@@ -2199,12 +2243,13 @@ void sceneEditor::saveSceneToJson(const std::filesystem::path& jsonPath) const {
             jlt["width"]  = dl->getWidth();
             jlt["height"] = dl->getHeight();
             jlt["far"]    = dl->getFar();
+            jlt["scattering"] = scatteringName(dl->getScattering());
         } else if (auto* sl = dynamic_cast<moon::entities::SpotLight*>(eg.lightEntity)) {
             jlt["type"]          = "spot";
             auto c = sl->getColor();
             jlt["color"]         = { c[0], c[1], c[2], c[3] };
             jlt["shadow"]        = sl->getEnableShadow();
-            jlt["scattering"]    = sl->getEnableScattering();
+            jlt["scattering"]    = scatteringName(sl->getScattering());
             jlt["drop"]          = sl->getDrop();
             jlt["power"]         = sl->getPower();
             jlt["innerFraction"] = sl->getInnerFraction();
@@ -2214,7 +2259,7 @@ void sceneEditor::saveSceneToJson(const std::filesystem::path& jsonPath) const {
             auto c = iso->getColor();
             jlt["color"]         = { c[0], c[1], c[2], c[3] };
             jlt["shadow"]        = iso->getEnableShadow();
-            jlt["scattering"]    = iso->getEnableScattering();
+            jlt["scattering"]    = scatteringName(iso->getScattering());
             jlt["drop"]          = iso->getDrop();
             jlt["power"]         = iso->getPower();
             jlt["innerFraction"] = iso->getInnerFraction();
@@ -2226,6 +2271,7 @@ void sceneEditor::saveSceneToJson(const std::filesystem::path& jsonPath) const {
             jlt["radius"] = pl->getRadius();
             jlt["power"]  = pl->getPower();
             jlt["drop"]   = pl->getDrop();
+            jlt["scattering"] = scatteringName(pl->getScattering());
         }
 
         // Marker info

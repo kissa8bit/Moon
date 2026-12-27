@@ -31,6 +31,7 @@
             ],
             "power": 15.0,
             "radius": 15.302000045776367,
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -174,6 +175,7 @@
             ],
             "power": 15.217000007629395,
             "radius": 10.958999633789063,
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -199,6 +201,7 @@
                 -1.4901161193847656e-08,
                 -1.4901161193847656e-08
             ],
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -218,6 +221,7 @@
             ],
             "power": 23.695999145507813,
             "radius": 34.847999572753906,
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -265,6 +269,7 @@
             ],
             "power": 22.246000289916992,
             "radius": 18.922000885009766,
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -284,6 +289,7 @@
             ],
             "power": 5.579999923706055,
             "radius": 15.23900032043457,
+            "scattering": "simple",
             "type": "point"
         },
         {
@@ -303,6 +309,7 @@
             ],
             "power": 15.0,
             "radius": 41.29999923706055,
+            "scattering": "simple",
             "type": "point"
         }
     ],
@@ -311,6 +318,18 @@
         "stars",
         "sun"
     ],
+    "medium": {
+        "base": 0.0,
+        "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "density": 0.02,
+        "height": 0.0,
+        "reach": 0.0
+    },
     "objects": [
         {
             "animated": false,

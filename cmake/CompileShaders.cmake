@@ -19,11 +19,15 @@
 #   SPV_SUBDIR        — output subdirectory under ${CMAKE_BINARY_DIR}/spv/
 #                       e.g. "deferredGraphics" or "workflows"
 #
+# An application compiles its own shaders by it too. They include those of the
+# engine from core/, as the C++ does:
+#   #include "deferredGraphics/shaders/base/gbuffer.glsl"
+#
 # SPV files are written to:
 #   ${CMAKE_BINARY_DIR}/spv/<SPV_SUBDIR>/<subdir>/<name><Vert|Frag|Comp>.spv
 #
-# When MOON_SHADER_EMBED=ON the SPV list is accumulated in a global property
-# for moon_generate_embed_header() to consume later.
+# When MOON_SHADER_EMBED=ON they go into the binary as well, under the key
+# <subdir>/<name><Vert|Frag|Comp>.spv: it must be unique among all the shaders.
 # ---------------------------------------------------------------------------
 function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
 
@@ -75,7 +79,7 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
             add_custom_command(
                 OUTPUT  "${_SPV}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${SPV_BASE}/${_SUBDIR}"
-                COMMAND "${Vulkan_GLSLC_EXECUTABLE}" "${_SHADER}" -o "${_SPV}" -MD -MF "${_DEPFILE}"
+                COMMAND "${Vulkan_GLSLC_EXECUTABLE}" -I "${Moon_SOURCE_DIR}/core" "${_SHADER}" -o "${_SPV}" -MD -MF "${_DEPFILE}"
                 DEPENDS "${_SHADER}"
                 DEPFILE "${_DEPFILE}"
                 COMMENT "Compiling ${SPV_SUBDIR}/${_SUBDIR}/${_NAME_WE}${_SUFFIX}.spv"
@@ -87,53 +91,33 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
     add_custom_target("${TARGET}_compile_shaders" DEPENDS ${ALL_SPV})
     add_dependencies("${TARGET}" "${TARGET}_compile_shaders")
 
-    # Accumulate for embed header generation
-    set_property(GLOBAL APPEND PROPERTY MOON_ALL_SPV_FILES ${ALL_SPV})
-    set_property(GLOBAL APPEND PROPERTY MOON_ALL_COMPILE_TARGETS "${TARGET}_compile_shaders")
+    if(TARGET moon_shaders_embedded)
+        set_property(TARGET moon_shaders_embedded APPEND PROPERTY MOON_SPV_FILES ${ALL_SPV})
+        add_dependencies(moon_shaders_embedded "${TARGET}_compile_shaders")
+    endif()
 
 endfunction()
 
 # ---------------------------------------------------------------------------
-# moon_generate_embed_header()
+# moon_shaders_embedded
 #
-# Call once from the root CMakeLists after all moon_compile_shaders calls.
-# When MOON_SHADER_EMBED=ON:
-#   - Generates ${CMAKE_BINARY_DIR}/generated/shaders_embedded.h at build time
-#     (a combined header with all SPIR-V arrays + lookup function)
-#   - Creates custom target  moon_shaders_embedded  that the utils library
-#     must depend on so the header exists before C++ compilation.
-# When MOON_SHADER_EMBED=OFF: no-op.
+# With MOON_SHADER_EMBED=ON this target makes, at build time,
+# ${CMAKE_BINARY_DIR}/generated/shaders_embedded.h: all the SPIR-V as arrays and
+# a lookup by the key. The library utils includes it and depends on the target.
+# moon_compile_shaders gives the target its files, at any time while CMake runs,
+# after the engine too: the list is read only as the build files are written.
 # ---------------------------------------------------------------------------
-function(moon_generate_embed_header)
-    if(NOT MOON_SHADER_EMBED)
-        return()
-    endif()
-
-    get_property(ALL_SPV GLOBAL PROPERTY MOON_ALL_SPV_FILES)
-    if(NOT ALL_SPV)
-        message(WARNING "[Moon] moon_generate_embed_header: no SPV files accumulated.")
-        return()
-    endif()
-
+if(MOON_SHADER_EMBED)
     set(_HEADER "${CMAKE_BINARY_DIR}/generated/shaders_embedded.h")
+    set(_SPV_FILES "$<TARGET_PROPERTY:moon_shaders_embedded,MOON_SPV_FILES>")
 
     add_custom_command(
         OUTPUT  "${_HEADER}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/generated"
-        COMMAND "${Python3_EXECUTABLE}"
-                "${Moon_SOURCE_DIR}/scripts/spv_to_header.py"
-                "--output" "${_HEADER}"
-                ${ALL_SPV}
-        DEPENDS ${ALL_SPV}
+        COMMAND "${Python3_EXECUTABLE}" "${Moon_SOURCE_DIR}/scripts/spv_to_header.py"
+                --output "${_HEADER}" "${_SPV_FILES}"
+        DEPENDS "${_SPV_FILES}"
+        COMMAND_EXPAND_LISTS
         COMMENT "Generating shaders_embedded.h"
     )
-    add_custom_target(moon_shaders_embedded ALL DEPENDS "${_HEADER}")
-
-    # Ensure shader compilation runs before header generation.
-    # add_custom_command DEPENDS cannot cross directory boundaries, so we
-    # depend on the per-target compile targets instead.
-    get_property(_COMPILE_TARGETS GLOBAL PROPERTY MOON_ALL_COMPILE_TARGETS)
-    if(_COMPILE_TARGETS)
-        add_dependencies(moon_shaders_embedded ${_COMPILE_TARGETS})
-    endif()
-endfunction()
+    add_custom_target(moon_shaders_embedded DEPENDS "${_HEADER}")
+endif()

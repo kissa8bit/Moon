@@ -5,15 +5,11 @@
 
 namespace moon::workflows {
 
-OverlayGraphics::OverlayGraphics(OverlayParameters& parameters)
-    : parameters(parameters)
-{}
-
 void OverlayGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    const utils::vkDefault::ImageInfo info = { parameters->imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters->imageInfo.Extent, parameters->imageInfo.Samples };
     utils::createAttachments(physicalDevice, device, info, frame.size(), &frame, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
-    aDatabase.addAttachmentData(parameters.out.color, &frame.color);
-    aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
+    aDatabase.addAttachmentData(parameters->out.color, &frame.color);
+    aDatabase.addAttachmentData(parameters->out.bloom, &frame.bloom);
 }
 
 void OverlayGraphics::createRenderPass() {
@@ -37,28 +33,38 @@ void OverlayGraphics::createRenderPass() {
 }
 
 void OverlayGraphics::createFramebuffers() {
-    framebuffers.resize(parameters.imageInfo.Count);
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    framebuffers.resize(parameters->imageInfo.Count);
+    for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
         const std::vector<VkImageView> views = { frame.color.imageView(i), frame.bloom.imageView(i) };
         VkFramebufferCreateInfo framebufferInfo{};
             framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
             framebufferInfo.renderPass = renderPass;
             framebufferInfo.attachmentCount = static_cast<uint32_t>(views.size());
             framebufferInfo.pAttachments = views.data();
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
+            framebufferInfo.width = parameters->imageInfo.Extent.width;
+            framebufferInfo.height = parameters->imageInfo.Extent.height;
             framebufferInfo.layers = 1;
         framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
     }
 }
 
-void OverlayGraphics::createPipeline(const ShaderNames& shaderNames, const std::vector<VkDescriptorSetLayoutBinding>& moreBindings,
-                                     const std::vector<VkDescriptorSetLayout>& moreSetLayouts) {
-    const VkViewport viewport = utils::vkDefault::viewport({ 0,0 }, parameters.imageInfo.Extent);
-    const VkRect2D scissor = utils::vkDefault::scissor({ 0,0 }, parameters.imageInfo.Extent);
+void OverlayGraphics::createDescriptors() {
+    cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
+
+    std::vector<VkDescriptorSetLayoutBinding> bindings;
+    for (uint32_t i = 0; i <= reads().size(); i++) {
+        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(i, 1));
+    }
+    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters->imageInfo.Count);
+    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters->imageInfo.Count);
+}
+
+interfaces::PipelineDesc OverlayGraphics::createPipeline(const interfaces::ObjectShaders& shaders) const {
+    const VkViewport viewport = utils::vkDefault::viewport({ 0,0 }, parameters->imageInfo.Extent);
+    const VkRect2D scissor = utils::vkDefault::scissor({ 0,0 }, parameters->imageInfo.Extent);
     const VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    // the geometry is built by the shaders
-    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
+    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
     const VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
     const VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
     const VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
@@ -73,17 +79,11 @@ void OverlayGraphics::createPipeline(const ShaderNames& shaderNames, const std::
     const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = { over, over };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    std::vector<VkDescriptorSetLayoutBinding> bindings = { utils::vkDefault::imageFragmentLayoutBinding(0, 1) };
-    bindings.insert(bindings.end(), moreBindings.begin(), moreBindings.end());
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
-        cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
-        descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings)
-    };
-    descriptorSetLayouts.insert(descriptorSetLayouts.end(), moreSetLayouts.begin(), moreSetLayouts.end());
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    interfaces::PipelineDesc pipelineDesc;
+    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSetLayout });
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaderNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaderNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters->shadersPath / shaders.drawing.at(ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters->shadersPath / shaders.drawing.at(ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
@@ -98,32 +98,38 @@ void OverlayGraphics::createPipeline(const ShaderNames& shaderNames, const std::
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-        pipelineInfo.back().layout = pipelineLayout;
+        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    return pipelineDesc;
+}
 
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::ResourceIndex resourceIndex) const {
+    return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets[resourceIndex.get()] };
 }
 
 void OverlayGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
-    if (!created) {
-        createAttachments(aDatabase);
-        createRenderPass();
-        createFramebuffers();
-        createPipelines();
-        created = true;
-    }
+    commandBuffers = commandPool.allocateCommandBuffers(parameters->imageInfo.Count);
+    // the overlay of the application outlives the reset of the graphics: all is made anew, the frame may have another size
+    createAttachments(aDatabase);
+    createRenderPass();
+    createFramebuffers();
+    createDescriptors();
+    createPipelines();
+    created = true;
 }
 
-void OverlayGraphics::updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase& aDatabase) {
+void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
+        // the writes point to them till the update
+        std::vector<VkDescriptorImageInfo> images = { aDatabase.descriptorImageInfo(parameters->in.depth, i, parameters->in.defaultDepthTexture) };
+        for (const auto& image : reads()) images.push_back(aDatabase.descriptorImageInfo(image, i));
+
         utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSets[i], aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
+        for (const auto& image : images) utils::descriptorSet::write(writes, descriptorSets[i], image);
         utils::descriptorSet::update(device, writes);
     }
 }
@@ -133,25 +139,23 @@ void OverlayGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
     const auto frameNumber = resourceIndex.get();
     auto& commandBuffer = commandBuffers[frameNumber];
 
+    const bool drawn = parameters->enable && parameters->in.camera && *parameters->in.camera;
+    if (drawn) prepare(commandBuffer, resourceIndex);
+
     const std::vector<VkClearValue> clearValues = { frame.color.clearValue(), frame.bloom.clearValue() };
     VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
         renderPassInfo.renderPass = renderPass;
         renderPassInfo.framebuffer = framebuffers[frameNumber];
         renderPassInfo.renderArea.offset = { 0,0 };
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
+        renderPassInfo.renderArea.extent = parameters->imageInfo.Extent;
         renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
         renderPassInfo.pClearValues = clearValues.data();
 
     vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
     // cleared anyway: the frame shows no overlay of the frames before
-    if (parameters.enable && parameters.in.camera && *parameters.in.camera) {
-        const utils::vkDefault::DescriptorSets shared = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets[frameNumber] };
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(shared.size()), shared.data(), 0, nullptr);
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-        draw(commandBuffer, resourceIndex);
-    }
+    if (drawn) draw(commandBuffer, resourceIndex);
 
     vkCmdEndRenderPass(commandBuffer);
 }

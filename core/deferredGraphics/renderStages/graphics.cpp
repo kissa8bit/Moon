@@ -23,13 +23,15 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
 
     const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R32G32B32A32_SFLOAT, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
     const utils::vkDefault::ImageInfo f16Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
-    const utils::vkDefault::ImageInfo u8Info = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_UNORM, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    // the dark colours need more of the 8 bits: a linear one goes by steps there, seen as stripes where it is brightly lit
+    const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
 
     deferredAttachments.image() = utils::Attachments(physicalDevice, device, f16Info, usage);
     deferredAttachments.bloom() = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
     deferredAttachments.normal() = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-    deferredAttachments.color() = utils::Attachments(physicalDevice, device, u8Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-    deferredAttachments.emission() = utils::Attachments(physicalDevice, device, u8Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+    deferredAttachments.color() = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+    // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
+    deferredAttachments.emission() = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
 
     const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent, parameters.imageInfo.Samples };
     deferredAttachments.depth() = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
@@ -138,6 +140,12 @@ void Graphics::createFramebuffers() {
     }
 }
 
+// the sets of the passes, the pipelines are made for them; the outlining and the ambient light take those of their parents
+void Graphics::createDescriptors() {
+    base.createDescriptors(device);
+    lighting.createDescriptors(device);
+}
+
 void Graphics::createPipelines() {
     const workflows::ShaderNames baseShaderNames = {
         {workflows::ShaderType::Vertex, "base/baseVert.spv"},
@@ -156,24 +164,6 @@ void Graphics::createPipelines() {
         {workflows::ShaderType::Fragment, "base/baseFrag.spv"}
     };
     base.create(interfaces::ObjectType::pbr, basePBRShaderNames, device, renderPass);
-
-    const workflows::ShaderNames ringShaderNames = {
-        {workflows::ShaderType::Vertex, "base/ringVert.spv"},
-        {workflows::ShaderType::Fragment, "base/ringFrag.spv"}
-    };
-    base.create(interfaces::PrimitiveType::ring, ringShaderNames, device, renderPass);
-
-    const workflows::ShaderNames sphereShaderNames = {
-        {workflows::ShaderType::Vertex, "base/sphereVert.spv"},
-        {workflows::ShaderType::Fragment, "base/sphereFrag.spv"}
-    };
-    base.create(interfaces::PrimitiveType::sphere, sphereShaderNames, device, renderPass);
-
-    const workflows::ShaderNames planeShaderNames = {
-        {workflows::ShaderType::Vertex, "base/planeVert.spv"},
-        {workflows::ShaderType::Fragment, "base/planeFrag.spv"}
-    };
-    base.create(interfaces::PrimitiveType::plane, planeShaderNames, device, renderPass);
 
     const workflows::ShaderNames outliningShaderNames = {
         {workflows::ShaderType::Vertex, "outlining/outliningVert.spv"},
@@ -207,15 +197,21 @@ void Graphics::create(const utils::vkDefault::CommandPool& commandPool, utils::A
         createAttachments(aDatabase);
         createRenderPass();
         createFramebuffers();
+        createDescriptors();
         createPipelines();
         created = true;
     }
 }
 
-void Graphics::updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) {
+void Graphics::requestUpdate() {
+    if (created) base.createCustoms(device, renderPass);
+    Workflow::requestUpdate();
+}
+
+void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
-    base.update(device, bDatabase, aDatabase);
-    lighting.update(device, bDatabase, aDatabase);
+    base.update(device, aDatabase);
+    lighting.update(device, aDatabase);
 }
 
 void Graphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){

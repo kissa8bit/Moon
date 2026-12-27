@@ -33,7 +33,7 @@ public:
     SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) override;
+    void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 
 } // moon::workflows

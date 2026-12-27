@@ -3,8 +3,6 @@
 
 #include <vulkan.h>
 #include <vector>
-#include <string>
-#include <unordered_map>
 
 #include "types.h"
 #include "vkdefault.h"
@@ -31,20 +29,6 @@ struct UniformBuffer {
     void swap(UniformBuffer&) noexcept;
 
     void update(ResourceIndex resourceIndex, VkCommandBuffer commandBuffer);
-};
-
-struct BuffersDatabase{
-    std::unordered_map<utils::BufferName, const Buffers*> buffersMap;
-
-    BuffersDatabase() = default;
-    BuffersDatabase(const BuffersDatabase&) = default;
-    BuffersDatabase& operator=(const BuffersDatabase&) = default;
-
-    bool add(const utils::BufferName& id, const Buffers* pBuffer);
-    bool remove(const utils::BufferName& id);
-    const Buffers* get(const utils::BufferName& id) const;
-    VkBuffer buffer(const utils::BufferName& id, ResourceIndex resourceIndex) const;
-    VkDescriptorBufferInfo descriptorBufferInfo(const utils::BufferName& id, ResourceIndex resourceIndex) const;
 };
 
 }

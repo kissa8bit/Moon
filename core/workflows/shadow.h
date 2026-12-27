@@ -22,41 +22,39 @@ private:
     using FramebuffersMap = std::unordered_map<const utils::DepthMap*, utils::vkDefault::Framebuffers>;
     FramebuffersMap framebuffersMap;
 
-    struct PipelineDesc {
-        utils::vkDefault::PipelineLayout pipelineLayout;
-        utils::vkDefault::Pipeline pipeline;
-    };
-
-    using PipelineDescs = std::unordered_map<interfaces::ObjectType, PipelineDesc, interfaces::ObjectType::Hasher>;
-
     struct Shadow : public Workbody{
         const ShadowGraphicsParameters& parameters;
         const interfaces::Objects* objects{ nullptr };
         interfaces::DepthMaps* depthMaps{ nullptr };
 
-        PipelineDescs                           pipelineDescs;
-        utils::vkDefault::DescriptorSetLayout   lightDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout   objectDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout   skeletonDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout   morphWeightsDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout   materialDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout   morphDeltasDescriptorSetLayout;
+        interfaces::ObjectPipelines             pipelines;
+        utils::vkDefault::DescriptorSetLayout   lightDescriptorSetLayout;   // before the pipelines
 
         Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, interfaces::DepthMaps* depthMaps)
             : parameters(parameters), objects(objects), depthMaps(depthMaps) {};
         void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override {};
+        // the pipeline of the type and the one of its outlined objects
         void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        // the pipelines of the kinds of the custom objects in the list, those not made yet
+        void createCustoms(VkDevice device, VkRenderPass renderPass);
+
+    private:
+        interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, VkRenderPass renderPass) const;
     }shadow;
 
     void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::DepthMap& depthMap, const utils::vkDefault::Framebuffer& framebuffer);
     void createRenderPass();
+    void createDescriptors();
+    void createPipelines();
     void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
 
 public:
     ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, interfaces::DepthMaps* depthMaps = nullptr);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase&) override;
-    void updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase&) override{};
+    // makes the pipelines of the new custom objects too
+    void requestUpdate() override;
+    void updateDescriptors(const utils::AttachmentsDatabase&) override{};
 };
 
 } // moon::workflows

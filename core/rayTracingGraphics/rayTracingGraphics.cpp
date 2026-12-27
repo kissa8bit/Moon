@@ -14,6 +14,10 @@ RayTracingGraphics::RayTracingGraphics(const std::filesystem::path& shadersPath,
     setExtent(extent);
 }
 
+RayTracingGraphics::~RayTracingGraphics() {
+    detach();
+}
+
 RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const moon::utils::PhysicalDevice& phDevice, const moon::utils::vkDefault::ImageInfo& imageInfo){
     this->id = id;
 
@@ -63,21 +67,21 @@ void RayTracingGraphics::ImageResource::copyToDevice(VkCommandBuffer commandBuff
 void RayTracingGraphics::reset()
 {
     aDatabase.destroy();
-    commandPool = utils::vkDefault::CommandPool(device->device());
-    signalSemaphores.resize(resourceCount);
+    commandPool = utils::vkDefault::CommandPool(link.device->device());
+    signalSemaphores.resize(link.resourceCount);
     for (auto& sem : signalSemaphores) {
-        sem = utils::vkDefault::Semaphore(device->device());
+        sem = utils::vkDefault::Semaphore(link.device->device());
     }
 
-    emptyTexture = utils::Texture::createEmpty(*device, commandPool);
+    emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
-    moon::utils::vkDefault::ImageInfo imageInfo{ resourceCount, swapChainKHR->info().Format, extent, VK_SAMPLE_COUNT_1_BIT };
+    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, link.swapChain->info().Format, extent, VK_SAMPLE_COUNT_1_BIT };
 
-    color = ImageResource("color", *device, imageInfo);
+    color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
 
-    bloom = ImageResource("bloom", *device, imageInfo);
+    bloom = ImageResource("bloom", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(bloom.id), &bloom.device);
 
     bloomParams.in.bloom = utils::AttachmentName(bloom.id);
@@ -89,13 +93,13 @@ void RayTracingGraphics::reset()
     bloomParams.shadersPath = workflowsShadersPath;
 
     bloomGraph = std::make_unique<moon::workflows::BloomGraphics>(bloomParams);
-    bloomGraph->setDeviceProp(*device, device->device());
+    bloomGraph->setDeviceProp(*link.device, link.device->device());
     bloomGraph->create(commandPool, aDatabase);
-    bloomGraph->updateDescriptors(bDatabase, aDatabase);
+    bloomGraph->updateDescriptors(aDatabase);
 
-    moon::utils::vkDefault::ImageInfo bbInfo{ resourceCount, swapChainKHR->info().Format, extent, VK_SAMPLE_COUNT_1_BIT};
+    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, link.swapChain->info().Format, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
-    bbGraphics.create(*device, device->device(), bbInfo, shadersPath);
+    bbGraphics.create(*link.device, link.device->device(), bbInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
 
     RayTracingLinkParameters linkParams;
@@ -103,9 +107,9 @@ void RayTracingGraphics::reset()
     linkParams.in.bloom = bloomParams.out.bloom;
     linkParams.in.boundingBox = utils::AttachmentName(bbId);
     linkParams.shadersPath = shadersPath;
-    linkParams.imageInfo = utils::vkDefault::ImageInfo{ resourceCount, swapChainKHR->info().Format, swapChainKHR->info().Extent, VK_SAMPLE_COUNT_1_BIT };
+    linkParams.imageInfo = utils::vkDefault::ImageInfo{ link.resourceCount, link.swapChain->info().Format, link.swapChain->info().Extent, VK_SAMPLE_COUNT_1_BIT };
 
-    linkMember = RayTracingLink(device->device(), linkParams, pRenderPass, aDatabase);
+    linkMember = RayTracingLink(link.device->device(), linkParams, link.renderPass, aDatabase);
 
     rayTracer.create();
 }
@@ -120,7 +124,7 @@ utils::vkDefault::VkSemaphores RayTracingGraphics::submit(utils::ResourceIndex r
     bloomGraph->update(resourceIndex);
 
     std::vector<VkCommandBuffer> commandBuffers;
-    auto& commandBuffer = commandBuffers.emplace_back(moon::utils::singleCommandBuffer::create(device->device(), commandPool));
+    auto& commandBuffer = commandBuffers.emplace_back(moon::utils::singleCommandBuffer::create(link.device->device(), commandPool));
     color.copyToDevice(commandBuffer, extent, resourceIndex);
     bloom.copyToDevice(commandBuffer, extent, resourceIndex);
     bbGraphics.render(commandBuffer, resourceIndex);
@@ -141,8 +145,8 @@ utils::vkDefault::VkSemaphores RayTracingGraphics::submit(utils::ResourceIndex r
     submitInfo.pCommandBuffers = commandBuffers.data();
     submitInfo.signalSemaphoreCount = 1;
     submitInfo.pSignalSemaphores = &signalSem;
-    CHECK(vkQueueSubmit(device->device()(0, 0), 1, &submitInfo, VK_NULL_HANDLE));
-    CHECK(vkQueueWaitIdle(device->device()(0, 0)));
+    CHECK(vkQueueSubmit(link.device->device()(0, 0), 1, &submitInfo, VK_NULL_HANDLE));
+    CHECK(vkQueueWaitIdle(link.device->device()(0, 0)));
 
     return {signalSem};
 }

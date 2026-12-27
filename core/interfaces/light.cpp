@@ -2,6 +2,8 @@
 
 #include <utils/operations.h>
 
+#include <iostream>
+
 namespace moon::interfaces {
 
 Light::Light(LightMask lightMask)
@@ -9,7 +11,7 @@ Light::Light(LightMask lightMask)
 {}
 
 const VkDescriptorSet& Light::getDescriptorSet(utils::ResourceIndex resourceIndex) const {
-    return descriptorSets[resourceIndex.get()];
+    return descriptorSets.at(resourceIndex.get());
 }
 
 LightMask& Light::lightMask() {
@@ -18,6 +20,19 @@ LightMask& Light::lightMask() {
 
 const LightMask& Light::lightMask() const {
     return mask;
+}
+
+void Light::setScattering(Scattering value) {
+    const bool spot = mask.type().has(LightType::spotCircle) || mask.type().has(LightType::spotSquare);
+    if (value == Scattering::traced && !spot) {
+        std::cerr << "[ Light::setScattering ] the lights of this type have no traced scattering yet, going without it" << std::endl;
+        value = Scattering::off;
+    }
+    scattering = value;
+}
+
+Scattering Light::getScattering() const {
+    return scattering;
 }
 
 utils::vkDefault::DescriptorSetLayout Light::createDescriptorSetLayout(VkDevice device){

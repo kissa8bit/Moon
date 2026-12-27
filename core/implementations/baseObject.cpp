@@ -9,6 +9,27 @@ utils::vkDefault::DescriptorSetLayout BaseObject::createDescriptorSetLayout(VkDe
     return utils::vkDefault::DescriptorSetLayout(device, binding);
 }
 
+interfaces::ObjectLayouts BaseObject::descriptorSetLayouts() {
+    return {                                            // set in the G-buffer pass, one less in the shadow one
+        &BaseObject::createDescriptorSetLayout,         // 2
+        &interfaces::Skeleton::descriptorSetLayout,     // 3
+        &interfaces::MorphWeights::descriptorSetLayout, // 4
+        &interfaces::Material::descriptorSetLayout,     // 5
+        &interfaces::MorphDeltas::descriptorSetLayout   // 6
+    };
+}
+
+interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, const interfaces::ShaderNames& drawing, const interfaces::ShaderNames& shadow) {
+    interfaces::ObjectShaders shaders;
+        shaders.drawing = drawing;
+        shaders.shadow = shadow;
+        shaders.objectLayouts = descriptorSetLayouts();
+        shaders.pushConstantSize = sizeof(interfaces::Material::Buffer);
+        shaders.vertexBindings = { interfaces::VertexInputBindingDescriptionFromObjectType(type) };
+        shaders.vertexAttributes = interfaces::AttributeDescriptionsFromObjectType(type);
+    return shaders;
+}
+
 BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount)
     :   interfaces::Object(
             interfaces::ObjectMask(
@@ -25,9 +46,7 @@ void BaseObject::update(utils::ResourceIndex resourceIndex, VkCommandBuffer comm
 }
 
 void BaseObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSetLayout = createDescriptorSetLayout(device.device());
-    descriptorPool = utils::vkDefault::DescriptorPool(device.device(), { &descriptorSetLayout }, imageCount);
-    descriptors = descriptorPool.allocateDescriptorSets(descriptorSetLayout, imageCount);
+    descriptors = device.device().descriptorPool(utils::DescriptorPoolType::Objects).allocate(&createDescriptorSetLayout, imageCount);
     for (size_t i = 0; i < imageCount; i++) {
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, descriptors.at(i), uniformBuffer.device.at(i).descriptorBufferInfo());

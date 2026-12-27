@@ -21,6 +21,7 @@ public:
         float radius{ 10.0f };
         float power{ 10.0f };
         float drop{ 1.0f };
+        interfaces::Scattering scattering{ interfaces::Scattering::off };
     };
 
     PointLight() : PointLight(Props{}) {}
@@ -37,11 +38,13 @@ public:
     PointLight& setRadius(float radius);
     PointLight& setPower(float power);
     PointLight& setDrop(float drop);
+    PointLight& setScattering(interfaces::Scattering scattering);
 
     math::vec4 getColor() const;
     float getRadius() const;
     float getPower() const;
     float getDrop() const;
+    interfaces::Scattering getScattering() const;
 };
 
 } // moon::entities

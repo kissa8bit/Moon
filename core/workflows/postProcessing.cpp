@@ -128,7 +128,7 @@ void PostProcessingGraphics::create(const utils::vkDefault::CommandPool& command
     }
 }
 
-void PostProcessingGraphics::updateDescriptors(const utils::BuffersDatabase&, const utils::AttachmentsDatabase& aDatabase) {
+void PostProcessingGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++){

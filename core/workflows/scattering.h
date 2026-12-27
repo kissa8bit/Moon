@@ -5,19 +5,20 @@
 
 #include <interfaces/camera.h>
 #include <interfaces/light.h>
+#include <interfaces/medium.h>
 
 namespace moon::workflows {
 
 struct ScatteringParameters : workflows::Parameters{
     struct{
         interfaces::Camera** camera{nullptr};
+        interfaces::Medium** medium{nullptr};
         utils::AttachmentName depth;
     }in;
     struct{
         utils::AttachmentName scattering;
     }out;
-    float   density { 0.0f };
-    int32_t steps   { 50 };
+    int32_t steps{ 50 };
 };
 
 class Scattering : public Workflow
@@ -41,6 +42,7 @@ private:
         PipelineDescs                             pipelineDescs;
         utils::vkDefault::DescriptorSetLayout     cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout     shadowDescriptorSetLayout;
+        utils::vkDefault::DescriptorSetLayout     mediumDescriptorSetLayout;
 
         Lighting(const ScatteringParameters& parameters, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps)
             : parameters(parameters), lightSources(lightSources), depthMaps(depthMaps)
@@ -60,7 +62,7 @@ public:
     Scattering(ScatteringParameters& parameters, const interfaces::Lights* lightSources = nullptr, const interfaces::DepthMaps* depthMaps = nullptr);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    void updateDescriptors(const utils::BuffersDatabase& bDatabase, const utils::AttachmentsDatabase& aDatabase) override;
+    void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 
 } // moon::workflows

@@ -9,7 +9,9 @@
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/light.h>
+#include <interfaces/medium.h>
 #include <interfaces/model.h>
+#include <implementations/medium.h>
 
 #include <workflows/skybox.h>
 #include <workflows/scattering.h>
@@ -21,8 +23,7 @@
 #include <workflows/selector.h>
 #include <workflows/shadow.h>
 #include <workflows/postProcessing.h>
-#include <workflows/symbols.h>
-#include <workflows/glow.h>
+#include <workflows/overlay.h>
 
 #include <utils/pipelineNode.h>
 #include <utils/cursor.h>
@@ -36,7 +37,6 @@
 namespace moon::deferredGraphics {
 
 struct Names {
-    static inline const utils::BufferName camera{ "camera" };
     static inline const utils::ImageName whiteTexture{ "white" };
     static inline const utils::ImageName blackTexture{ "black" };
     static inline const utils::ImageName transparentTexture{ "transparent" };
@@ -64,7 +64,6 @@ struct Names {
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
-        static inline const utils::AttachmentName blur{ prefix + "blur" };
     };
 
     struct PostProcessing {
@@ -129,19 +128,10 @@ struct Names {
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
-    // lines of symbols laid over the frame, see workflows::SymbolsGraphics
-    struct Symbols {
-        static inline const workflows::WorkflowName name{ "Symbols" };
-        static inline const workflows::ParameterName param{ "Symbols" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName color{ prefix + "color" };
-        static inline const utils::AttachmentName bloom{ prefix + "bloom" };
-    };
-
-    // glows laid over the frame and the symbols, see workflows::GlowGraphics
-    struct Glow {
-        static inline const workflows::WorkflowName name{ "Glow" };
-        static inline const workflows::ParameterName param{ "Glow" };
+    // the overlay of the application, see DeferredGraphics::bind
+    struct Overlay {
+        static inline const workflows::WorkflowName name{ "Overlay" };
+        static inline const workflows::ParameterName param{ "Overlay" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
@@ -164,6 +154,7 @@ struct Parameters {
     utils::Cursor*              cursor{ nullptr };
     interfaces::Camera*         cameraObject{ nullptr };
     interfaces::Camera*         cullingCamera{ nullptr };
+    interfaces::Medium*         mediumObject{ nullptr };
     uint32_t                    layersCount{ 1 };
     bool                        disableFaceCulling{ false };
     workflows::WorkflowNames    workflowsToAllocate;
@@ -190,15 +181,16 @@ private:
     utils::vkDefault::CommandBuffers copyCommandBuffers;
     utils::PipelineNodes nodes;
 
-    utils::BuffersDatabase bDatabase;
     utils::AttachmentsDatabase aDatabase;
 
+    std::shared_ptr<workflows::OverlayGraphics> overlay;
+
     interfaces::Objects objects;
-    std::vector<const workflows::Glows*> glows;
     interfaces::Lights lights;
     interfaces::DepthMaps depthMaps;
     utils::DepthMap nullDepthMap;
     utils::TextureMap emptyTextures;
+    implementations::Medium emptyMedium;    // no air, while the application binds none
 
     GraphicsParameters graphicsParams;
     LayersCombinerParameters layersCombinerParams;
@@ -212,8 +204,7 @@ private:
     workflows::SelectorParameters selectorParams;
     workflows::PostProcessingParameters postProcessingParams;
     workflows::ShadowGraphicsParameters shadowGraphicsParameters;
-    workflows::OverlayParameters symbolsParams;
-    workflows::OverlayParameters glowParams;
+    workflows::OverlayParameters overlayParams;
 
     DeferredLink linkMember;
 
@@ -222,6 +213,7 @@ private:
     void createGraphicsPasses();
     void createStages();
     void updateParameters();
+    void warnOfSSAOInMedium() const;
 
     void update(utils::ResourceIndex resourceIndex) override;
     utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore = {}) override;
@@ -229,6 +221,7 @@ private:
 
 public:
     DeferredGraphics(const Parameters& parameters);
+    ~DeferredGraphics() override;
 
     void reset() override;
 
@@ -250,12 +243,16 @@ public:
     void bind(interfaces::Camera* cameraObject);
     bool remove(interfaces::Camera* cameraObject);
 
+    // With Names::SSAO, which goes over the light of the medium too, it is darker than it should be.
+    void bind(interfaces::Medium* mediumObject);
+    bool remove(interfaces::Medium* mediumObject);
+
     void bind(interfaces::Object* object);
     bool remove(interfaces::Object* object);
 
-    // The list is read every frame as it is then, it has to live while it is bound (see workflows::Glow)
-    void bind(const workflows::Glows* glowList);
-    bool remove(const workflows::Glows* glowList);
+    // The one stage of the application itself, over the lit scene and under the bloom: it draws what it wants with what it
+    // asks of the scene, see workflows::OverlayGraphics::reads. Before reset, null takes it away.
+    void bind(std::shared_ptr<workflows::OverlayGraphics> overlay);
 
     void bind(interfaces::Light* lightSource);
     bool remove(interfaces::Light* lightSource);

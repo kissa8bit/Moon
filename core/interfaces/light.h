@@ -31,21 +31,28 @@ FLAG_GENERATOR(LightType, LightType_Value)
 	enum Value : uint32_t {			    \
 		non = 0x0,					    \
 		enableShadow = 1ul << 0,		\
-		enableScattering = 1ul << 1,	\
 	};
 FLAG_GENERATOR(LightProperty, LightProperty_Value)
 #undef LightProperty_Value
 
 MASK_GENERATOR(LightMask, LightType, LightProperty)
 
+// how the air on the way scatters the light towards the eye
+enum class Scattering {
+    off,
+    simple,     // by the medium of the scene, in the pass of the light itself; as if nothing cast shadows in the air
+    traced      // by steps along the ray, through the shadow map, see workflows::Scattering
+};
+
 class Light
 {
+private:
+    Scattering scattering{ Scattering::off };
+
 protected:
     LightMask mask{};
 
-    utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-    utils::vkDefault::DescriptorPool descriptorPool;
-    utils::vkDefault::DescriptorSets descriptorSets;
+    utils::SharedDescriptorPool::Sets descriptorSets;
 
 public:
     Light(LightMask lightMask);
@@ -54,6 +61,9 @@ public:
 
     LightMask& lightMask();
     const LightMask& lightMask() const;
+    // traced is of the spot lights only so far: off for the others, with a warning
+    void setScattering(Scattering value);
+    Scattering getScattering() const;
     const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
 
     virtual utils::Buffers& buffers() = 0;

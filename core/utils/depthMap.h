@@ -11,9 +11,7 @@ class DepthMap {
 private:
     struct Map {
         utils::Attachments attachments;
-        utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-        utils::vkDefault::DescriptorPool descriptorPool;
-        utils::vkDefault::DescriptorSets descriptorSets;
+        utils::SharedDescriptorPool::Sets descriptorSets;
 
         Map() = default;
         Map(const PhysicalDevice& device, const utils::vkDefault::ImageInfo& imageInfo);

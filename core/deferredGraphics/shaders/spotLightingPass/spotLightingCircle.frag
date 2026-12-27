@@ -2,6 +2,7 @@
 
 #include "../../../workflows/shaders/__methods__/defines.glsl"
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
+#include "../../../workflows/shaders/__methods__/medium.glsl"
 
 #include "spotLightingBase.glsl"
 
@@ -10,6 +11,9 @@ layout(location = 0) in vec4 eyePosition;
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormalTexture;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColorTexture;
 layout(set = 1, input_attachment_index = 3, binding = 3) uniform subpassInput inDepthTexture;
+layout(set = 3, binding = 0) uniform MediumBufferObject {
+    Medium medium;
+};
 
 layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     mat4 view;
@@ -19,9 +23,11 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 } global;
 
 layout(set = 2, binding = 0) uniform sampler2D shadowMap;
-layout(set = 3, binding = 1) uniform sampler2D lightTexture;
+layout(set = 4, binding = 1) uniform sampler2D lightTexture;
 
 layout(location = 0) out vec4 outColor;
+
+layout(constant_id = 0) const bool lightsAir = false;
 
 void main() {
     vec4 normal = subpassLoad(inNormalTexture);
@@ -39,4 +45,12 @@ void main() {
     vec3 decodedNormal = decodeSphericalNormal(normal.xy);
 
     outColor = calcLight(worldPos, decodedNormal, normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_CIRCLE);
+
+    const vec3 eye = eyePosition.xyz;
+    const vec3 ray = viewRay(global.invViewProj, screenUV, eye);
+    const float way = mediumWay(depth, length(worldPos - eye));
+    outColor.rgb *= throughMedium(medium, eye, ray, way);
+    if (lightsAir) {
+        outColor.rgb += calcLightAir(medium, eye, ray, way, lightTexture, SPOT_LIGHTING_TYPE_CIRCLE);
+    }
 }
