@@ -17,9 +17,8 @@ GraphicsManager::GraphicsManager(utils::Window* window, uint32_t imageCount, uin
 }
 
 GraphicsManager::~GraphicsManager() {
-    deviceWaitIdle();
+    (void)device.device().waitIdle();   // the check throws, a destructor must not
     for (const auto& [graphics, shown] : layers) {
-        // the checks throw, a destructor must not
         std::cerr << "[ GraphicsManager::~GraphicsManager ] a linked graphics outlives its manager" << std::endl;
         graphics->link = {};
     }
@@ -28,7 +27,7 @@ GraphicsManager::~GraphicsManager() {
 void GraphicsManager::reset(utils::Window* window){
     deviceWaitIdle();
 
-    CHECK(swapChain.reset(instance, &device, window, imageCount));
+    swapChain.reset(instance, &device, window, imageCount);
     windowPass = WindowPass(device.device(), swapChain);
 
     imageAvailable.clear();
@@ -65,7 +64,7 @@ Layer GraphicsManager::setGraphics(GraphicsInterface* graphics){
 
 void GraphicsManager::removeGraphics(GraphicsInterface* graphics) {
     if (graphics->link.manager != this) return;
-    deviceWaitIdle();
+    (void)device.device().waitIdle();   // unchecked: the destructors of the modules come here
     layers.remove(graphics);
     graphics->link = {};
 }
@@ -74,21 +73,18 @@ Layer GraphicsManager::layer(const GraphicsInterface* graphics) {
     return layers.layer(graphics);
 }
 
-VkResult GraphicsManager::checkNextFrame(){
+utils::WindowResult GraphicsManager::checkNextFrame(){
     frameFinished.at(resourceIndex.get()).wait();
 
-    VkResult acquireResult = swapChain.acquireNextImage(imageAvailable.at(resourceIndex.get()), imageIndex);
-    if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
-        return acquireResult;
-    } else if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-        return CHECK(acquireResult);
+    const auto result = swapChain.acquireNextImage(imageAvailable.at(resourceIndex.get()), imageIndex);
+    result.check();
+    if (!result.outdated()) {
+        frameFinished.at(resourceIndex.get()).reset();
     }
-
-    frameFinished.at(resourceIndex.get()).reset();
-    return acquireResult;
+    return result;
 }
 
-VkResult GraphicsManager::drawFrame(){
+utils::WindowResult GraphicsManager::drawFrame(){
     utils::vkDefault::VkSemaphores semaphores = { imageAvailable.at(resourceIndex.get()) };
     for (const auto& [graphics, shown] : layers) {
         if (shown) {
@@ -107,11 +103,13 @@ VkResult GraphicsManager::drawFrame(){
 
     resourceIndex = utils::ResourceIndex((resourceIndex.get() + 1) % resourceCount);
 
-    return swapChain.present(windowSemaphore, imageIndex);
+    const auto result = swapChain.present(windowSemaphore, imageIndex);
+    result.check();
+    return result;
 }
 
-VkResult GraphicsManager::deviceWaitIdle() const {
-    return device.device().waitIdle();
+void GraphicsManager::deviceWaitIdle() const {
+    device.device().waitIdle().check();
 }
 
 const utils::Instance&  GraphicsManager::getInstance()      const {return instance;}

@@ -6,7 +6,7 @@
 
 namespace moon::utils {
 
-VkResult SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, Window* window, uint32_t imageCount){
+void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, Window* window, uint32_t imageCount){
     CHECK_M(window, "[ SwapChain::reset ] window is nullptr");
     device = pdevice;
 
@@ -28,7 +28,7 @@ VkResult SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevic
     imageInfo.Format = surfaceFormat.format;
 
     std::vector<uint32_t> queueFamilyIndices = { 0 };
-    VkResult result = swapChainKHR.reset(device->device(), imageInfo, supportDetails, queueFamilyIndices, surface, surfaceFormat);
+    CHECK(swapChainKHR.reset(device->device(), imageInfo, supportDetails, queueFamilyIndices, surface, surfaceFormat));
 
     attachments.clear();
     for (const auto& image: swapChainKHR.images()){
@@ -40,11 +40,9 @@ VkResult SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevic
     // Everything after (framebuffers, command buffers per image) goes by the images there are.
     imageInfo.Count = static_cast<uint32_t>(attachments.size());
     commandPool = utils::vkDefault::CommandPool(device->device());
-
-    return result;
 }
 
-VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) {
+WindowResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) {
     const VkSwapchainKHR sc = swapChainKHR;
     const uint32_t idx = static_cast<uint32_t>(imageIndex);
 
@@ -71,16 +69,17 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
 
 utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
 
-VkResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex)
+WindowResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex)
 {
     uint32_t u32ImageIndex{};
-    VkResult res = vkAcquireNextImageKHR(device->device(), swapChainKHR, UINT64_MAX, semaphore, VK_NULL_HANDLE, &u32ImageIndex);
+    const VkResult code = vkAcquireNextImageKHR(device->device(), swapChainKHR, UINT64_MAX, semaphore, VK_NULL_HANDLE, &u32ImageIndex);
     imageIndex = ImageIndex(u32ImageIndex);
-    return res;
+    // the suboptimal one is there and may be drawn, present will tell of the window again
+    return code == VK_SUBOPTIMAL_KHR ? VK_SUCCESS : code;
 }
 
 std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
-    CHECK(device->device().waitIdle());
+    device->device().waitIdle().check();
 
     std::vector<uint32_t> buffer(imageInfo.Extent.height * imageInfo.Extent.width, 0);
 

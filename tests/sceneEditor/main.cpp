@@ -1,5 +1,4 @@
 #include <chrono>
-#include <stdexcept>
 #include <utility>
 #include <filesystem>
 
@@ -53,19 +52,21 @@ int main()
 #endif
 
     for(float time = 1.0f; !window.isClosed();){
-        if(auto start = clk::now(); app.checkNextFrame() != VK_ERROR_OUT_OF_DATE_KHR) {
-            editor.updateFrame(app.getResourceIndex().get(), time);
-
-            if (VkResult result = app.drawFrame(); result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || window.windowResized()){
-                std::tie(WIDTH, HEIGHT) = resize(window, app, editor);
-            } else if(result) {
-                throw std::runtime_error("failed to with " + std::to_string(result));
-            }
-            time = period<float>(start);
+        const auto start = clk::now();
+        if (app.checkNextFrame().outdated()) {
+            std::tie(WIDTH, HEIGHT) = resize(window, app, editor);
+            continue;
         }
+
+        editor.updateFrame(app.getResourceIndex().get(), time);
+
+        if (app.drawFrame().outdated() || window.windowResized()) {
+            std::tie(WIDTH, HEIGHT) = resize(window, app, editor);
+        }
+        time = period<float>(start);
     }
 
-    moon::utils::debug::checkResult(app.deviceWaitIdle(), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
+    app.deviceWaitIdle();
 
     return 0;
 }

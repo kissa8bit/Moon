@@ -7,6 +7,7 @@
 #include <utils/device.h>
 #include <utils/swapChain.h>
 #include <utils/fence.h>
+#include <utils/result.h>
 #include <utils/types.h>
 
 #include "graphicsInterface.h"
@@ -66,9 +67,11 @@ public:
     // there again and reset is called.
     void releaseSurface();
 
-    VkResult checkNextFrame();
-    VkResult drawFrame();
-    VkResult deviceWaitIdle() const;
+    // A frame: the image of the window to draw in, then the drawing itself. If the window is outdated, reset is to be called,
+    // and there is no frame to draw after such a check. Any other failure throws.
+    utils::WindowResult checkNextFrame();
+    utils::WindowResult drawFrame();
+    void deviceWaitIdle() const;
 
     std::vector<uint32_t> makeScreenshot() const;
 };

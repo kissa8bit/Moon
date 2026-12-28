@@ -7,6 +7,7 @@
 #include "operations.h"
 #include "device.h"
 #include "instance.h"
+#include "result.h"
 #include "types.h"
 
 namespace moon::utils {
@@ -39,8 +40,8 @@ public:
     // imageCount is a wish: it is held between the least and the most the surface allows, and the driver
     // may make more still. info().Count says how many there are.
     // The surface of the window is made with the first reset, or the first one after release.
-    VkResult reset(const Instance& instance, const PhysicalDevice* device, Window* window, uint32_t imageCount = autoImageCount);
-    VkResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex);
+    void reset(const Instance& instance, const PhysicalDevice* device, Window* window, uint32_t imageCount = autoImageCount);
+    WindowResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex);
     // before the window loses its surface (a phone app goes to the background): nothing is presented until reset
     void release();
 
@@ -48,7 +49,8 @@ public:
 
     utils::vkDefault::ImageInfo info() const;
 
-    VkResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex);
+    // There is no image if the result is outdated.
+    WindowResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex);
 
     std::vector<uint32_t> makeScreenshot(ImageIndex imageIndex = ImageIndex(0)) const;
 };

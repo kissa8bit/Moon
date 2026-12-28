@@ -169,7 +169,7 @@ Device::operator const VkDevice* () const {
     return &descriptor;
 }
 
-VkResult Device::waitIdle() const {
+Result Device::waitIdle() const {
     return vkDeviceWaitIdle(descriptor);
 }
 

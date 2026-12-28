@@ -14,6 +14,7 @@ set(SOURCES
     device.cpp
     instance.cpp
     fence.cpp
+    result.cpp
     vkdefault.cpp
     buffer.cpp
     swapChain.cpp
@@ -32,6 +33,7 @@ set(HEADERS
     device.h
     instance.h
     fence.h
+    result.h
     vkdefault.h
     buffer.h
     swapChain.h

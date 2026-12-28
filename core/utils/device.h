@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "vkdefault.h"
+#include "result.h"
 #include "sharedDescriptorPool.h"
 
 namespace moon::utils {
@@ -74,7 +75,7 @@ public:
     operator const VkDevice& () const;
     operator const VkDevice* () const;
 
-    VkResult waitIdle() const;
+    Result waitIdle() const;
 
     VkQueue operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const;
     SharedDescriptorPool& descriptorPool(DescriptorPoolType type) const;
