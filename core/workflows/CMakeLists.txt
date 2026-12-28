@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.14)
 set(SOURCES
     blur.cpp
     workflow.cpp
-    postProcessing.cpp
     shadow.cpp
     skybox.cpp
     bloom.cpp
@@ -18,7 +17,6 @@ set(SOURCES
 set(HEADERS
     blur.h
     workflow.h
-    postProcessing.h
     shadow.h
     skybox.h
     bloom.h

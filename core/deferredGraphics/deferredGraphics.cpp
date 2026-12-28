@@ -16,7 +16,6 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
 {
     (workflowsParameters[Names::MainGraphics::param] = &graphicsParams)->enable = true;
     (workflowsParameters[Names::LayersCombiner::param] = &layersCombinerParams)->enable = true;
-    (workflowsParameters[Names::PostProcessing::param] = &postProcessingParams)->enable = true;
     (workflowsParameters[Names::Bloom::param] = &bloomParams)->enable = false;
     (workflowsParameters[Names::Blur::param] = &blurParams)->enable = false;
     (workflowsParameters[Names::Skybox::param] = &skyboxParams)->enable = false;
@@ -33,16 +32,10 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
         params.workflowsToAllocate.insert(key);
     }
     params.workflowsToAllocate.insert(Names::LayersCombiner::name);
-    params.workflowsToAllocate.insert(Names::PostProcessing::name);
 }
 
 DeferredGraphics::~DeferredGraphics() {
     detach();
-}
-
-void DeferredGraphics::setPositionInWindow(const graphicsManager::PositionInWindow& pos) {
-    GraphicsInterface::setPositionInWindow(pos);
-    linkMember.setPosition(pos);
 }
 
 void DeferredGraphics::reset()
@@ -213,14 +206,6 @@ void DeferredGraphics::createGraphicsPasses()
     overlayParams.shadersPath = params.workflowsShadersPath;
     overlayParams.imageInfo = imageInfo;
 
-    postProcessingParams.in.baseColor = Names::LayersCombiner::color;
-    postProcessingParams.in.bloom = Names::Bloom::output;
-    postProcessingParams.in.blur = Names::Blur::output;
-    postProcessingParams.in.boundingBox = Names::BoundingBox::output;
-    postProcessingParams.out.postProcessing = Names::PostProcessing::output;
-    postProcessingParams.shadersPath = params.workflowsShadersPath;
-    postProcessingParams.imageInfo = imageInfo;
-
     shadowGraphicsParameters.imageInfo = shadowsInfo;
     shadowGraphicsParameters.shadersPath = params.workflowsShadersPath;
     shadowGraphicsParameters.in.cullingCamera = &params.cullingCamera;
@@ -232,7 +217,6 @@ void DeferredGraphics::createGraphicsPasses()
         workflows[key] = std::make_unique<Graphics>(graphicsParams, i, &objects, &lights, &depthMaps);
     };
     workflows[Names::LayersCombiner::name] = std::make_unique<LayersCombiner>(layersCombinerParams);
-    workflows[Names::PostProcessing::name] = std::make_unique<workflows::PostProcessingGraphics>(postProcessingParams);
     workflows[Names::Blur::name] = std::make_unique<workflows::GaussianBlur>(blurParams);
     workflows[Names::Bloom::name] = std::make_unique<workflows::BloomGraphics>(bloomParams);
     workflows[Names::Skybox::name] = std::make_unique<workflows::SkyboxGraphics>(skyboxParams, &objects);
@@ -256,8 +240,12 @@ void DeferredGraphics::createGraphicsPasses()
         workflow->requestUpdate();
     }
 
-    utils::vkDefault::ImageInfo linkInfo{link.resourceCount, link.window.format, link.window.extent, VK_SAMPLE_COUNT_1_BIT };
-    linkMember = DeferredLink(link.device->device(), params.shadersPath, linkInfo, link.window.renderPass, position, aDatabase.get(postProcessingParams.out.postProcessing));
+    PostProcessing::Inputs postProcessingInputs;
+    postProcessingInputs.baseColor = Names::LayersCombiner::color;
+    postProcessingInputs.blur = Names::Blur::output;
+    postProcessingInputs.bloom = Names::Bloom::output;
+    postProcessingInputs.boundingBox = Names::BoundingBox::output;
+    postProcessing = PostProcessing(link.device->device(), params.shadersPath, link.window, link.resourceCount, postProcessingInputs, aDatabase);
 }
 
 void DeferredGraphics::createStages()
@@ -304,15 +292,15 @@ void DeferredGraphics::createStages()
         nodes.push_back(utils::PipelineNode(link.device->device(), std::move(stages), nodes.empty() ? nullptr : &nodes.back()));
     };
 
-    utils::PipelineStages postProcessingStages;
-    push(postProcessingStages, 
+    utils::PipelineStages postCombinedStages;
+    push(postCombinedStages,
         utils::PipelineStage(
-            getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name, Names::PostProcessing::name }),
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+            getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name }),
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // the selector is a compute one
             link.device->device()(0, 0)
         )
     );
-    addNode(std::move(postProcessingStages));
+    addNode(std::move(postCombinedStages));
 
     utils::PipelineStages layersCombinerStages;
     push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
@@ -651,12 +639,12 @@ workflows::SSAOParameters& DeferredGraphics::ssaoWorkflowParams() {
     return SSAOParams;
 }
 
-workflows::PostProcessingParameters& DeferredGraphics::postProcessingWorkflowParams() {
+PostProcessingParameters& DeferredGraphics::postProcessingWorkflowParams() {
     return postProcessingParams;
 }
 
 void DeferredGraphics::drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
-    linkMember.draw(commandBuffer, resourceIndex);
+    postProcessing.draw(commandBuffer, resourceIndex, position, postProcessingParams);
 }
 
 } // moon::deferredGraphics

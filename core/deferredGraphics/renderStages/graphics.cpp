@@ -120,6 +120,17 @@ void Graphics::createRenderPass()
         dependencies.back().dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT|
                                             VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
                                             VK_ACCESS_UNIFORM_READ_BIT;
+    // the next layer reads the color and the depth of this one, both are sent to the queue at once
+    dependencies.push_back(VkSubpassDependency{});
+        dependencies.back().srcSubpass = 1;
+        dependencies.back().dstSubpass = VK_SUBPASS_EXTERNAL;
+        dependencies.back().srcStageMask =  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT|
+                                            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT|
+                                            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
+                                            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
     renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
 }

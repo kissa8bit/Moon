@@ -21,7 +21,7 @@ For transparent objects rendering were added transparent layers, base render dis
 * BoundingBox.
 * SSLR. Not finished yet.
 * SSAO. Not finished yet.
-* PostProcessing. Gets results of all stages for finalize frame processing.
+* PostProcessing. Gets results of all stages for finalize frame processing and draws them right into the window.
 
 ## Render scheme
 ```
@@ -50,6 +50,8 @@ Begin
 │   ├── Bloom
 │   ├── Blur
 │   ├── BoundingBox
+├───┘
+├── window
 │   ├── PostProcessing
 ├───┘
 End

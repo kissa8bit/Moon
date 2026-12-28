@@ -69,11 +69,11 @@ public:
 
     virtual void reset() = 0;
 
-    virtual void setPositionInWindow(const PositionInWindow& pos) {
+    void setPositionInWindow(const PositionInWindow& pos) {
         position = pos;
     }
 
-    virtual PositionInWindow getPositionInWindow() const {
+    PositionInWindow getPositionInWindow() const {
         return position;
     }
 };

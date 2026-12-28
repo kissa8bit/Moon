@@ -22,7 +22,6 @@
 #include <workflows/ssao.h>
 #include <workflows/selector.h>
 #include <workflows/shadow.h>
-#include <workflows/postProcessing.h>
 #include <workflows/overlay.h>
 
 #include <utils/pipelineNode.h>
@@ -32,7 +31,7 @@
 
 #include "renderStages/graphics.h"
 #include "renderStages/layersCombiner.h"
-#include "renderStages/deferredLink.h"
+#include "renderStages/postProcessing.h"
 
 namespace moon::deferredGraphics {
 
@@ -64,13 +63,6 @@ struct Names {
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
-    };
-
-    struct PostProcessing {
-        static inline const workflows::WorkflowName name{ "PostProcessing" };
-        static inline const workflows::ParameterName param{ "PostProcessing" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct Bloom {
@@ -202,11 +194,11 @@ private:
     workflows::BoundingBoxParameters bbParams;
     workflows::SSAOParameters SSAOParams;
     workflows::SelectorParameters selectorParams;
-    workflows::PostProcessingParameters postProcessingParams;
     workflows::ShadowGraphicsParameters shadowGraphicsParameters;
     workflows::OverlayParameters overlayParams;
 
-    DeferredLink linkMember;
+    PostProcessingParameters postProcessingParams;
+    PostProcessing postProcessing;
 
     math::mat4 prevCullingViewProj{};
 
@@ -224,8 +216,6 @@ public:
 
     void reset() override;
 
-    void setPositionInWindow(const graphicsManager::PositionInWindow& pos) override;
-
     bool getEnable(const workflows::ParameterName& name);
     DeferredGraphics& setEnable(const workflows::ParameterName& name, bool enable);
     DeferredGraphics& requestUpdate(const workflows::WorkflowName& name);
@@ -235,7 +225,7 @@ public:
     workflows::BloomParameters& bloomWorkflowParams();
     workflows::ScatteringParameters& scatteringWorkflowParams();
     workflows::SSAOParameters& ssaoWorkflowParams();
-    workflows::PostProcessingParameters& postProcessingWorkflowParams();
+    PostProcessingParameters& postProcessingWorkflowParams();
 
     void create(interfaces::Model* pModel);
 

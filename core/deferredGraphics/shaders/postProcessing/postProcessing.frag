@@ -23,13 +23,15 @@ layout(set = 0, binding = 3) uniform sampler2D bbSampler;
 layout(location = 0) in vec2 fragTexCoord;
 layout(location = 0) out vec4 outColor;
 
-// must match workflows::ToneMapping
+// must match deferredGraphics::ToneMapping
 #define TONE_MAPPING_NONE 0u
 #define TONE_MAPPING_ACES 1u
 #define TONE_MAPPING_AGX 2u
 #define TONE_MAPPING_AGX_PUNCHY 3u
 
 layout(push_constant) uniform PC {
+    vec2 offset;
+    vec2 size;
     uint toneMapping;
     float exposure;
 } pc;

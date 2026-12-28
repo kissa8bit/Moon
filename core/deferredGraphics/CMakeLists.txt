@@ -9,14 +9,14 @@ set(SOURCES
     renderStages/source/base.cpp
     renderStages/source/extension.cpp
     renderStages/graphics.cpp
-    renderStages/deferredLink.cpp
+    renderStages/postProcessing.cpp
 )
 
 set(HEADERS
     deferredGraphics.h
     renderStages/layersCombiner.h
     renderStages/graphics.h
-    renderStages/deferredLink.h
+    renderStages/postProcessing.h
     renderStages/deferredAttachments.h
     renderStages/layerIndex.h
 )
