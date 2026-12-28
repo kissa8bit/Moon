@@ -82,13 +82,14 @@ void Graphics::Lighting::update(VkDevice device, const utils::AttachmentsDatabas
     }
 }
 
-void Graphics::Lighting::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const
+void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!lightSources) return;
     if (!depthMaps) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
     if (!parameters.in.medium || !*parameters.in.medium) return;
 
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
     for(const auto& lightSource: *lightSources){
         if (!lightSource) continue;
@@ -107,7 +108,7 @@ void Graphics::Lighting::render(utils::ResourceIndex resourceIndex, VkCommandBuf
             depthMap.descriptorSets().at(frameNumber),
             (*parameters.in.medium)->getDescriptorSet(resourceIndex)
         };
-        lightSource->render(resourceIndex, commandBuffer, descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
+        lightSource->render(commandBuffer, descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
     }
 }
 

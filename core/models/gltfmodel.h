@@ -35,9 +35,9 @@ private:
         std::vector<utils::Buffer> morphDelta;
     } cache;
 
-    bool loadFromFile(const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer);
+    bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
     void loadAnimations(const tinygltf::Model& gltfModel);
-    void loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer);
+    void loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
 
     void createDescriptors(const utils::PhysicalDevice& device);
     void destroyCache();
@@ -55,9 +55,9 @@ public:
     float getMorphWeight(uint32_t instanceNumber, uint32_t targetIndex) const override;
     void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) override;
 
-    void create(const utils::PhysicalDevice& device, VkCommandPool commandPool) override;
-    void render(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
-    void renderBB(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
+    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
+    void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
+    void renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
 };
 
 } // moon::models

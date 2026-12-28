@@ -45,13 +45,13 @@ private:
         void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
     }upsample;
 
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     BloomGraphics() = default;
     BloomGraphics(BloomParameters& parameters);
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 

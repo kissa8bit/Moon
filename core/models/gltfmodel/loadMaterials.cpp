@@ -7,7 +7,7 @@ namespace moon::models {
 
 namespace {
 
-utils::Texture loadTexture(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer, VkFormat format, int texIndex) {
+utils::Texture loadTexture(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, VkFormat format, int texIndex) {
     const tinygltf::Texture& tex = gltfModel.textures[texIndex];
     const tinygltf::Image& gltfimage = gltfModel.images[tex.source];
 
@@ -47,7 +47,7 @@ public:
         return textures.empty() ? nullptr : &textures[-1];
     }
 
-    Extractor(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer, utils::Textures& textures)
+    Extractor(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, utils::Textures& textures)
         : gltfModel(gltfModel), device(device), commandBuffer(commandBuffer), textures(textures), emptyTexture(getEmptyTexture())
     {}
 
@@ -112,7 +112,7 @@ private:
 
     const tinygltf::Model& gltfModel;
     const utils::PhysicalDevice& device;
-    VkCommandBuffer commandBuffer{VK_NULL_HANDLE};
+    utils::CommandBuffer commandBuffer;
     utils::Textures& textures;
     const utils::Texture* emptyTexture{nullptr};
 
@@ -121,7 +121,7 @@ private:
 
 }
 
-void GltfModel::loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer) {
+void GltfModel::loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
     static const std::unordered_map<std::string, interfaces::Material::AlphaMode> alphaModeMap = {
         {"OPAQUE", interfaces::Material::AlphaMode::ALPHAMODE_OPAQUE},
         {"MASK", interfaces::Material::AlphaMode::ALPHAMODE_MASK},

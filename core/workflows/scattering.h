@@ -50,18 +50,18 @@ private:
 
         void createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass pRenderPass);
         void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override {}
-        void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers);
+        void render(const utils::FrameCommandBuffer& commandBuffer);
     }lighting;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();
     void createFramebuffers();
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     Scattering(ScatteringParameters& parameters, const interfaces::Lights* lightSources = nullptr, const interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 

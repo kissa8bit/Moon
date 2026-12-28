@@ -44,7 +44,7 @@ void PlyModel::destroyCache() {
     cache = Cache();
 }
 
-bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, VkCommandBuffer commandBuffer) {
+bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, const utils::CommandBuffer& commandBuffer) {
     std::ifstream file_stream(filename, std::ios::binary);
     tinyply::PlyFile file;
 
@@ -151,22 +151,24 @@ void PlyModel::createDescriptors(VkDevice device) {
     mesh.primitives.back().morphDeltas.createDescriptorSet(device, descriptorPool, morphDeltasDescriptorSetLayout);
 }
 
-void PlyModel::create(const utils::PhysicalDevice& device, VkCommandPool commandPool)
+void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool)
 {
     if(
         CHECK_M(VkPhysicalDevice(device), "[ PlyModel::create ] VkPhysicalDevice is VK_NULL_HANDLE") &&
-        CHECK_M(VkDevice(device.device()), "[ PlyModel::create ] VkDevice is VK_NULL_HANDLE") &&
-        CHECK_M(commandPool, "[ PlyModel::create ] VkCommandPool is VK_NULL_HANDLE")
+        CHECK_M(VkDevice(device.device()), "[ PlyModel::create ] VkDevice is VK_NULL_HANDLE")
     ) {
-        utils::singleCommandBuffer::Scoped commandBuffer(device.device(), device.device()(0, 0), commandPool);
-        if (loadFromFile(device, commandBuffer)) {
+        bool loaded = false;
+        commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+            loaded = loadFromFile(device, commandBuffer);
+        });
+        if (loaded) {
             createDescriptors(device.device());
         }
     }
     destroyCache();
 }
 
-void PlyModel::render(uint32_t, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     VkDeviceSize offsets = 0;
     vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offsets);
     if (VkBuffer(indices) != VK_NULL_HANDLE) {
@@ -178,7 +180,7 @@ void PlyModel::render(uint32_t, VkCommandBuffer commandBuffer, VkPipelineLayout 
     mesh.render(commandBuffer, pipelineLayout, descriptors, primitiveCount);
 }
 
-void PlyModel::renderBB(uint32_t, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void PlyModel::renderBB(uint32_t, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptorSet);
     mesh.renderBB(commandBuffer, pipelineLayout, descriptors);

@@ -28,7 +28,7 @@ void GraphicsManager::reset(utils::Window* window){
     deviceWaitIdle();
 
     swapChain.reset(instance, &device, window, imageCount);
-    windowPass = WindowPass(device.device(), swapChain);
+    windowPass = WindowPass(device.device(), swapChain, resourceCount);
 
     imageAvailable.clear();
     frameFinished.clear();
@@ -92,11 +92,11 @@ utils::WindowResult GraphicsManager::drawFrame(){
         }
     }
 
-    const auto windowSemaphore = windowPass.draw(imageIndex, semaphores, frameFinished.at(resourceIndex.get()), device.device()(0,0),
-        [this](VkCommandBuffer commandBuffer) {
+    const auto windowSemaphore = windowPass.draw(resourceIndex, imageIndex, semaphores, frameFinished.at(resourceIndex.get()), device.device()(0,0),
+        [this](const utils::FrameCommandBuffer& commandBuffer) {
             for (const auto& [graphics, shown] : layers) {
                 if (shown) {
-                    graphics->drawInWindow(resourceIndex, commandBuffer);
+                    graphics->drawInWindow(commandBuffer);
                 }
             }
         });

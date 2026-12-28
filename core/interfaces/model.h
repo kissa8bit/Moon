@@ -9,6 +9,7 @@
 
 #include <math/linearAlgebra.h>
 
+#include <utils/commandPool.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
 #include <utils/device.h>
@@ -143,13 +144,13 @@ struct Mesh {
     std::vector<Primitive> primitives;
 
     void render(
-        VkCommandBuffer                             commandBuffer, 
+        const utils::CommandBuffer&                 commandBuffer, 
         VkPipelineLayout                            pipelineLayout, 
         const utils::vkDefault::DescriptorSets&     descriptorSets, 
         uint32_t*                                   primitiveCount = nullptr) const;
     
     void renderBB(
-        VkCommandBuffer                             commandBuffer, 
+        const utils::CommandBuffer&                 commandBuffer, 
         VkPipelineLayout                            pipelineLayout, 
         const utils::vkDefault::DescriptorSets&     descriptorSets) const;
 };
@@ -222,18 +223,18 @@ public:
 
     virtual void create(
         const utils::PhysicalDevice&                device, 
-        VkCommandPool                               commandPool) = 0;
+        const utils::CommandPool&                   commandPool) = 0;
 
     virtual void render(
         uint32_t                                    instanceNumber, 
-        VkCommandBuffer                             commandBuffer, 
+        const utils::CommandBuffer&                 commandBuffer, 
         VkPipelineLayout                            pipelineLayout, 
         const utils::vkDefault::DescriptorSets&     descriptorSets, 
         uint32_t*                                   primitiveCounter = nullptr) const = 0;
     
     virtual void renderBB(
         uint32_t                                    instanceNumber, 
-        VkCommandBuffer                             commandBuffer, 
+        const utils::CommandBuffer&                 commandBuffer, 
         VkPipelineLayout                            pipelineLayout, 
         const utils::vkDefault::DescriptorSets&     descriptorSets) const = 0;
 

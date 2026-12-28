@@ -7,6 +7,7 @@
 
 #include <vulkan.h>
 
+#include <utils/commandPool.h>
 #include <utils/vkdefault.h>
 #include <utils/device.h>
 #include <utils/depthMap.h>
@@ -67,9 +68,9 @@ public:
     const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
 
     virtual utils::Buffers& buffers() = 0;
-    virtual void create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) = 0;
-    virtual void update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) = 0;
-    virtual void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const utils::vkDefault::DescriptorSets& descriptorSet, VkPipelineLayout pipelineLayout, VkPipeline pipeline) = 0;
+    virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
+    virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
+    virtual void render(const utils::FrameCommandBuffer& commandBuffer, const utils::vkDefault::DescriptorSets& descriptorSet, VkPipelineLayout pipelineLayout, VkPipeline pipeline) = 0;
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
     virtual std::optional<math::Frustum> frustum() const { return {}; }

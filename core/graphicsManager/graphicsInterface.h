@@ -3,6 +3,7 @@
 
 #include <vulkan.h>
 
+#include <utils/commandBuffer.h>
 #include <utils/device.h>
 #include <utils/semaphore.h>
 #include <utils/types.h>
@@ -50,7 +51,7 @@ private:
     // waitSemaphores. Returns those to wait for before the next step; the same ones, if it has sent nothing.
     virtual utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) = 0;
     // Only records the commands, into the pass of the window: it has begun already and is link.window.renderPass.
-    virtual void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const = 0;
+    virtual void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
     friend class GraphicsManager;
 

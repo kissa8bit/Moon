@@ -53,12 +53,12 @@ private:
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();
     void createFramebuffers();
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     SkyboxGraphics(SkyboxParameters& parameters, const interfaces::Objects* object = nullptr);
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};
 };
 

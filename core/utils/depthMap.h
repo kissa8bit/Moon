@@ -2,6 +2,7 @@
 #define MOON_UTILS_DEPTHMAP_H
 
 #include "attachments.h"
+#include "commandPool.h"
 #include "device.h"
 #include "texture.h"
 
@@ -22,7 +23,7 @@ private:
 
 public:
     DepthMap() = default;
-    DepthMap(const PhysicalDevice& device, VkCommandPool commandPool, const utils::vkDefault::ImageInfo& imageInfo);
+    DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo);
     void update();
 
     const utils::vkDefault::DescriptorSets& descriptorSets() const;

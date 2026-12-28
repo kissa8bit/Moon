@@ -30,7 +30,7 @@ void GltfModel::destroyCache() {
     cache = Cache();
 }
 
-bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, VkCommandBuffer commandBuffer) {
+bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
     tinygltf::Model gltfModel;
     tinygltf::TinyGLTF gltfContext;
     std::string error{}, warning{};
@@ -243,14 +243,16 @@ void GltfModel::setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, fl
     updateNodes(instance.nodes, instance.meshNodes, false);
 }
 
-void GltfModel::create(const utils::PhysicalDevice& device, VkCommandPool commandPool) {
+void GltfModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) {
     if(
         CHECK_M(VkPhysicalDevice(device), "[ GltfModel::create ] VkPhysicalDevice is VK_NULL_HANDLE") &&
-        CHECK_M(VkDevice(device.device()), "[ GltfModel::create ] VkDevice is VK_NULL_HANDLE") &&
-        CHECK_M(commandPool, "[ GltfModel::create ] VkCommandPool is VK_NULL_HANDLE")
+        CHECK_M(VkDevice(device.device()), "[ GltfModel::create ] VkDevice is VK_NULL_HANDLE")
     ) {
-        utils::singleCommandBuffer::Scoped commandBuffer(device.device(), device.device()(0, 0), commandPool);
-        if (loadFromFile(device, commandBuffer)) {
+        bool loaded = false;
+        commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+            loaded = loadFromFile(device, commandBuffer);
+        });
+        if (loaded) {
             createDescriptors(device);
         } else {
             destroyCache();
@@ -261,7 +263,7 @@ void GltfModel::create(const utils::PhysicalDevice& device, VkCommandPool comman
     destroyCache();
 }
 
-void GltfModel::render(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     if (VkBuffer(vertices) == VK_NULL_HANDLE) return;
     VkDeviceSize offsets = 0;
     vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offsets);
@@ -279,7 +281,7 @@ void GltfModel::render(uint32_t instanceNumber, VkCommandBuffer commandBuffer, V
     }
 }
 
-void GltfModel::renderBB(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void GltfModel::renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
     const auto& instance = instances.at(instanceNumber);
     for (const auto& [nodeId, mesh] : meshes) {
         const auto& nodeData = instance.meshNodes.at(nodeId);

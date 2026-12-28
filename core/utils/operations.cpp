@@ -287,62 +287,6 @@ void buffer::destroy(VkDevice device, VkBuffer& buffer, VkDeviceMemory& memory) 
     }
 }
 
-VkCommandBuffer singleCommandBuffer::create(VkDevice device, VkCommandPool commandPool) {
-    VkResult result = VK_SUCCESS;
-    VkCommandBuffer commandBuffer;
-
-    VkCommandBufferAllocateInfo allocInfo{};
-        allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-        allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        allocInfo.commandPool = commandPool;
-        allocInfo.commandBufferCount = 1;
-    CHECK(result = vkAllocateCommandBuffers(device, &allocInfo, &commandBuffer));
-
-
-    VkCommandBufferBeginInfo beginInfo{};
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    CHECK(result = vkBeginCommandBuffer(commandBuffer, &beginInfo));
-
-    return commandBuffer;
-}
-
-VkResult singleCommandBuffer::submit(VkDevice device, VkQueue queue, VkCommandPool commandPool, VkCommandBuffer* commandBuffer) {
-    return singleCommandBuffer::submit(device, queue, commandPool, 1, commandBuffer);
-}
-
-VkResult singleCommandBuffer::submit(VkDevice device, VkQueue queue, VkCommandPool commandPool, uint32_t commandBufferCount, VkCommandBuffer* commandBuffer) {
-    VkResult result = VK_SUCCESS;
-    for(size_t i = 0; i < commandBufferCount; i++){
-        CHECK(result = vkEndCommandBuffer(commandBuffer[i]));
-    }
-
-    VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.commandBufferCount = commandBufferCount;
-        submitInfo.pCommandBuffers = commandBuffer;
-    CHECK(result = vkQueueSubmit(queue, 1, &submitInfo, VK_NULL_HANDLE));
-    CHECK(result = vkQueueWaitIdle(queue));
-
-    vkFreeCommandBuffers(device, commandPool, commandBufferCount, commandBuffer);
-
-    return result;
-}
-
-singleCommandBuffer::Scoped::Scoped(VkDevice device, VkQueue queue, VkCommandPool commandPool):
-    commandBuffer(create(device, commandPool)), device(device), queue(queue), commandPool(commandPool)
-{}
-
-singleCommandBuffer::Scoped::~Scoped() {
-    if(commandBuffer != VK_NULL_HANDLE){
-        submit(device, queue, commandPool, &commandBuffer);
-    }
-}
-
-singleCommandBuffer::Scoped::operator VkCommandBuffer() const {
-    return commandBuffer;
-}
-
 void texture::transitionLayout(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, uint32_t mipLevels, uint32_t baseArrayLayer, uint32_t arrayLayers, VkImageAspectFlags aspectMask){
     std::unordered_map<VkImageLayout,std::pair<VkAccessFlags,VkPipelineStageFlags>> layoutDescription = {
         {VK_IMAGE_LAYOUT_UNDEFINED, {0,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT}},

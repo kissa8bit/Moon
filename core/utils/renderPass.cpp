@@ -47,7 +47,7 @@ RenderPass::RenderPass(VkDevice device, const Description& description)
     : renderPass(device, description.attachments, description.subpasses, description.dependencies)
 {}
 
-void RenderPass::begin(VkCommandBuffer commandBuffer, const Framebuffers& framebuffers, uint32_t index) const {
+void RenderPass::begin(const CommandBuffer& commandBuffer, const Framebuffers& framebuffers, uint32_t index) const {
     VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
         renderPassInfo.renderPass = renderPass;
@@ -59,11 +59,11 @@ void RenderPass::begin(VkCommandBuffer commandBuffer, const Framebuffers& frameb
     vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 }
 
-void RenderPass::nextSubpass(VkCommandBuffer commandBuffer) const {
+void RenderPass::nextSubpass(const CommandBuffer& commandBuffer) const {
     vkCmdNextSubpass(commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
 }
 
-void RenderPass::end(VkCommandBuffer commandBuffer) const {
+void RenderPass::end(const CommandBuffer& commandBuffer) const {
     vkCmdEndRenderPass(commandBuffer);
 }
 

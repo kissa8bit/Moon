@@ -107,8 +107,8 @@ void ShadowGraphics::createPipelines() {
     shadow.create(interfaces::ObjectType::pbr, {{workflows::ShaderType::Vertex, "shadow/shadowMapPBRVert.spv"}}, device, renderPass);
 }
 
-void ShadowGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase&) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void ShadowGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createRenderPass();
         createDescriptors();
@@ -130,10 +130,7 @@ void ShadowGraphics::requestUpdate() {
     Workflow::requestUpdate();
 }
 
-void ShadowGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
-    const auto frameNumber = resourceIndex.get();
-    if (!created) return;
-
+void ShadowGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) {
     std::optional<math::Frustum> cullFrustum;
     if (const auto* cam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr) {
         cullFrustum = cam->frustum();
@@ -144,12 +141,13 @@ void ShadowGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
 
         if (cullFrustum && !light->isVisibleFrom(*cullFrustum)) continue;
 
-        render(resourceIndex, commandBuffers[frameNumber], light, framebuffersMap.at(light));
+        render(commandBuffer, light, framebuffersMap.at(light));
     }
 }
 
-void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers)
+void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers)
 {
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
     if(!shadow.objects || !lightSource) return;
 

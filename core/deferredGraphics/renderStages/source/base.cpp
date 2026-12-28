@@ -130,11 +130,12 @@ void Graphics::Base::update(VkDevice device, const utils::AttachmentsDatabase& a
     }
 }
 
-void Graphics::Base::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const
+void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
 
 	// We start from 1 because 0 is reserved, because we clear texure with 0, 
@@ -159,13 +160,13 @@ void Graphics::Base::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
         // the objects of one kind mostly go one after another
         if (boundPipeline != pipelineDesc->pipeline) {
             boundPipeline = pipelineDesc->pipeline;
-            vkCmdBindPipeline(commandBuffers, VK_PIPELINE_BIND_POINT_GRAPHICS, boundPipeline);
+            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, boundPipeline);
         }
 
         const utils::vkDefault::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
 
         object->primitiveRange().first = primitiveCount;
-        object->render(object->getInstanceNumber(resourceIndex), commandBuffers, pipelineDesc->pipelineLayout, descriptors, &primitiveCount);
+        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineDesc->pipelineLayout, descriptors, &primitiveCount);
         object->primitiveRange().setLast(primitiveCount);
     }
 }

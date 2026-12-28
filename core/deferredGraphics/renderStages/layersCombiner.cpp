@@ -122,8 +122,8 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void LayersCombiner::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void LayersCombiner::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
@@ -173,20 +173,18 @@ void LayersCombiner::updateDescriptors(
     }
 }
 
-void LayersCombiner::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    if (!created) return;
-
-    const auto frameNumber = resourceIndex.get();
-    renderPass.begin(commandBuffers.at(frameNumber), framebuffers, frameNumber);
+void LayersCombiner::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdBindPipeline(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipeline);
-        vkCmdBindDescriptorSets(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipelineLayout, 0, 1, &combiner.descriptorSets.at(frameNumber), 0, nullptr);
-        vkCmdPushConstants(commandBuffers.at(frameNumber), combiner.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.bloomThreshold);
-        vkCmdDraw(commandBuffers.at(frameNumber), 6, 1, 0, 0);
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipeline);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipelineLayout, 0, 1, &combiner.descriptorSets.at(frameNumber), 0, nullptr);
+        vkCmdPushConstants(commandBuffer, combiner.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.bloomThreshold);
+        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 
-    renderPass.end(commandBuffers.at(frameNumber));
+    renderPass.end(commandBuffer);
 }
 
 } // moon::deferredGraphics

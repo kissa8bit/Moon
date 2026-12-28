@@ -4,6 +4,7 @@
 #include <vulkan.h>
 #include <vector>
 
+#include "commandBuffer.h"
 #include "vkdefault.h"
 
 namespace moon::utils {
@@ -50,9 +51,9 @@ public:
     RenderPass(VkDevice device, const Description& description);
 
     // index is the number of the frame, or of the image of the window
-    void begin(VkCommandBuffer commandBuffer, const Framebuffers& framebuffers, uint32_t index) const;
-    void nextSubpass(VkCommandBuffer commandBuffer) const;
-    void end(VkCommandBuffer commandBuffer) const;
+    void begin(const CommandBuffer& commandBuffer, const Framebuffers& framebuffers, uint32_t index) const;
+    void nextSubpass(const CommandBuffer& commandBuffer) const;
+    void end(const CommandBuffer& commandBuffer) const;
 
     // the pipelines are made for it
     operator const VkRenderPass&() const;

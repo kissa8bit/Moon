@@ -170,10 +170,10 @@ void BoundingBoxGraphics::update(moon::utils::ResourceIndex resourceIndex){
     cameraBuffers[imageIndex].copy(&buffer);
 }
 
-void BoundingBoxGraphics::render(VkCommandBuffer commandBuffer, moon::utils::ResourceIndex resourceIndex) const {
+void BoundingBoxGraphics::render(const moon::utils::FrameCommandBuffer& commandBuffer) const {
     if(!enable) return;
 
-    const auto imageIndex = resourceIndex.get();
+    const auto imageIndex = commandBuffer.resourceIndex().get();
     std::vector<VkClearValue> clearValues = {frame.clearValue()};
 
     VkRenderPassBeginInfo renderPassInfo{};

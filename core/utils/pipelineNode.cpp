@@ -1,28 +1,18 @@
 #include "pipelineNode.h"
 #include "operations.h"
 
-#include <unordered_set>
-
 namespace moon::utils {
 
-PipelineStage::PipelineStage(const std::vector<const vkDefault::CommandBuffers*>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue)
+PipelineStage::PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue)
     : waitStagesMask(waitStagesMask), queue(queue)
 {
-    if (commandBuffers.size() == 0) return;
+    if (commandBuffers.empty()) return;
 
-    std::unordered_set<size_t> sizes;
-    for (const auto& fcb : commandBuffers) {
-        sizes.insert(fcb->size());
-    }
-
-    if (!CHECK_M(sizes.size() == 1, std::string("[PipelineStage::PipelineStage] input commandBuffers must be same size"))) return;
-
-    const size_t frameCount = *sizes.begin();
-    frames.resize(frameCount);
-
-    for (size_t idx = 0; idx < frameCount; ++idx) {
-        for (const auto& fcb : commandBuffers) {
-            frames[idx].commandBuffers.push_back((*fcb)[idx]);
+    const uint32_t frameCount = commandBuffers.front().count();
+    for (uint32_t i = 0; i < frameCount; ++i) {
+        auto& frame = frames.emplace_back();
+        for (const auto& buffers : commandBuffers) {
+            frame.commandBuffers.push_back(buffers[ResourceIndex(i)]);
         }
     }
 }

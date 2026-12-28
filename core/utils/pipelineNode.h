@@ -5,7 +5,7 @@
 
 #include <vulkan.h>
 
-#include "vkdefault.h"
+#include "commandBuffer.h"
 #include "semaphore.h"
 #include "types.h"
 
@@ -22,7 +22,7 @@ struct PipelineStage{
     VkPipelineStageFlags waitStagesMask{};
     VkQueue queue{VK_NULL_HANDLE};
 
-    PipelineStage(const std::vector<const vkDefault::CommandBuffers*>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue);
+    PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue);
     VkResult submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const;
 
 	bool empty() const;

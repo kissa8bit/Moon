@@ -1,7 +1,5 @@
 #include "workflow.h"
 
-#include <utils/operations.h>
-
 namespace moon::workflows {
 
 Workflow& Workflow::setDeviceProp(VkPhysicalDevice physical, VkDevice logical){
@@ -11,26 +9,21 @@ Workflow& Workflow::setDeviceProp(VkPhysicalDevice physical, VkDevice logical){
 }
 
 void Workflow::update(utils::ResourceIndex resourceIndex) {
-	if (!created) return;
-    const auto frameNumber = resourceIndex.get();
-    if (commandBuffers[frameNumber].dropFlag()) {
-        CHECK(commandBuffers[frameNumber].reset());
-        CHECK(commandBuffers[frameNumber].begin());
-        updateCommandBuffer(resourceIndex);
-        CHECK(commandBuffers[frameNumber].end());
-    }
-}
+    if (!created || !outdated.at(resourceIndex.get())) return;
+    outdated.at(resourceIndex.get()) = false;
 
-Workflow::operator utils::vkDefault::CommandBuffers& () {
-    return commandBuffers;
-}
-
-Workflow::operator utils::vkDefault::CommandBuffers* () {
-    return &commandBuffers;
+    const auto& commandBuffer = commandBuffers[resourceIndex];
+    commandBuffer.begin();
+    updateCommandBuffer(commandBuffer);
+    commandBuffer.end();
 }
 
 void Workflow::requestUpdate() {
-    utils::vkDefault::raiseFlags(commandBuffers);
+    outdated.assign(commandBuffers.count(), true);
+}
+
+const utils::CommandBuffers& Workflow::commands() const {
+    return commandBuffers;
 }
 
 } // moon::workflows

@@ -50,7 +50,7 @@ private:
 public:
     PostProcessing() = default;
     PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const graphicsManager::WindowTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
-    void draw(VkCommandBuffer commandBuffer, utils::ResourceIndex resourceIndex, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const;
+    void draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const;
 };
 
 } // moon::deferredGraphics

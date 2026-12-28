@@ -169,8 +169,8 @@ private:
     workflows::WorkflowsMap workflows;
     workflows::ParametersMap workflowsParameters;
 
-    utils::vkDefault::CommandPool commandPool;
-    utils::vkDefault::CommandBuffers copyCommandBuffers;
+    utils::CommandPool commandPool;
+    utils::CommandBuffers copyCommandBuffers;
     utils::PipelineNodes nodes;
 
     utils::AttachmentsDatabase aDatabase;
@@ -208,7 +208,7 @@ private:
     void warnOfSSAOInMedium() const;
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
-    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
 
 public:
     DeferredGraphics(const Parameters& parameters);

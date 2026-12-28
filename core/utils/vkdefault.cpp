@@ -890,70 +890,11 @@ vkDefault::CommandPool::CommandPool(const VkDevice& device) : device(device) {
     CHECK(vkCreateCommandPool(device, &poolInfo, nullptr, &descriptor));
 }
 
-void vkDefault::CommandPool::swap(CommandPool& other) noexcept {
-    std::swap(device, other.device);
-    std::swap(descriptor, other.descriptor);
-    std::swap(commandBuffers, other.commandBuffers);
-}
-
-vkDefault::CommandBuffers vkDefault::CommandPool::allocateCommandBuffers(const uint32_t& commandBuffersCount) const {
-    vkDefault::CommandBuffers commandBuffers(commandBuffersCount);
-    for (auto& commandBuffer: commandBuffers) {
-        commandBuffer = vkDefault::CommandBuffer(device, descriptor);
-    }
-    return commandBuffers;
-}
-
 vkDefault::CommandPool::~CommandPool() {
     if (descriptor) vkDestroyCommandPool(device, release(descriptor), nullptr);
-    for (auto& commandBuffer: commandBuffers) {
-        vkFreeCommandBuffers(device, descriptor, 1, &commandBuffer);
-    }
-    commandBuffers.clear();
 }
 
+VKDEFAULT_MAKE_SWAP(CommandPool)
 VKDEFAULT_MAKE_DESCRIPTOR(CommandPool, VkCommandPool)
-
-vkDefault::CommandBuffer::CommandBuffer(const VkDevice& device, VkCommandPool commandPool) : commandPool(commandPool), device(device) {
-    VkCommandBufferAllocateInfo allocInfo {};
-    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocInfo.commandPool = commandPool;
-    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocInfo.commandBufferCount = 1;
-    CHECK(vkAllocateCommandBuffers(device, &allocInfo, &descriptor));
-}
-
-vkDefault::CommandBuffer::~CommandBuffer() {
-    descriptor = VK_NULL_HANDLE;
-}
-
-VkResult vkDefault::CommandBuffer::reset() const {
-    return vkResetCommandBuffer(descriptor, 0);
-}
-
-VkResult vkDefault::CommandBuffer::begin(VkCommandBufferUsageFlags flags) const {
-    VkCommandBufferBeginInfo beginInfo{};
-    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = flags;
-    beginInfo.pInheritanceInfo = nullptr;
-    return vkBeginCommandBuffer(descriptor, &beginInfo);
-}
-
-VkResult vkDefault::CommandBuffer::end() const {
-    return vkEndCommandBuffer(descriptor);
-}
-
-void vkDefault::CommandBuffer::raiseFlag() {
-    updateFlag = true;
-}
-
-bool vkDefault::CommandBuffer::dropFlag() {
-    bool temp = updateFlag;
-    updateFlag = false;
-    return temp;
-}
-
-VKDEFAULT_MAKE_SWAP(CommandBuffer)
-VKDEFAULT_MAKE_DESCRIPTOR(CommandBuffer, VkCommandBuffer)
 
 }

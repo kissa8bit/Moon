@@ -89,8 +89,8 @@ void BloomGraphics::Upsample::create(const workflows::ShaderNames& shadersNames,
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, setCount);
 }
 
-void BloomGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void BloomGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         frames.resize(parameters.attachmentsCount);
 
@@ -174,17 +174,16 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
     }
 }
 
-void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    const auto frameNumber = resourceIndex.get();
-    if(!created) return;
+void BloomGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if(!parameters.enable) {
-        utils::texture::transitionLayout(commandBuffers[frameNumber], frames[0].image(frameNumber),
+        utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
         VkClearColorValue clearColor{};
         VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, 1 };
-        vkCmdClearColorImage(commandBuffers[frameNumber], frames[0].image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
-        utils::texture::transitionLayout(commandBuffers[frameNumber], frames[0].image(frameNumber),
+        vkCmdClearColorImage(commandBuffer, frames[0].image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
+        utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
         return;
     }
@@ -192,9 +191,9 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     const uint32_t mipCount = parameters.attachmentsCount;
 
     // Copy src into frames[0]
-    utils::texture::transitionLayout(commandBuffers[frameNumber], srcAttachment->image(frameNumber),
+    utils::texture::transitionLayout(commandBuffer, srcAttachment->image(frameNumber),
         parameters.inputImageLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-    utils::texture::transitionLayout(commandBuffers[frameNumber], frames[0].image(frameNumber),
+    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
 
     VkImageBlit blitRegion{};
@@ -202,19 +201,19 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     blitRegion.srcOffsets[1] = {static_cast<int32_t>(parameters.imageInfo.Extent.width), static_cast<int32_t>(parameters.imageInfo.Extent.height), 1};
     blitRegion.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
     blitRegion.dstOffsets[1] = {static_cast<int32_t>(parameters.imageInfo.Extent.width), static_cast<int32_t>(parameters.imageInfo.Extent.height), 1};
-    vkCmdBlitImage(commandBuffers[frameNumber],
+    vkCmdBlitImage(commandBuffer,
         srcAttachment->image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
         frames[0].image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
         1, &blitRegion, VK_FILTER_NEAREST);
 
-    utils::texture::transitionLayout(commandBuffers[frameNumber], srcAttachment->image(frameNumber),
+    utils::texture::transitionLayout(commandBuffer, srcAttachment->image(frameNumber),
         VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, parameters.inputImageLayout, VK_REMAINING_MIP_LEVELS, 0, 1);
 
     // Transition frames[0] to GENERAL for compute, rest to GENERAL
-    utils::texture::transitionLayout(commandBuffers[frameNumber], frames[0].image(frameNumber),
+    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
     for (uint32_t i = 1; i < mipCount; i++) {
-        utils::texture::transitionLayout(commandBuffers[frameNumber], frames[i].image(frameNumber),
+        utils::texture::transitionLayout(commandBuffer, frames[i].image(frameNumber),
             VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
     }
 
@@ -222,23 +221,23 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     uint32_t w = parameters.imageInfo.Extent.width;
     uint32_t h = parameters.imageInfo.Extent.height;
 
-    vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipeline);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipeline);
     for (uint32_t level = 0; level < mipCount - 1; level++) {
         uint32_t setIndex = level * parameters.imageInfo.Count + frameNumber;
 
         BloomPushConst pushConst{ static_cast<float>(w), static_cast<float>(h), parameters.filterRadius, parameters.strength };
-        vkCmdPushConstants(commandBuffers[frameNumber], downsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
-        vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipelineLayout, 0, 1, &downsample.descriptorSets[setIndex], 0, nullptr);
+        vkCmdPushConstants(commandBuffer, downsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipelineLayout, 0, 1, &downsample.descriptorSets[setIndex], 0, nullptr);
 
         uint32_t dstW = std::max(w / 2, 1u);
         uint32_t dstH = std::max(h / 2, 1u);
-        vkCmdDispatch(commandBuffers[frameNumber], (dstW + 7) / 8, (dstH + 7) / 8, 1);
+        vkCmdDispatch(commandBuffer, (dstW + 7) / 8, (dstH + 7) / 8, 1);
 
         VkMemoryBarrier barrier{};
             barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
             barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
             barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        vkCmdPipelineBarrier(commandBuffers[frameNumber],
+        vkCmdPipelineBarrier(commandBuffer,
             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             0, 1, &barrier, 0, nullptr, 0, nullptr);
 
@@ -247,7 +246,7 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     }
 
     // Upsample pass: frames[N-1] -> frames[N-2] -> ... -> frames[0] (additive)
-    vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipeline);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipeline);
     for (int32_t level = static_cast<int32_t>(mipCount) - 2; level >= 0; level--) {
         uint32_t setIndex = static_cast<uint32_t>(level) * parameters.imageInfo.Count + frameNumber;
 
@@ -261,22 +260,22 @@ void BloomGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
             for (uint32_t i = 0; i < mipCount; i++, weight *= parameters.strength) gain += weight;
             pushConst.scale = 1.0f / std::max(gain, 1e-3f);
         }
-        vkCmdPushConstants(commandBuffers[frameNumber], upsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
-        vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipelineLayout, 0, 1, &upsample.descriptorSets[setIndex], 0, nullptr);
+        vkCmdPushConstants(commandBuffer, upsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipelineLayout, 0, 1, &upsample.descriptorSets[setIndex], 0, nullptr);
 
-        vkCmdDispatch(commandBuffers[frameNumber], (dstW + 7) / 8, (dstH + 7) / 8, 1);
+        vkCmdDispatch(commandBuffer, (dstW + 7) / 8, (dstH + 7) / 8, 1);
 
         VkMemoryBarrier barrier{};
             barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
             barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
             barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        vkCmdPipelineBarrier(commandBuffers[frameNumber],
+        vkCmdPipelineBarrier(commandBuffer,
             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             0, 1, &barrier, 0, nullptr, 0, nullptr);
     }
 
     // Transition frames[0] to SHADER_READ_ONLY for downstream consumers
-    utils::texture::transitionLayout(commandBuffers[frameNumber], frames[0].image(frameNumber),
+    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
         VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
 }
 

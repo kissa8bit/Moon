@@ -55,8 +55,8 @@ UniformBuffer::UniformBuffer(const utils::PhysicalDevice& physicalDevice, uint32
     }
 }
 
-void UniformBuffer::update(ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-    const auto index = resourceIndex.get();
+void UniformBuffer::update(const FrameCommandBuffer& commandBuffer) {
+    const auto index = commandBuffer.resourceIndex().get();
     if (index >= device.size() || index >= cache.size()) return;
     if (device[index].dropFlag()) {
         cache[index].copy(host);

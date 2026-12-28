@@ -90,8 +90,8 @@ void SSLRGraphics::SSLR::create(const workflows::ShaderNames& shadersNames, VkDe
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void SSLRGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void SSLRGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
@@ -119,21 +119,21 @@ void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     }
 }
 
-void SSLRGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
+void SSLRGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
-    if (!created) return;
 
-    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipeline);
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipeline);
         utils::vkDefault::DescriptorSets descriptorSets = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), sslr.descriptorSets[frameNumber] };
-        vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
-        vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
+        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 
-    renderPass.end(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffer);
 }
 
 } // moon::workflows

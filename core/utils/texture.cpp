@@ -247,10 +247,11 @@ CubeTexture::CubeTexture(
 }
 #endif
 
-Texture Texture::createEmpty(const PhysicalDevice& device, VkCommandPool commandPool, Texture::EmptyType type){
-    VkCommandBuffer commandBuffer = singleCommandBuffer::create(device.device(),commandPool);
-    Texture tex = Texture::createEmpty(device, commandBuffer, type);
-    singleCommandBuffer::submit(device.device(), device.device()(0, 0), commandPool, &commandBuffer);
+Texture Texture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, Texture::EmptyType type) {
+    Texture tex;
+    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
+        tex = Texture::createEmpty(device, commandBuffer, type);
+    });
     tex.destroyCache();
     return tex;
 };
@@ -272,10 +273,11 @@ Texture Texture::createEmpty(const PhysicalDevice& device, VkCommandBuffer comma
     return Texture(device, device.device(), commandBuffer, width, height, &buffer);
 }
 
-CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, VkCommandPool commandPool, Texture::EmptyType type) {
-    VkCommandBuffer commandBuffer = singleCommandBuffer::create(device.device(), commandPool);
-    Texture tex = CubeTexture::createEmpty(device, commandBuffer, type);
-    singleCommandBuffer::submit(device.device(), device.device()(0, 0), commandPool, &commandBuffer);
+CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, Texture::EmptyType type) {
+    CubeTexture tex;
+    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
+        tex = CubeTexture::createEmpty(device, commandBuffer, type);
+    });
     tex.destroyCache();
     return tex;
 };

@@ -26,19 +26,19 @@ void SkyboxObject::createDescriptors(const utils::PhysicalDevice& device, uint32
     }
 }
 
-void SkyboxObject::create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) {
+void SkyboxObject::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
 
-    VkCommandBuffer commandBuffer = utils::singleCommandBuffer::create(device.device(), commandPool);
-    texture = texturePaths.empty() ? utils::CubeTexture::createEmpty(device, commandBuffer) : utils::CubeTexture(texturePaths, device, device.device(), commandBuffer);
-    CHECK(utils::singleCommandBuffer::submit(device.device(), device.device()(0, 0), commandPool, &commandBuffer));
+    commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+        texture = texturePaths.empty() ? utils::CubeTexture::createEmpty(device, commandBuffer) : utils::CubeTexture(texturePaths, device, device.device(), commandBuffer);
+    });
     texture.destroyCache();
 
     createDescriptors(device, imageCount);
 }
 
-void SkyboxObject::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-    uniformBuffer.update(resourceIndex, commandBuffer);
+void SkyboxObject::update(const utils::FrameCommandBuffer& commandBuffer) {
+    uniformBuffer.update(commandBuffer);
 }
 
 utils::Buffers& SkyboxObject::buffers() {

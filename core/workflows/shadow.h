@@ -41,17 +41,17 @@ private:
         interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, VkRenderPass renderPass) const;
     }shadow;
 
-    void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
+    void render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
     void createRenderPass();
     void updateFramebuffers();
     void createDescriptors();
     void createPipelines();
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase&) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) override;
     // makes the pipelines of the new custom objects and the framebuffers of the new lights too
     void requestUpdate() override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};

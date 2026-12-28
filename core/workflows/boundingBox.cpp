@@ -105,8 +105,8 @@ void BoundingBoxGraphics::BoundingBox::create(const workflows::ShaderNames& shad
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void BoundingBoxGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void BoundingBoxGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
@@ -130,25 +130,25 @@ void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aD
     }
 }
 
-void BoundingBoxGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    const auto frameNumber = resourceIndex.get();
-    if (!created) return;
+void BoundingBoxGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
 
-    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        box.render(resourceIndex, commandBuffers[frameNumber]);
+        box.render(commandBuffer);
     }
 
-    renderPass.end(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffer);
 }
 
-void BoundingBoxGraphics::BoundingBox::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers){
+void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& commandBuffer){
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
-    vkCmdBindPipeline(commandBuffers, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     for(const auto& object: *objects){
         if (!object) continue;
 
@@ -160,7 +160,7 @@ void BoundingBoxGraphics::BoundingBox::render(utils::ResourceIndex resourceIndex
         if (!model) continue;
 
         utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets[frameNumber], object->getDescriptorSet(resourceIndex) };
-        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffers, pipelineLayout, descriptors);
+        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineLayout, descriptors);
     }
 }
 

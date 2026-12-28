@@ -190,8 +190,8 @@ void Graphics::createPipelines() {
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
 }
 
-void Graphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void Graphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
@@ -213,25 +213,23 @@ void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     lighting.update(device, aDatabase);
 }
 
-void Graphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    if (!created) return;
-
-    const auto frameNumber = resourceIndex.get();
-    renderPass.begin(commandBuffers.at(frameNumber), framebuffers, frameNumber);
+void Graphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        base.render(resourceIndex, commandBuffers.at(frameNumber));
-        outlining.render(resourceIndex, commandBuffers.at(frameNumber));
+        base.render(commandBuffer);
+        outlining.render(commandBuffer);
     }
 
-    renderPass.nextSubpass(commandBuffers.at(frameNumber));
+    renderPass.nextSubpass(commandBuffer);
 
     if (parameters.enable) {
-        lighting.render(resourceIndex, commandBuffers.at(frameNumber));
-        ambientLighting.render(resourceIndex, commandBuffers.at(frameNumber));
+        lighting.render(commandBuffer);
+        ambientLighting.render(commandBuffer);
     }
 
-    renderPass.end(commandBuffers.at(frameNumber));
+    renderPass.end(commandBuffer);
 }
 
 } // moon::deferredGraphics

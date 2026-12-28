@@ -106,8 +106,8 @@ void Scattering::Lighting::createPipeline(interfaces::LightType type, const work
     pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
 }
 
-void Scattering::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void Scattering::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(created) return;
 
     createAttachments(aDatabase);
@@ -153,13 +153,13 @@ void Scattering::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) 
     }
 }
 
-void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
+void Scattering::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
     if (!parameters.in.medium || !*parameters.in.medium) return;
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
-    if (!created) return;
 
-    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable && lighting.lightSources && lighting.depthMaps) {
         for(auto& lightSource: *lighting.lightSources){
@@ -176,7 +176,7 @@ void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
             const auto& depthMap = lighting.depthMaps->at(lightSource);
 
             ScatteringPushConst pushConst{ parameters.steps };
-            vkCmdPushConstants(commandBuffers[frameNumber], pipelineDesc.pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(ScatteringPushConst), &pushConst);
+            vkCmdPushConstants(commandBuffer, pipelineDesc.pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(ScatteringPushConst), &pushConst);
 
             const utils::vkDefault::DescriptorSets descriptors = {
                 (*parameters.in.camera)->getDescriptorSet(resourceIndex),
@@ -184,11 +184,11 @@ void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
                 depthMap.descriptorSets().at(frameNumber),
                 (*parameters.in.medium)->getDescriptorSet(resourceIndex)
             };
-            lightSource->render(resourceIndex, commandBuffers.at(frameNumber), descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
+            lightSource->render(commandBuffer, descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
         }
     }
 
-    renderPass.end(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffer);
 }
 
 } // moon::workflows

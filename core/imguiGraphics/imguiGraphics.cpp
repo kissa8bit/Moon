@@ -70,7 +70,7 @@ utils::Semaphores ImguiGraphics::prepare(utils::ResourceIndex, const utils::Sema
     return waitSemaphores;
 }
 
-void ImguiGraphics::drawInWindow(utils::ResourceIndex, VkCommandBuffer commandBuffer) const {
+void ImguiGraphics::drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const {
     ImGui::Render();
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
 }

@@ -42,7 +42,7 @@ private:
 public:
     RayTracingLink() = default;
     RayTracingLink(VkDevice device, const RayTracingLinkParameters& parameters, VkRenderPass renderPass, const moon::utils::AttachmentsDatabase& aDatabase);
-    void draw(VkCommandBuffer commandBuffer, utils::ResourceIndex resourceIndex) const;
+    void draw(const utils::FrameCommandBuffer& commandBuffer) const;
 };
 
 } // moon::rayTracingGraphics

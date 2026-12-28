@@ -1,4 +1,5 @@
 #include "swapChain.h"
+#include "commandPool.h"
 #include "buffer.h"
 
 #include <algorithm>
@@ -37,9 +38,8 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
         attachment.image = image;
         attachment.imageView = utils::vkDefault::ImageView(device->device(), attachment.image, VK_IMAGE_VIEW_TYPE_2D, surfaceFormat.format, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0, 1);
     }
-    // Everything after (framebuffers, command buffers per image) goes by the images there are.
+    // Everything after (framebuffers, semaphores per image) goes by the images there are.
     imageInfo.Count = static_cast<uint32_t>(attachments.size());
-    commandPool = utils::vkDefault::CommandPool(device->device());
 }
 
 WindowResult SwapChain::present(const Semaphore& waitSemaphore, ImageIndex imageIndex) {
@@ -85,11 +85,12 @@ std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
 
     Buffer cache(*device, device->device(), sizeof(uint32_t) * imageInfo.Extent.width * imageInfo.Extent.height, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
-    VkCommandBuffer commandBuffer = singleCommandBuffer::create(device->device(), commandPool);
-    texture::transitionLayout(commandBuffer, attachments.at(static_cast<uint32_t>(imageIndex)).image, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-    texture::copy(commandBuffer, attachments.at(static_cast<uint32_t>(imageIndex)).image, cache, { imageInfo.Extent.width, imageInfo.Extent.height, 1}, 1);
-    texture::transitionLayout(commandBuffer, attachments.at(static_cast<uint32_t>(imageIndex)).image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_REMAINING_MIP_LEVELS, 0, 1);
-    singleCommandBuffer::submit(device->device(), device->device()(0,0), commandPool, &commandBuffer);
+    const VkImage image = attachments.at(static_cast<uint32_t>(imageIndex)).image;
+    CommandPool(device->device()).submitOnce([&](const CommandBuffer& commandBuffer) {
+        texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        texture::copy(commandBuffer, image, cache, { imageInfo.Extent.width, imageInfo.Extent.height, 1}, 1);
+        texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_REMAINING_MIP_LEVELS, 0, 1);
+    });
 
     CHECK_M(cache.map() != nullptr, std::string("[ SwapChain::makeScreenshot ] cache buffer not mapped"));
     std::memcpy(buffer.data(), cache.map(), cache.size());

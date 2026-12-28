@@ -27,7 +27,7 @@ private:
         utils::Buffer indices;
     } cache;
 
-    bool loadFromFile(const utils::PhysicalDevice& physicalDevice, VkCommandBuffer commandBuffer);
+    bool loadFromFile(const utils::PhysicalDevice& physicalDevice, const utils::CommandBuffer& commandBuffer);
     void createDescriptors(VkDevice device);
     void destroyCache();
 
@@ -46,9 +46,9 @@ public:
 
     std::vector<interfaces::Animation*> animations(uint32_t instanceNumber) override;
 
-    void create(const utils::PhysicalDevice& device, VkCommandPool commandPool) override;
-    void render(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
-    void renderBB(uint32_t instanceNumber, VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
+    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
+    void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
+    void renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
 };
 
 } // moon::models

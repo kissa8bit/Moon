@@ -28,33 +28,32 @@ void SpotLight::setTexture(const std::filesystem::path& path) {
 	texturePath = path;
 }
 
-void SpotLight::create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) {
+void SpotLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
 	uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
 
-	VkCommandBuffer commandBuffer = utils::singleCommandBuffer::create(device.device(), commandPool);
-	texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, device.device(), commandBuffer);
-	CHECK(utils::singleCommandBuffer::submit(device.device(), device.device()(0, 0), commandPool, &commandBuffer));
+	commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+		texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, device.device(), commandBuffer);
+	});
 	texture.destroyCache();
 
 	createDescriptors(device, imageCount);
 }
 
 void SpotLight::render(
-	utils::ResourceIndex resourceIndex,
-	VkCommandBuffer commandBuffer,
+	const utils::FrameCommandBuffer& commandBuffer,
 	const utils::vkDefault::DescriptorSets& descriptorSet,
 	VkPipelineLayout pipelineLayout,
 	VkPipeline pipeline)
 {
 	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 	utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-	descriptors.push_back(descriptorSets.at(resourceIndex.get()));
+	descriptors.push_back(descriptorSets.at(commandBuffer.resourceIndex().get()));
 	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
 	vkCmdDraw(commandBuffer, 18, 1, 0, 0);
 }
 
-void SpotLight::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-	uniformBuffer.update(resourceIndex, commandBuffer);
+void SpotLight::update(const utils::FrameCommandBuffer& commandBuffer) {
+	uniformBuffer.update(commandBuffer);
 }
 
 void SpotLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {

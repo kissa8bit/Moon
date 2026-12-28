@@ -34,8 +34,8 @@ private:
     utils::vkDefault::Paths texturePaths;
     utils::CubeTexture texture;
 
-    void create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) override;
-    void update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) override;
+    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
+    void update(const utils::FrameCommandBuffer& commandBuffer) override;
     void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
     utils::Buffers& buffers() override;
 };

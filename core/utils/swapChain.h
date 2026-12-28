@@ -25,7 +25,6 @@ private:
 
     utils::vkDefault::Surface surface;
     utils::vkDefault::SwapchainKHR swapChainKHR;
-    utils::vkDefault::CommandPool commandPool;
     std::vector<SwapChainAttachment> attachments;
 
 public:

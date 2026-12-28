@@ -56,8 +56,8 @@ void RayTracingGraphics::ImageResource::moveFromHostToHostDevice(VkExtent2D exte
     hostDevice.copy(host.data());
 }
 
-void RayTracingGraphics::ImageResource::copyToDevice(VkCommandBuffer commandBuffer, VkExtent2D extent, utils::ResourceIndex resourceIndex){
-    const auto imageIndex = resourceIndex.get();
+void RayTracingGraphics::ImageResource::copyToDevice(const utils::FrameCommandBuffer& commandBuffer, VkExtent2D extent){
+    const auto imageIndex = commandBuffer.resourceIndex().get();
     moon::utils::texture::transitionLayout(commandBuffer, device.image(imageIndex), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, 0, 1);
     moon::utils::texture::copy(commandBuffer, hostDevice, device.image(imageIndex), {extent.width, extent.height, 1}, 1);
     moon::utils::texture::transitionLayout(commandBuffer, device.image(imageIndex), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1, 0, 1);
@@ -66,7 +66,8 @@ void RayTracingGraphics::ImageResource::copyToDevice(VkCommandBuffer commandBuff
 void RayTracingGraphics::reset()
 {
     aDatabase.destroy();
-    commandPool = utils::vkDefault::CommandPool(link.device->device());
+    commandPool = utils::CommandPool(link.device->device(), link.resourceCount);
+    copyCommandBuffers = commandPool.allocate();
     signalSemaphores.clear();
     for (uint32_t i = 0; i < link.resourceCount; i++) {
         signalSemaphores.emplace_back(link.device->device());
@@ -95,6 +96,7 @@ void RayTracingGraphics::reset()
     bloomGraph->setDeviceProp(*link.device, link.device->device());
     bloomGraph->create(commandPool, aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
+    bloomGraph->requestUpdate();
 
     moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, link.window.format, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
@@ -125,15 +127,14 @@ utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex
 
     bloomGraph->update(resourceIndex);
 
-    std::vector<VkCommandBuffer> commandBuffers;
-    auto& commandBuffer = commandBuffers.emplace_back(moon::utils::singleCommandBuffer::create(link.device->device(), commandPool));
-    color.copyToDevice(commandBuffer, extent, resourceIndex);
-    bloom.copyToDevice(commandBuffer, extent, resourceIndex);
-    bbGraphics.render(commandBuffer, resourceIndex);
-    CHECK(vkEndCommandBuffer(commandBuffer));
+    const auto& commandBuffer = copyCommandBuffers[resourceIndex];
+    commandBuffer.beginOnce();
+    color.copyToDevice(commandBuffer, extent);
+    bloom.copyToDevice(commandBuffer, extent);
+    bbGraphics.render(commandBuffer);
+    commandBuffer.end();
 
-    const utils::vkDefault::CommandBuffers& bloomCommandBuffers = *bloomGraph;
-    commandBuffers.push_back(bloomCommandBuffers[resourceIndex.get()]);
+    const std::vector<VkCommandBuffer> commandBuffers = { commandBuffer, bloomGraph->commands()[resourceIndex] };
 
     const auto wait = utils::handles(waitSemaphores);
     const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
@@ -271,8 +272,8 @@ void RayTracingGraphics::buildBoundingBoxes(bool primitive, bool tree, bool only
     }
 }
 
-void RayTracingGraphics::drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
-    linkMember.draw(commandBuffer, resourceIndex);
+void RayTracingGraphics::drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const {
+    linkMember.draw(commandBuffer);
 }
 
 }

@@ -78,7 +78,7 @@ private:
         // the pipelines of the kinds of the custom objects in the list, those not made yet
         void createCustoms(VkDevice device, VkRenderPass renderPass);
         void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
-        void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const;
+        void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
         interfaces::PipelineDesc createPipeline(
@@ -97,7 +97,7 @@ private:
         OutliningExtension(const Base& parent);
 
         void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
-        void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const;
+        void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } outlining;
 
     struct Lighting {
@@ -128,7 +128,7 @@ private:
         void createDescriptors(VkDevice device);
         void create(VkDevice device, VkRenderPass renderPass);
         void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
-        void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const;
+        void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } lighting;
 
     struct AmbientLighting {
@@ -140,7 +140,7 @@ private:
         AmbientLighting(const Lighting& parent);
 
         void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
-        void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const;
+        void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } ambientLighting;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
@@ -149,7 +149,7 @@ private:
     void createDescriptors();
     void createPipelines();
 
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     Graphics(GraphicsParameters& parameters,
@@ -158,7 +158,7 @@ public:
              const interfaces::Lights* lightSources = nullptr,
              const interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
     // makes the pipelines of the new custom objects too
     void requestUpdate() override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;

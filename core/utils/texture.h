@@ -8,6 +8,7 @@
 #include <vulkan.h>
 #include "buffer.h"
 #include "vkdefault.h"
+#include "commandPool.h"
 #include "device.h"
 
 namespace moon::utils {
@@ -107,7 +108,7 @@ public:
         Transparent
 	};
 
-    static Texture createEmpty(const PhysicalDevice&, VkCommandPool, EmptyType type = EmptyType::Black);
+    static Texture createEmpty(const PhysicalDevice&, const CommandPool&, EmptyType type = EmptyType::Black);
     static Texture createEmpty(const PhysicalDevice&, VkCommandBuffer, EmptyType type = EmptyType::Black);
 };
 
@@ -142,7 +143,7 @@ public:
                 std::optional<uint32_t>             mipLevels = std::nullopt);
 #endif
 
-    static CubeTexture createEmpty(const PhysicalDevice&, VkCommandPool, EmptyType type = EmptyType::Black);
+    static CubeTexture createEmpty(const PhysicalDevice&, const CommandPool&, EmptyType type = EmptyType::Black);
     static CubeTexture createEmpty(const PhysicalDevice&, VkCommandBuffer, EmptyType type = EmptyType::Black);
 };
 

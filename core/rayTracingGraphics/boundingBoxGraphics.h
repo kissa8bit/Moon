@@ -50,7 +50,7 @@ public:
 
     void create(VkPhysicalDevice physicalDevice, VkDevice device, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath);
     void update(moon::utils::ResourceIndex resourceIndex);
-    void render(VkCommandBuffer commandBuffer, moon::utils::ResourceIndex resourceIndex) const;
+    void render(const moon::utils::FrameCommandBuffer& commandBuffer) const;
 
     const moon::utils::Attachments& getAttachments() const;
     void clear();

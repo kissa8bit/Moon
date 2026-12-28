@@ -40,7 +40,7 @@ private:
         void swap(ImageResource&) noexcept;
 
         void moveFromHostToHostDevice(VkExtent2D extent);
-        void copyToDevice(VkCommandBuffer commandBuffer, VkExtent2D extent, utils::ResourceIndex resourceIndex);
+        void copyToDevice(const utils::FrameCommandBuffer& commandBuffer, VkExtent2D extent);
     };
 
     ImageResource color;
@@ -58,7 +58,8 @@ private:
 
     moon::utils::AttachmentsDatabase    aDatabase;
 
-    utils::vkDefault::CommandPool     commandPool;
+    utils::CommandPool                commandPool;
+    utils::CommandBuffers             copyCommandBuffers;
     utils::Semaphores                 signalSemaphores;
 
     bool bloomEnable = true;
@@ -68,7 +69,7 @@ private:
     RayTracingLink linkMember;
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
-    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
 
 public:
     RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent);

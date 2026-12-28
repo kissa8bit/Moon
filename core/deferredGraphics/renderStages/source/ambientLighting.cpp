@@ -62,18 +62,19 @@ void Graphics::AmbientLighting::create(const workflows::ShaderNames& shadersName
     pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
 }
 
-void Graphics::AmbientLighting::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const {
+void Graphics::AmbientLighting::render(const utils::FrameCommandBuffer& commandBuffer) const {
+    const auto resourceIndex = commandBuffer.resourceIndex();
     LightPassPushConst pushConst{ parent.parameters.minAmbientFactor };
-    vkCmdPushConstants(commandBuffers, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(LightPassPushConst), &pushConst);
+    vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(LightPassPushConst), &pushConst);
 
-    vkCmdBindPipeline(commandBuffers, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     const utils::vkDefault::DescriptorSets descriptors = {
         (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex),
         parent.descriptorSets[resourceIndex.get()],
         (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex)
     };
-    vkCmdBindDescriptorSets(commandBuffers, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
-    vkCmdDraw(commandBuffers, 6, 1, 0, 0);
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
+    vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 
 }

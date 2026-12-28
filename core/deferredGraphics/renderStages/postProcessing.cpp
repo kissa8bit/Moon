@@ -90,11 +90,11 @@ void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, 
     }
 }
 
-void PostProcessing::draw(VkCommandBuffer commandBuffer, utils::ResourceIndex resourceIndex, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const {
+void PostProcessing::draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const {
     const PostProcessingPushConst pushConst{ position, static_cast<uint32_t>(parameters.toneMapping), parameters.exposure };
     vkCmdPushConstants(commandBuffer, pipelineLayout, pushConstStages, 0, sizeof(pushConst), &pushConst);
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets.at(resourceIndex.get()), 0, nullptr);
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets.at(commandBuffer.resourceIndex().get()), 0, nullptr);
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 

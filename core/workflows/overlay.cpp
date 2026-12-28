@@ -98,8 +98,8 @@ utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::Reso
     return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets[resourceIndex.get()] };
 }
 
-void OverlayGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters->imageInfo.Count);
+void OverlayGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     // the overlay of the application outlives the reset of the graphics: all is made anew, the frame may have another size
     createAttachments(aDatabase);
     createRenderPass();
@@ -122,18 +122,16 @@ void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatab
     }
 }
 
-void OverlayGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
-    if (!created) return;
-    const auto frameNumber = resourceIndex.get();
-    auto& commandBuffer = commandBuffers[frameNumber];
+void OverlayGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) {
+    const auto frameNumber = commandBuffer.resourceIndex().get();
 
     const bool drawn = parameters->enable && parameters->in.camera && *parameters->in.camera;
-    if (drawn) prepare(commandBuffer, resourceIndex);
+    if (drawn) prepare(commandBuffer);
 
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     // cleared anyway: the frame shows no overlay of the frames before
-    if (drawn) draw(commandBuffer, resourceIndex);
+    if (drawn) draw(commandBuffer);
 
     renderPass.end(commandBuffer);
 }

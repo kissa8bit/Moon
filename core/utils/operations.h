@@ -203,41 +203,6 @@ namespace texture {
             float                           blitFactor);
 }
 
-namespace singleCommandBuffer {
-
-    VkCommandBuffer create(
-            VkDevice                        device,
-            VkCommandPool                   commandPool);
-
-    VkResult submit(
-            VkDevice                        device,
-            VkQueue                         queue,
-            VkCommandPool                   commandPool,
-            VkCommandBuffer*                commandBuffer);
-
-    VkResult submit(
-            VkDevice                        device,
-            VkQueue                         queue,
-            VkCommandPool                   commandPool,
-            uint32_t                        commandBufferCount,
-            VkCommandBuffer*                commandBuffer);
-
-    class Scoped{
-    private:
-        VkCommandBuffer commandBuffer{VK_NULL_HANDLE};
-        VkDevice device{VK_NULL_HANDLE};
-        VkQueue queue{VK_NULL_HANDLE};
-        VkCommandPool commandPool{VK_NULL_HANDLE};
-
-    public:
-        Scoped(VkDevice device, VkQueue queue, VkCommandPool commandPool);
-        ~Scoped();
-        Scoped(const Scoped&) = delete;
-        Scoped& operator=(const Scoped&) = delete;
-        operator VkCommandBuffer() const;
-    };
-}
-
 namespace swapChain {
 
     struct SupportDetails{

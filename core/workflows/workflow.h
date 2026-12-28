@@ -10,6 +10,7 @@
 
 #include <utils/attachments.h>
 #include <utils/buffer.h>
+#include <utils/commandPool.h>
 #include <utils/renderPass.h>
 #include <utils/vkdefault.h>
 
@@ -41,16 +42,17 @@ protected:
 
     utils::RenderPass renderPass;
     utils::Framebuffers framebuffers;
-    utils::vkDefault::CommandBuffers commandBuffers;
+    utils::CommandBuffers commandBuffers;
+    std::vector<bool> outdated;     // whose commands are to be recorded again, by the number of the frame
 
-    virtual void updateCommandBuffer(utils::ResourceIndex resourceIndex) = 0;
+    virtual void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
 public:
     virtual ~Workflow(){};
 
     Workflow& setDeviceProp(VkPhysicalDevice physicalDevice, VkDevice device);
 
-    virtual void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) = 0;
+    virtual void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) = 0;
     virtual void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) = 0;
 
     // records the command buffer of the frame again if it was asked for
@@ -59,8 +61,8 @@ public:
     // objects of it need, never while the commands are recorded.
     virtual void requestUpdate();
 
-    operator utils::vkDefault::CommandBuffers&();
-    operator utils::vkDefault::CommandBuffers*();
+    // what it sends to the queue
+    const utils::CommandBuffers& commands() const;
 };
 
 struct Parameters {

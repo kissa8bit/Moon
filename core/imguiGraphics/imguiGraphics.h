@@ -20,7 +20,7 @@ private:
     void setupImguiContext();
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
-    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
 
 public:
     ImguiGraphics();

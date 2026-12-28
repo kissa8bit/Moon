@@ -71,10 +71,11 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const wor
     pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
 }
 
-void Graphics::OutliningExtension::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const
+void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!parent.objects) return;
 
+    const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();
     for(const auto& object: *parent.objects){
         if (!object) continue;

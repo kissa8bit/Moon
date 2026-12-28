@@ -29,8 +29,8 @@ void SelectorGraphics::Selector::create(const workflows::ShaderNames& shadersNam
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void SelectorGraphics::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void SelectorGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
+    commandBuffers = commandPool.allocate();
     if(parameters.enable && !created){
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Compute, "selector/selectorComp.spv"}
@@ -54,13 +54,13 @@ void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aData
     }
 }
 
-void SelectorGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    const auto frameNumber = resourceIndex.get();
-    if (!parameters.enable || !created) return;
+void SelectorGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
+    if (!parameters.enable) return;
 
-    vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipeline);
-    vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipelineLayout, 0, 1, &selector.descriptorSets[frameNumber], 0, nullptr);
-    vkCmdDispatch(commandBuffers[frameNumber], 1, 1, 1);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipeline);
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipelineLayout, 0, 1, &selector.descriptorSets[frameNumber], 0, nullptr);
+    vkCmdDispatch(commandBuffer, 1, 1, 1);
 }
 
 } // moon::workflows

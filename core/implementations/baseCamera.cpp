@@ -8,9 +8,9 @@ BaseCamera::BaseCamera()
     : uniformBuffer(&hostBuffer, sizeof(hostBuffer))
 {}
 
-void BaseCamera::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
+void BaseCamera::update(const utils::FrameCommandBuffer& commandBuffer) {
     hostBuffer.invViewProj = math::inverse(hostBuffer.view * hostBuffer.proj);
-    uniformBuffer.update(resourceIndex, commandBuffer);
+    uniformBuffer.update(commandBuffer);
 }
 
 void BaseCamera::create(const utils::PhysicalDevice& device, uint32_t imageCount) {

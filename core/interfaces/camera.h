@@ -3,6 +3,7 @@
 
 #include <vulkan.h>
 
+#include <utils/commandBuffer.h>
 #include <utils/vkdefault.h>
 #include <utils/buffer.h>
 #include <utils/device.h>
@@ -43,7 +44,7 @@ public:
     const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
     virtual utils::Buffers& buffers() = 0;
     virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
-    virtual void update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) = 0;
+    virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
     virtual void setViewport(float width, float height) = 0;

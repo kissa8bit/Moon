@@ -55,11 +55,11 @@ protected:
     // the pipelines and the rest of what the overlay needs; called again by every reset of the graphics
     virtual void createPipelines() = 0;
     // before the render pass: the place to copy into the buffers of the frame
-    virtual void prepare(VkCommandBuffer, utils::ResourceIndex) {}
+    virtual void prepare(const utils::FrameCommandBuffer& commandBuffer) {}
     // binds the pipelines and the sets itself; as prepare, only when enabled and with a camera
-    virtual void draw(VkCommandBuffer commandBuffer, utils::ResourceIndex resourceIndex) = 0;
+    virtual void draw(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
-    void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
+    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 private:
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
@@ -74,7 +74,7 @@ public:
     // set 1 from 1 on. The G-buffer keeps only what somebody reads, so what is not told here is lost.
     virtual std::vector<utils::AttachmentName> reads() const { return {}; }
 
-    void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
 };
 

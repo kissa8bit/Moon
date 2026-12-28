@@ -41,8 +41,8 @@ BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_
         uniformBuffer(&hostBuffer, sizeof(hostBuffer))
 {}
 
-void BaseObject::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-    uniformBuffer.update(resourceIndex, commandBuffer);
+void BaseObject::update(const utils::FrameCommandBuffer& commandBuffer) {
+    uniformBuffer.update(commandBuffer);
 }
 
 void BaseObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
@@ -54,7 +54,7 @@ void BaseObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t
     }
 }
 
-void BaseObject::create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) {
+void BaseObject::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
     createDescriptors(device, imageCount);
 }

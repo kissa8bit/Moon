@@ -45,8 +45,8 @@ void DeferredGraphics::reset()
         return;
     }
 
-    commandPool = utils::vkDefault::CommandPool(link.device->device());
-    copyCommandBuffers = commandPool.allocateCommandBuffers(link.resourceCount);
+    commandPool = utils::CommandPool(link.device->device(), link.resourceCount);
+    copyCommandBuffers = commandPool.allocate();
 
     aDatabase.destroy();
     emptyTextures[Names::blackTexture] = utils::Texture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::Black);
@@ -71,8 +71,7 @@ void DeferredGraphics::reset()
 
 void DeferredGraphics::createGraphicsPasses()
 {
-    if (!CHECK_M(commandPool, std::string("[ DeferredGraphics ] VkCommandPool is VK_NULL_HANDLE")) ||
-        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr")) ||
+    if (!CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr")) ||
         !CHECK_M(params.cameraObject, std::string("[ DeferredGraphics ] camera is nullptr"))) 
     {
         return;
@@ -258,8 +257,8 @@ void DeferredGraphics::createStages()
     nodes.clear();
     nodes.reserve(6);
 
-    auto getCommandBuffers = [&](const std::vector<workflows::WorkflowName>& names) -> std::vector<const utils::vkDefault::CommandBuffers*> {
-        std::vector<const utils::vkDefault::CommandBuffers*> res;
+    auto getCommandBuffers = [&](const std::vector<workflows::WorkflowName>& names) {
+        std::vector<utils::CommandBuffers> res;
         for (const auto& name : names) {
             if (params.workflowsToAllocate.find(name) == params.workflowsToAllocate.end()) {
                 continue;
@@ -270,11 +269,7 @@ void DeferredGraphics::createStages()
             if (!CHECK_M(workflows[name].get(), std::string("[ DeferredGraphics::createStages ] workflows is nullptr"))) {
                 continue;
             }
-            const utils::vkDefault::CommandBuffers* commandBuffers = *workflows[name];
-            if (!CHECK_M(commandBuffers, std::string("[ DeferredGraphics::createStages ] commandBuffers is nullptr"))) {
-                continue;
-            }
-            res.push_back(commandBuffers);
+            res.push_back(workflows[name]->commands());
         }
         return res;
 	};
@@ -328,7 +323,7 @@ void DeferredGraphics::createStages()
     addNode(std::move(prepareStages));
 
     utils::PipelineStages copyStages;
-    push(copyStages, utils::PipelineStage({ &copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, link.device->device()(0,0)));
+    push(copyStages, utils::PipelineStage({ copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, link.device->device()(0,0)));
     addNode(std::move(copyStages));
 }
 
@@ -370,32 +365,31 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
         }
     }
 
-    const auto index = resourceIndex.get();
-    CHECK(copyCommandBuffers[index].reset());
-    CHECK(copyCommandBuffers[index].begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
+    const auto& copying = copyCommandBuffers[resourceIndex];
+    copying.beginOnce();
     if (params.cameraObject) {
         params.cameraObject->setViewport(float(params.extent[0]), float(params.extent[1]));
-        params.cameraObject->update(resourceIndex, copyCommandBuffers[index]);
+        params.cameraObject->update(copying);
     }
     if (params.mediumObject) {
-        params.mediumObject->update(resourceIndex, copyCommandBuffers[index]);
+        params.mediumObject->update(copying);
     }
     for (auto& object : objects) {
         if (!object) continue;
-        object->update(resourceIndex, copyCommandBuffers[index]);
+        object->update(copying);
     }
     for (auto& light : lights) {
         if (!light) continue;
-        light->update(resourceIndex, copyCommandBuffers[index]);
+        light->update(copying);
     }
     // the nodes wait for the copies only before their fragment shaders, the vertex ones read these buffers as well
     VkMemoryBarrier copied{};
         copied.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
         copied.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         copied.dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(copyCommandBuffers[index], VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+    vkCmdPipelineBarrier(copying, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
         0, 1, &copied, 0, nullptr, 0, nullptr);
-    CHECK(copyCommandBuffers[index].end());
+    copying.end();
 
     for (auto& [name, workflow] : workflows) {
         if (!workflow) continue;
@@ -643,8 +637,8 @@ PostProcessingParameters& DeferredGraphics::postProcessingWorkflowParams() {
     return postProcessingParams;
 }
 
-void DeferredGraphics::drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
-    postProcessing.draw(commandBuffer, resourceIndex, position, postProcessingParams);
+void DeferredGraphics::drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const {
+    postProcessing.draw(commandBuffer, position, postProcessingParams);
 }
 
 } // moon::deferredGraphics

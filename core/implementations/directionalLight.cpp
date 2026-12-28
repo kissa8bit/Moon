@@ -8,12 +8,12 @@ DirectionalLight::DirectionalLight()
     : Light(interfaces::LightMask(interfaces::LightType::directional)), uniformBuffer(&hostBuffer, sizeof(hostBuffer))
 {}
 
-void DirectionalLight::create(const utils::PhysicalDevice& device, VkCommandPool commandPool, uint32_t imageCount) {
+void DirectionalLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
 
-    VkCommandBuffer commandBuffer = utils::singleCommandBuffer::create(device.device(), commandPool);
-    texture = utils::Texture::createEmpty(device, commandBuffer);
-    CHECK(utils::singleCommandBuffer::submit(device.device(), device.device()(0, 0), commandPool, &commandBuffer));
+    commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+        texture = utils::Texture::createEmpty(device, commandBuffer);
+    });
     texture.destroyCache();
 
     createDescriptors(device, imageCount);
@@ -23,23 +23,22 @@ void DirectionalLight::setEnable(bool enable) { enabled = enable; }
 bool DirectionalLight::isEnable() const { return enabled; }
 
 void DirectionalLight::render(
-    utils::ResourceIndex resourceIndex,
-    VkCommandBuffer commandBuffer,
+    const utils::FrameCommandBuffer& commandBuffer,
     const utils::vkDefault::DescriptorSets& descriptorSet,
     VkPipelineLayout pipelineLayout,
     VkPipeline pipeline)
 {
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-    descriptors.push_back(descriptorSets.at(resourceIndex.get()));
+    descriptors.push_back(descriptorSets.at(commandBuffer.resourceIndex().get()));
     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
     if (enabled) {
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
     }
 }
 
-void DirectionalLight::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-    uniformBuffer.update(resourceIndex, commandBuffer);
+void DirectionalLight::update(const utils::FrameCommandBuffer& commandBuffer) {
+    uniformBuffer.update(commandBuffer);
 }
 
 void DirectionalLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {

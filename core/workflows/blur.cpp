@@ -126,8 +126,8 @@ void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDe
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void GaussianBlur::create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabasep) {
-    commandBuffers = commandPool.allocateCommandBuffers(parameters.imageInfo.Count);
+void GaussianBlur::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabasep) {
+    commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabasep);
         createRenderPass();
@@ -164,32 +164,31 @@ void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     }
 }
 
-void GaussianBlur::updateCommandBuffer(utils::ResourceIndex resourceIndex){
-    const auto frameNumber = resourceIndex.get();
-    if(!created) return;
+void GaussianBlur::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+    const auto frameNumber = commandBuffer.resourceIndex().get();
 
-    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
-
-    if (parameters.enable) {
-        vkCmdPushConstants(commandBuffers[frameNumber], xblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
-
-        vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipeline);
-        vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipelineLayout, 0, 1, &xblur.descriptorSets[frameNumber], 0, nullptr);
-        vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
-    }
-
-    renderPass.nextSubpass(commandBuffers[frameNumber]);
-    renderPass.nextSubpass(commandBuffers[frameNumber]);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdPushConstants(commandBuffers[frameNumber], yblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
+        vkCmdPushConstants(commandBuffer, xblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
 
-        vkCmdBindPipeline(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipeline);
-        vkCmdBindDescriptorSets(commandBuffers[frameNumber], VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipelineLayout, 0, 1, &yblur.descriptorSets[frameNumber], 0, nullptr);
-        vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipeline);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipelineLayout, 0, 1, &xblur.descriptorSets[frameNumber], 0, nullptr);
+        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 
-    renderPass.end(commandBuffers[frameNumber]);
+    renderPass.nextSubpass(commandBuffer);
+    renderPass.nextSubpass(commandBuffer);
+
+    if (parameters.enable) {
+        vkCmdPushConstants(commandBuffer, yblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
+
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipeline);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipelineLayout, 0, 1, &yblur.descriptorSets[frameNumber], 0, nullptr);
+        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+    }
+
+    renderPass.end(commandBuffer);
 }
 
 } // moon::workflows

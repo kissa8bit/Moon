@@ -4,6 +4,7 @@
 #include <vulkan.h>
 #include <vector>
 
+#include "commandBuffer.h"
 #include "types.h"
 #include "vkdefault.h"
 #include "device.h"
@@ -28,7 +29,7 @@ struct UniformBuffer {
     UniformBuffer& operator=(UniformBuffer&&) noexcept;
     void swap(UniformBuffer&) noexcept;
 
-    void update(ResourceIndex resourceIndex, VkCommandBuffer commandBuffer);
+    void update(const FrameCommandBuffer& commandBuffer);
 };
 
 }

@@ -5,10 +5,10 @@
 
 namespace moon::graphicsManager {
 
-WindowPass::WindowPass(VkDevice device, const utils::SwapChain& swapChain)
+WindowPass::WindowPass(const utils::Device& device, const utils::SwapChain& swapChain, uint32_t resourceCount)
 {
     createRenderPass(device, swapChain);
-    createCommandBuffers(device, swapChain.info().Count);
+    createCommandBuffers(device, resourceCount);
     createSyncObjects(device, swapChain.info().Count);
 }
 
@@ -32,9 +32,9 @@ void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapC
     framebuffers = utils::Framebuffers(device, renderPass, swapChain);
 }
 
-void WindowPass::createCommandBuffers(VkDevice device, uint32_t imageCount){
-    commandPool = utils::vkDefault::CommandPool(device);
-    commandBuffers = commandPool.allocateCommandBuffers(imageCount);
+void WindowPass::createCommandBuffers(const utils::Device& device, uint32_t resourceCount){
+    commandPool = utils::CommandPool(device, resourceCount);
+    commandBuffers = commandPool.allocate();
 }
 
 void WindowPass::createSyncObjects(VkDevice device, uint32_t imageCount) {
@@ -47,16 +47,15 @@ const utils::RenderPass& WindowPass::getRenderPass() const {
     return renderPass;
 }
 
-utils::Semaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const {
-    const auto& commandBuffer = commandBuffers.at(imageIndex.get());
-    CHECK(commandBuffer.reset());
-    CHECK(commandBuffer.begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
+utils::Semaphore WindowPass::draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const {
+    const auto& commandBuffer = commandBuffers[resourceIndex];
+    commandBuffer.beginOnce();
 
     renderPass.begin(commandBuffer, framebuffers, imageIndex.get());
     drawing(commandBuffer);
     renderPass.end(commandBuffer);
 
-    CHECK(commandBuffer.end());
+    commandBuffer.end();
 
     const auto wait = utils::handles(waitSemaphores);
     const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);

@@ -5,7 +5,6 @@
 #include <vector>
 #include <filesystem>
 #include <unordered_map>
-#include <list>
 #include <map>
 #include <limits>
 
@@ -416,31 +415,11 @@ public:
 	std::vector<VkImage> images() const;
 };
 
-class CommandBuffer {
-private:
-	VkCommandPool commandPool{ VK_NULL_HANDLE };
-	bool updateFlag{true};
-	VKDEFAULT_INIT_DESCRIPTOR(CommandBuffer, VkCommandBuffer)
-
-public:
-	CommandBuffer(const VkDevice& device, VkCommandPool commandPool);
-	VkResult reset() const;
-	VkResult begin(VkCommandBufferUsageFlags flags = 0) const;
-	VkResult end() const;
-	void raiseFlag();
-	bool dropFlag();
-};
-
-using CommandBuffers = std::vector<CommandBuffer>;
-
 class CommandPool {
-private:
-	std::list<VkCommandBuffer> commandBuffers;
 	VKDEFAULT_INIT_DESCRIPTOR(CommandPool, VkCommandPool)
 
 public:
 	CommandPool(const VkDevice& device);
-	CommandBuffers allocateCommandBuffers(const uint32_t& commandBuffersCount) const;
 };
 
 }

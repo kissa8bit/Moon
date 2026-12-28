@@ -8,8 +8,8 @@ Medium::Medium()
     : uniformBuffer(&hostBuffer, sizeof(hostBuffer))
 {}
 
-void Medium::update(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) {
-    uniformBuffer.update(resourceIndex, commandBuffer);
+void Medium::update(const utils::FrameCommandBuffer& commandBuffer) {
+    uniformBuffer.update(commandBuffer);
 }
 
 void Medium::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
