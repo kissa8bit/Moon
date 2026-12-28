@@ -297,6 +297,13 @@ void DeferredGraphics::createStages()
         }
     };
 
+    // The nodes go from the last one to the first, each signals to the one added before it. A node with nothing to submit
+    // would break this chain, so it is left out and its neighbours are linked to each other.
+    auto addNode = [&](utils::PipelineStages&& stages) {
+        if (stages.empty()) return;
+        nodes.push_back(utils::PipelineNode(link.device->device(), std::move(stages), nodes.empty() ? nullptr : &nodes.back()));
+    };
+
     utils::PipelineStages postProcessingStages;
     push(postProcessingStages, 
         utils::PipelineStage(
@@ -305,18 +312,18 @@ void DeferredGraphics::createStages()
             link.device->device()(0, 0)
         )
     );
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(postProcessingStages), nullptr));
+    addNode(std::move(postProcessingStages));
 
     utils::PipelineStages layersCombinerStages;
     push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(layersCombinerStages), &nodes.back()));
+    addNode(std::move(layersCombinerStages));
 
     utils::PipelineStages preCombinedStages;
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(preCombinedStages), &nodes.back()));
+    addNode(std::move(preCombinedStages));
 
     std::vector<workflows::WorkflowName> deferredStagesNames;
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
@@ -325,16 +332,16 @@ void DeferredGraphics::createStages()
     };
     utils::PipelineStages deferredStages;
     push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(deferredStages), &nodes.back()));
+    addNode(std::move(deferredStages));
 
     utils::PipelineStages prepareStages;
     push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
     push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(prepareStages), &nodes.back()));
+    addNode(std::move(prepareStages));
 
     utils::PipelineStages copyStages;
     push(copyStages, utils::PipelineStage({ &copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, link.device->device()(0,0)));
-    nodes.push_back(utils::PipelineNode(link.device->device(), std::move(copyStages), &nodes.back()));
+    addNode(std::move(copyStages));
 }
 
 void DeferredGraphics::updateParameters() {
@@ -393,6 +400,13 @@ utils::vkDefault::VkSemaphores DeferredGraphics::prepare(utils::ResourceIndex re
         if (!light) continue;
         light->update(resourceIndex, copyCommandBuffers[index]);
     }
+    // the nodes wait for the copies only before their fragment shaders, the vertex ones read these buffers as well
+    VkMemoryBarrier copied{};
+        copied.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        copied.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        copied.dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(copyCommandBuffers[index], VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+        0, 1, &copied, 0, nullptr, 0, nullptr);
     CHECK(copyCommandBuffers[index].end());
 
     for (auto& [name, workflow] : workflows) {
