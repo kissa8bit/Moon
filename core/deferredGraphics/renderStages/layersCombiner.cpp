@@ -39,23 +39,11 @@ void LayersCombiner::createRenderPass(){
     dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT|
                                         VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
 }
 
 void LayersCombiner::createFramebuffers(){
-    framebuffers.resize(parameters.imageInfo.Count);
-    for(size_t i = 0; i < parameters.imageInfo.Count; i++){
-        std::vector<VkImageView> attachments = { frame.color.imageView(i), frame.bloom.imageView(i) };
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = static_cast<uint32_t>(attachments.size());
-            framebufferInfo.pAttachments = attachments.data();
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
 }
 
 void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass)
@@ -189,18 +177,7 @@ void LayersCombiner::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     if (!created) return;
 
     const auto frameNumber = resourceIndex.get();
-    std::vector<VkClearValue> clearValues = { frame.color.clearValue(), frame.bloom.clearValue() };
-
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers.at(frameNumber);
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffers.at(frameNumber), &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffers.at(frameNumber), framebuffers, frameNumber);
 
     if (parameters.enable) {
         vkCmdBindPipeline(commandBuffers.at(frameNumber), VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipeline);
@@ -209,7 +186,7 @@ void LayersCombiner::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         vkCmdDraw(commandBuffers.at(frameNumber), 6, 1, 0, 0);
     }
 
-    vkCmdEndRenderPass(commandBuffers.at(frameNumber));
+    renderPass.end(commandBuffers.at(frameNumber));
 }
 
 } // moon::deferredGraphics

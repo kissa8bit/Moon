@@ -10,8 +10,29 @@ namespace moon::utils {
 
 class Attachments;
 class SwapChain;
+class RenderPass;
 
-// Where a pass draws: the images of each frame, how they are cleared and kept, the subpasses. What is drawn is recorded
+// The images a pass draws into, of each frame. Many of them may be made for one pass, a frame picks with begin which to
+// draw into.
+class Framebuffers {
+private:
+    vkDefault::Framebuffers framebuffers;
+    std::vector<VkClearValue> clearValues;
+    VkExtent2D extent{ 0, 0 };
+
+    void add(VkDevice device, VkRenderPass renderPass, const std::vector<VkImageView>& views);
+
+    friend class RenderPass;
+
+public:
+    Framebuffers() = default;
+    // The images go in the order of the attachments of the pass, and all have one size and one number of frames.
+    Framebuffers(VkDevice device, const RenderPass& renderPass, const std::vector<const Attachments*>& images);
+    // the images of the window
+    Framebuffers(VkDevice device, const RenderPass& renderPass, const SwapChain& swapChain);
+};
+
+// What kind of images a pass draws into, how they are cleared and kept, and its subpasses. What is drawn is recorded
 // between begin and end by its owner.
 class RenderPass {
 public:
@@ -23,21 +44,13 @@ public:
 
 private:
     vkDefault::RenderPass renderPass;
-    vkDefault::Framebuffers framebuffers;
-    std::vector<VkClearValue> clearValues;
-    VkExtent2D extent{ 0, 0 };
-
-    void addFramebuffer(VkDevice device, const std::vector<VkImageView>& views);
 
 public:
     RenderPass() = default;
-    // The images go in the order of the attachments of the description, and all have one size and one number of frames.
-    RenderPass(VkDevice device, const Description& description, const std::vector<const Attachments*>& images);
-    // into the images of the window
-    RenderPass(VkDevice device, const Description& description, const SwapChain& swapChain);
+    RenderPass(VkDevice device, const Description& description);
 
-    // index says into which of the images: it is the number of the frame, or of the image of the window
-    void begin(VkCommandBuffer commandBuffer, uint32_t index) const;
+    // index is the number of the frame, or of the image of the window
+    void begin(VkCommandBuffer commandBuffer, const Framebuffers& framebuffers, uint32_t index) const;
     void nextSubpass(VkCommandBuffer commandBuffer) const;
     void end(VkCommandBuffer commandBuffer) const;
 

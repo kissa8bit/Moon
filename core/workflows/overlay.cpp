@@ -29,23 +29,11 @@ void OverlayGraphics::createRenderPass() {
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
 }
 
 void OverlayGraphics::createFramebuffers() {
-    framebuffers.resize(parameters->imageInfo.Count);
-    for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
-        const std::vector<VkImageView> views = { frame.color.imageView(i), frame.bloom.imageView(i) };
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = static_cast<uint32_t>(views.size());
-            framebufferInfo.pAttachments = views.data();
-            framebufferInfo.width = parameters->imageInfo.Extent.width;
-            framebufferInfo.height = parameters->imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
 }
 
 void OverlayGraphics::createDescriptors() {
@@ -142,22 +130,12 @@ void OverlayGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
     const bool drawn = parameters->enable && parameters->in.camera && *parameters->in.camera;
     if (drawn) prepare(commandBuffer, resourceIndex);
 
-    const std::vector<VkClearValue> clearValues = { frame.color.clearValue(), frame.bloom.clearValue() };
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers[frameNumber];
-        renderPassInfo.renderArea.offset = { 0,0 };
-        renderPassInfo.renderArea.extent = parameters->imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     // cleared anyway: the frame shows no overlay of the frames before
     if (drawn) draw(commandBuffer, resourceIndex);
 
-    vkCmdEndRenderPass(commandBuffer);
+    renderPass.end(commandBuffer);
 }
 
 } // moon::workflows

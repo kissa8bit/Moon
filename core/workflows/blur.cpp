@@ -62,23 +62,11 @@ void GaussianBlur::createRenderPass(){
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
 }
 
 void GaussianBlur::createFramebuffers(){
-    framebuffers.resize(parameters.imageInfo.Count);
-    for (uint32_t i = 0; i < static_cast<uint32_t>(framebuffers.size()); i++) {
-        std::vector<VkImageView> attachments = { frame.imageView(i), bufferAttachment.imageView(i) };
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = static_cast<uint32_t>(attachments.size());
-            framebufferInfo.pAttachments = attachments.data();
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame, &bufferAttachment });
 }
 
 void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
@@ -180,18 +168,7 @@ void GaussianBlur::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     const auto frameNumber = resourceIndex.get();
     if(!created) return;
 
-    std::vector<VkClearValue> clearValues = { frame.clearValue() , bufferAttachment.clearValue()};
-
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers[frameNumber];
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffers[frameNumber], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
 
     if (parameters.enable) {
         vkCmdPushConstants(commandBuffers[frameNumber], xblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
@@ -201,8 +178,8 @@ void GaussianBlur::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
     }
 
-    vkCmdNextSubpass(commandBuffers[frameNumber], VK_SUBPASS_CONTENTS_INLINE);
-    vkCmdNextSubpass(commandBuffers[frameNumber], VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.nextSubpass(commandBuffers[frameNumber]);
+    renderPass.nextSubpass(commandBuffers[frameNumber]);
 
     if (parameters.enable) {
         vkCmdPushConstants(commandBuffers[frameNumber], yblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
@@ -212,7 +189,7 @@ void GaussianBlur::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
     }
 
-    vkCmdEndRenderPass(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffers[frameNumber]);
 }
 
 } // moon::workflows

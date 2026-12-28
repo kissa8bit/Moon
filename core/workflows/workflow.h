@@ -10,6 +10,7 @@
 
 #include <utils/attachments.h>
 #include <utils/buffer.h>
+#include <utils/renderPass.h>
 #include <utils/vkdefault.h>
 
 #include <interfaces/objectShaders.h>
@@ -38,8 +39,8 @@ protected:
     VkDevice device{VK_NULL_HANDLE};
     bool created{false};
 
-    utils::vkDefault::RenderPass renderPass;
-    utils::vkDefault::Framebuffers framebuffers;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
     utils::vkDefault::CommandBuffers commandBuffers;
 
     virtual void updateCommandBuffer(utils::ResourceIndex resourceIndex) = 0;

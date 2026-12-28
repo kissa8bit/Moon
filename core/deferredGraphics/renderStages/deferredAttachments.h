@@ -37,23 +37,13 @@ public:
     utils::Attachments& emission() { return attachments[emissionIndex()]; }
     utils::Attachments& depth() { return attachments[depthIndex()]; }
 
-    std::vector<VkImageView> views(utils::ResourceIndex resourceIndex) const {
-        std::vector<VkImageView> views;
+    std::vector<const utils::Attachments*> images() const {
+        std::vector<const utils::Attachments*> images;
         for (const auto& attachment : attachments) {
-            views.push_back(attachment.imageView(resourceIndex.get()));
+            images.push_back(&attachment);
         }
-        return views;
+        return images;
     }
-
-    std::vector<VkClearValue> clearValues() const {
-        std::vector<VkClearValue> values;
-        for (const auto& attachment : attachments) {
-            values.push_back(attachment.clearValue());
-        }
-        return values;
-    }
-
-    operator std::vector<utils::Attachments>&() {return attachments;}
 };
 
 } // moon::deferredGraphics

@@ -22,7 +22,16 @@ void ShadowGraphics::createRenderPass()
     auto& subpass = subpassInfos.emplace_back();
     subpass.depth = { VkAttachmentReference{0, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL} };
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, {});
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, {} });
+}
+
+// Only those of the lights which have come or gone: the others may be in use by the frames on the way.
+void ShadowGraphics::updateFramebuffers() {
+    std::erase_if(framebuffersMap, [this](const auto& item) { return shadow.depthMaps->count(item.first) == 0; });
+    for (const auto& [light, depthMap] : *shadow.depthMaps) {
+        if (!light || framebuffersMap.count(light)) continue;
+        framebuffersMap[light] = utils::Framebuffers(device, renderPass, { &depthMap.attachments() });
+    }
 }
 
 void ShadowGraphics::Shadow::create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
@@ -114,7 +123,10 @@ void ShadowGraphics::create(const utils::vkDefault::CommandPool& commandPool, ut
 }
 
 void ShadowGraphics::requestUpdate() {
-    if (created) shadow.createCustoms(device, renderPass);
+    if (created) {
+        shadow.createCustoms(device, renderPass);
+        updateFramebuffers();
+    }
     Workflow::requestUpdate();
 }
 
@@ -130,45 +142,18 @@ void ShadowGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex) {
     for(const auto& [light, depthMap] : *shadow.depthMaps){
         if (!light) continue;
 
-        if(framebuffersMap.find(&depthMap) == framebuffersMap.end()) {
-            framebuffersMap[&depthMap].resize(parameters.imageInfo.Count);
-            for (size_t i = 0; i < parameters.imageInfo.Count; i++) {
-                VkFramebufferCreateInfo framebufferInfo{};
-                framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-                framebufferInfo.renderPass = renderPass;
-                framebufferInfo.attachmentCount = 1;
-                framebufferInfo.pAttachments = &depthMap.attachments().imageView(i);
-                framebufferInfo.width = parameters.imageInfo.Extent.width;
-                framebufferInfo.height = parameters.imageInfo.Extent.height;
-                framebufferInfo.layers = 1;
-                framebuffersMap[&depthMap][i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-            }
-        }
-
         if (cullFrustum && !light->isVisibleFrom(*cullFrustum)) continue;
 
-        render(resourceIndex, commandBuffers[frameNumber], light, depthMap, framebuffersMap[&depthMap][frameNumber]);
+        render(resourceIndex, commandBuffers[frameNumber], light, framebuffersMap.at(light));
     }
 }
 
-void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::DepthMap& depthMap, const utils::vkDefault::Framebuffer& framebuffer)
+void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers)
 {
     const auto frameNumber = resourceIndex.get();
     if(!shadow.objects || !lightSource) return;
 
-    std::vector<VkClearValue> clearValues;
-    clearValues.push_back(depthMap.attachments().clearValue());
-
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffer;
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (const auto lightProps = lightSource->lightMask().property(); parameters.enable && lightProps.has(interfaces::LightProperty::enableShadow))
     {
@@ -197,7 +182,7 @@ void ShadowGraphics::render(utils::ResourceIndex resourceIndex, VkCommandBuffer 
         }
     }
 
-    vkCmdEndRenderPass(commandBuffer);
+    renderPass.end(commandBuffer);
 }
 
 } // moon::workflows

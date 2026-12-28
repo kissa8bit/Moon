@@ -37,23 +37,12 @@ void Scattering::createRenderPass()
     dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
 }
 
 void Scattering::createFramebuffers()
 {
-    framebuffers.resize(parameters.imageInfo.Count);
-    for(size_t i = 0; i < parameters.imageInfo.Count; i++){
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = 1;
-            framebufferInfo.pAttachments = &frame.imageView(i);
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
 }
 
 void Scattering::Lighting::createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
@@ -170,18 +159,7 @@ void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
-    std::vector<VkClearValue> clearValues = {frame.clearValue()};
-
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers[frameNumber];
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffers[frameNumber], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
 
     if (parameters.enable && lighting.lightSources && lighting.depthMaps) {
         for(auto& lightSource: *lighting.lightSources){
@@ -210,7 +188,7 @@ void Scattering::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         }
     }
 
-    vkCmdEndRenderPass(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffers[frameNumber]);
 }
 
 } // moon::workflows

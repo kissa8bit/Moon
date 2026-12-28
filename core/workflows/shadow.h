@@ -19,8 +19,7 @@ class ShadowGraphics : public Workflow
 {
 private:
     ShadowGraphicsParameters& parameters;
-    using FramebuffersMap = std::unordered_map<const utils::DepthMap*, utils::vkDefault::Framebuffers>;
-    FramebuffersMap framebuffersMap;
+    std::unordered_map<const interfaces::Light*, utils::Framebuffers> framebuffersMap;   // one pass for all of them
 
     struct Shadow : public Workbody{
         const ShadowGraphicsParameters& parameters;
@@ -42,8 +41,9 @@ private:
         interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, VkRenderPass renderPass) const;
     }shadow;
 
-    void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::DepthMap& depthMap, const utils::vkDefault::Framebuffer& framebuffer);
+    void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
     void createRenderPass();
+    void updateFramebuffers();
     void createDescriptors();
     void createPipelines();
     void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
@@ -52,7 +52,7 @@ public:
     ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, interfaces::DepthMaps* depthMaps = nullptr);
 
     void create(const utils::vkDefault::CommandPool& commandPool, utils::AttachmentsDatabase&) override;
-    // makes the pipelines of the new custom objects too
+    // makes the pipelines of the new custom objects and the framebuffers of the new lights too
     void requestUpdate() override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};
 };

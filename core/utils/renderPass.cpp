@@ -6,10 +6,8 @@
 
 namespace moon::utils {
 
-RenderPass::RenderPass(VkDevice device, const Description& description, const std::vector<const Attachments*>& images)
-    : renderPass(device, description.attachments, description.subpasses, description.dependencies)
-{
-    CHECK_M(!images.empty() && images.size() == description.attachments.size(), std::string("[ RenderPass::RenderPass ] each attachment must have its images"));
+Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const std::vector<const Attachments*>& images) {
+    CHECK_M(!images.empty(), std::string("[ Framebuffers::Framebuffers ] there are no images"));
 
     extent = images.front()->info().Extent;
     for (const auto* image : images) {
@@ -21,19 +19,19 @@ RenderPass::RenderPass(VkDevice device, const Description& description, const st
         for (const auto* image : images) {
             views.push_back(image->imageView(i));
         }
-        addFramebuffer(device, views);
+        add(device, renderPass, views);
     }
 }
 
-RenderPass::RenderPass(VkDevice device, const Description& description, const SwapChain& swapChain)
-    : renderPass(device, description.attachments, description.subpasses, description.dependencies), clearValues(1), extent(swapChain.info().Extent)
+Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const SwapChain& swapChain)
+    : clearValues(1), extent(swapChain.info().Extent)
 {
     for (uint32_t i = 0; i < swapChain.info().Count; i++) {
-        addFramebuffer(device, { swapChain.imageView(ImageIndex(i)) });
+        add(device, renderPass, { swapChain.imageView(ImageIndex(i)) });
     }
 }
 
-void RenderPass::addFramebuffer(VkDevice device, const std::vector<VkImageView>& views) {
+void Framebuffers::add(VkDevice device, VkRenderPass renderPass, const std::vector<VkImageView>& views) {
     VkFramebufferCreateInfo framebufferInfo{};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
         framebufferInfo.renderPass = renderPass;
@@ -45,15 +43,19 @@ void RenderPass::addFramebuffer(VkDevice device, const std::vector<VkImageView>&
     framebuffers.emplace_back(device, framebufferInfo);
 }
 
-void RenderPass::begin(VkCommandBuffer commandBuffer, uint32_t index) const {
+RenderPass::RenderPass(VkDevice device, const Description& description)
+    : renderPass(device, description.attachments, description.subpasses, description.dependencies)
+{}
+
+void RenderPass::begin(VkCommandBuffer commandBuffer, const Framebuffers& framebuffers, uint32_t index) const {
     VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
         renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers.at(index);
+        renderPassInfo.framebuffer = framebuffers.framebuffers.at(index);
         renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
+        renderPassInfo.renderArea.extent = framebuffers.extent;
+        renderPassInfo.clearValueCount = static_cast<uint32_t>(framebuffers.clearValues.size());
+        renderPassInfo.pClearValues = framebuffers.clearValues.data();
     vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 }
 

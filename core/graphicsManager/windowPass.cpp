@@ -13,11 +13,13 @@ WindowPass::WindowPass(VkDevice device, const utils::SwapChain& swapChain)
 }
 
 void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapChain) {
-    utils::RenderPass::Description description;
-    description.attachments = { utils::Attachments::imageDescription(swapChain.info().Format, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) };
-    description.subpasses = utils::vkDefault::subpassInfos(static_cast<uint32_t>(description.attachments.size()));
+    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
+        utils::Attachments::imageDescription(swapChain.info().Format, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
+    };
 
-    auto& dependencies = description.dependencies;
+    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
+
+    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});
     dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
     dependencies.back().dstSubpass = 0;
@@ -26,7 +28,8 @@ void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapC
     dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::RenderPass(device, description, swapChain);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
+    framebuffers = utils::Framebuffers(device, renderPass, swapChain);
 }
 
 void WindowPass::createCommandBuffers(VkDevice device, uint32_t imageCount){
@@ -49,7 +52,7 @@ utils::Semaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::Sem
     CHECK(commandBuffer.reset());
     CHECK(commandBuffer.begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
 
-    renderPass.begin(commandBuffer, imageIndex.get());
+    renderPass.begin(commandBuffer, framebuffers, imageIndex.get());
     drawing(commandBuffer);
     renderPass.end(commandBuffer);
 

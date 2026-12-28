@@ -132,23 +132,11 @@ void Graphics::createRenderPass()
         dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
 }
 
 void Graphics::createFramebuffers() {
-    framebuffers.resize(parameters.imageInfo.Count);
-    for (uint32_t imageIndex = 0; imageIndex < parameters.imageInfo.Count; imageIndex++){
-        auto views = deferredAttachments.views(utils::ResourceIndex(imageIndex));
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = static_cast<uint32_t>(views.size());
-            framebufferInfo.pAttachments = views.data();
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers.at(imageIndex) = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
 }
 
 // the sets of the passes, the pipelines are made for them; the outlining and the ambient light take those of their parents
@@ -229,31 +217,21 @@ void Graphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     if (!created) return;
 
     const auto frameNumber = resourceIndex.get();
-    const std::vector<VkClearValue> clearValues = deferredAttachments.clearValues();
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers.at(frameNumber);
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffers.at(frameNumber), &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffers.at(frameNumber), framebuffers, frameNumber);
 
     if (parameters.enable) {
         base.render(resourceIndex, commandBuffers.at(frameNumber));
         outlining.render(resourceIndex, commandBuffers.at(frameNumber));
     }
 
-    vkCmdNextSubpass(commandBuffers.at(frameNumber), VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.nextSubpass(commandBuffers.at(frameNumber));
 
     if (parameters.enable) {
         lighting.render(resourceIndex, commandBuffers.at(frameNumber));
         ambientLighting.render(resourceIndex, commandBuffers.at(frameNumber));
     }
 
-    vkCmdEndRenderPass(commandBuffers.at(frameNumber));
+    renderPass.end(commandBuffers.at(frameNumber));
 }
 
 } // moon::deferredGraphics

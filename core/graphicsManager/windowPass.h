@@ -19,6 +19,7 @@ class WindowPass
 {
 private:
     utils::RenderPass                renderPass;
+    utils::Framebuffers              framebuffers;
     utils::vkDefault::CommandPool    commandPool;
     utils::vkDefault::CommandBuffers commandBuffers;
     utils::Semaphores                signalSemaphores;

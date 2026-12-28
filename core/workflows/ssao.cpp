@@ -25,11 +25,13 @@ void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
 
 void SSAOGraphics::createRenderPass()
 {
-    utils::RenderPass::Description description;
-    description.attachments = { utils::Attachments::imageDescription(frame.format()) };
-    description.subpasses = utils::vkDefault::subpassInfos(static_cast<uint32_t>(description.attachments.size()));
+    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
+        utils::Attachments::imageDescription(frame.format())
+    };
 
-    auto& dependencies = description.dependencies;
+    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
+
+    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});
         dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
         dependencies.back().dstSubpass = 0;
@@ -38,7 +40,12 @@ void SSAOGraphics::createRenderPass()
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    pass = utils::RenderPass(device, description, { &frame });
+    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
+}
+
+void SSAOGraphics::createFramebuffers()
+{
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
 }
 
 void SSAOGraphics::SSAO::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
@@ -101,11 +108,12 @@ void SSAOGraphics::create(const utils::vkDefault::CommandPool& commandPool, util
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
+        createFramebuffers();
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "ssao/SSAOVert.spv"},
             {workflows::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
         };
-        ssao.create(shaderNames, device, pass);
+        ssao.create(shaderNames, device, renderPass);
         created = true;
     }
 }
@@ -129,7 +137,7 @@ void SSAOGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
-    pass.begin(commandBuffers[frameNumber], frameNumber);
+    renderPass.begin(commandBuffers[frameNumber], framebuffers, frameNumber);
 
     if (parameters.enable) {
         SSAOPushConst pushConst{ parameters.kernelSize, parameters.radius, parameters.aoFactor, parameters.aoPower };
@@ -140,7 +148,7 @@ void SSAOGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
     }
 
-    pass.end(commandBuffers[frameNumber]);
+    renderPass.end(commandBuffers[frameNumber]);
 }
 
 } // moon::workflows
