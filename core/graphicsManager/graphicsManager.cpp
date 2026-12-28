@@ -7,9 +7,9 @@
 
 namespace moon::graphicsManager {
 
-GraphicsManager::GraphicsManager(utils::Window* window, uint32_t imageCount, uint32_t resourceCount, const VkPhysicalDeviceFeatures& deviceFeatures) :
+GraphicsManager::GraphicsManager(utils::Window* window, uint32_t imageCount, uint32_t resourceCount, const utils::DeviceFeatures& features) :
     instance(window),
-    device(utils::PhysicalDevice::choose(instance, deviceFeatures)),
+    device(utils::PhysicalDevice::choose(instance, features)),
     imageCount(imageCount),
     resourceCount(resourceCount) {
     CHECK_M(resourceCount > 0, "[ GraphicsManager::GraphicsManager ] resourceCount must be greater than 0");

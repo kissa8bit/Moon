@@ -9,7 +9,6 @@
 static std::string string_VkResult(VkResult result) { return "VkResult " + std::to_string(int(result)); }
 #endif
 
-#include <set>
 #include <utility>
 #include <fstream>
 #include <algorithm>
@@ -249,29 +248,6 @@ VkSampleCountFlagBits physicalDevice::queryingSampleCount(VkPhysicalDevice devic
     if (counts & VK_SAMPLE_COUNT_2_BIT)  { return VK_SAMPLE_COUNT_2_BIT; }
 
     return VK_SAMPLE_COUNT_1_BIT;
-}
-
-bool physicalDevice::isSuitable(VkPhysicalDevice device, VkSurfaceKHR surface, const std::vector<std::string>& deviceExtensions) {
-    VkPhysicalDeviceFeatures supportedFeatures{};
-    vkGetPhysicalDeviceFeatures(device, &supportedFeatures);
-
-    return physicalDevice::isExtensionsSupport(device, deviceExtensions) && swapChain::queryingSupport(device, surface).isNotEmpty() && supportedFeatures.samplerAnisotropy;
-}
-
-bool physicalDevice::isExtensionsSupport(VkPhysicalDevice device, const std::vector<std::string>& deviceExtensions) {
-    uint32_t extensionCount;
-    CHECK(vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount,nullptr));
-
-    std::vector<VkExtensionProperties> availableExtensions(extensionCount);
-    CHECK(vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount,availableExtensions.data()));
-
-    std::set<std::string> requiredExtensions(deviceExtensions.begin(), deviceExtensions.end());
-
-    for (const auto& extension : availableExtensions) {
-        requiredExtensions.erase(extension.extensionName);
-    }
-
-    return requiredExtensions.empty();
 }
 
 VkResult buffer::create(VkPhysicalDevice physicalDevice, VkDevice device, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer* buffer, VkDeviceMemory* bufferMemory) {

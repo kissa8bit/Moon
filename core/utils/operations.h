@@ -78,15 +78,6 @@ namespace physicalDevice {
 
     VkSampleCountFlagBits queryingSampleCount(
             VkPhysicalDevice                device);
-
-    bool isSuitable(
-            VkPhysicalDevice                device,
-            VkSurfaceKHR                    surface,
-            const std::vector<std::string>& deviceExtensions);
-
-    bool isExtensionsSupport(
-            VkPhysicalDevice                device,
-            const std::vector<std::string>& deviceExtensions);
 }
 
 namespace buffer{
@@ -253,7 +244,6 @@ namespace swapChain {
         VkSurfaceCapabilitiesKHR capabilities{};
         std::vector<VkSurfaceFormatKHR> formats;
         std::vector<VkPresentModeKHR> presentModes;
-        bool isNotEmpty(){return !formats.empty() && !presentModes.empty();}
     };
 
     SupportDetails queryingSupport(

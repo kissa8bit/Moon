@@ -40,7 +40,7 @@ public:
     // As imageCount: as many swapchain images as the surface suits best (see utils::SwapChain::reset).
     static constexpr uint32_t autoImageCount = utils::SwapChain::autoImageCount;
 
-    GraphicsManager(utils::Window* window, uint32_t imageCount = autoImageCount, uint32_t resourceCount = 1, const VkPhysicalDeviceFeatures& deviceFeatures = {});
+    GraphicsManager(utils::Window* window, uint32_t imageCount = autoImageCount, uint32_t resourceCount = 1, const utils::DeviceFeatures& features = {});
     // the modules keep its address
     GraphicsManager(const GraphicsManager&) = delete;
     GraphicsManager& operator=(const GraphicsManager&) = delete;

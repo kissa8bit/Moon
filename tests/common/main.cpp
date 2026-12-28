@@ -13,17 +13,6 @@
     #error "No test scene defined. Use sceneEditor target or define TESTCUDA."
 #endif
 
-VkPhysicalDeviceFeatures physicalDeviceFeatures(){
-    VkPhysicalDeviceFeatures deviceFeatures{};
-    deviceFeatures.samplerAnisotropy = VK_TRUE;
-    deviceFeatures.independentBlend = VK_TRUE;
-    deviceFeatures.sampleRateShading = VK_TRUE;
-    deviceFeatures.imageCubeArray = VK_TRUE;
-    deviceFeatures.fragmentStoresAndAtomics = VK_TRUE;
-    deviceFeatures.fillModeNonSolid = VK_TRUE;
-    return deviceFeatures;
-}
-
 std::pair<uint32_t, uint32_t> resize(moon::tests::GlfwWindow& window, moon::graphicsManager::GraphicsManager& app, scene& testScene) {
     window.resize();
     app.reset((moon::utils::Window*)&window);
@@ -48,7 +37,7 @@ int main()
 
     moon::tests::GlfwWindow window({WIDTH, HEIGHT}, ExternalPath / "dependences/texture/icon.PNG");
 
-    moon::graphicsManager::GraphicsManager app((moon::utils::Window*)&window, imageCount, resCount, physicalDeviceFeatures());
+    moon::graphicsManager::GraphicsManager app((moon::utils::Window*)&window, imageCount, resCount, { .fillModeNonSolid = true });
 
 #if defined(TESTCUDA)
     testCuda testScene(app, window, ExternalPath);

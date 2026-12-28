@@ -13,6 +13,12 @@
 
 namespace moon::utils {
 
+// What to ask of a device beyond what every one has, named as in Vulkan. On by default is what the deferred graphics needs.
+struct DeviceFeatures {
+    bool independentBlend{ true };      // attachments of one pass are blended differently: the light and its bloom
+    bool fillModeNonSolid{ false };     // drawing with lines: the bounding boxes
+};
+
 class Device;
 using Devices = std::vector<Device>;
 
@@ -22,8 +28,8 @@ public:
 
     struct Properties {
         VkPhysicalDeviceType type{ VK_PHYSICAL_DEVICE_TYPE_MAX_ENUM };
-        VkPhysicalDeviceFeatures deviceFeatures{};
         std::string name{};
+        DeviceFeatures features{};
         std::vector<std::string> deviceExtensions{ VK_KHR_SWAPCHAIN_EXTENSION_NAME };
     };
 
@@ -33,13 +39,13 @@ private:
     QueueFamily::Map queueFamilies;
     Devices devices;
 
-    PhysicalDevice(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& deviceFeatures);
+    explicit PhysicalDevice(VkPhysicalDevice physicalDevice);
     void createDevice(const QueueRequest& queueRequest);
 
 public:
     // The first discrete one there is, or the first of all, with its logical device made. The features it lacks are
     // left out, see properties().
-    static PhysicalDevice choose(VkInstance instance, const VkPhysicalDeviceFeatures& deviceFeatures = {});
+    static PhysicalDevice choose(VkInstance instance, const DeviceFeatures& features = {});
 
     PhysicalDevice() = default;
     PhysicalDevice& operator=(const PhysicalDevice& other) = delete;

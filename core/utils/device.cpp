@@ -2,89 +2,43 @@
 #include "operations.h"
 
 #include <iostream>
-#include <iterator>
 
 namespace moon::utils {
 
 namespace {
 
-// Field names of VkPhysicalDeviceFeatures, in declaration order.
-constexpr const char* featureNames[] = {
-    "robustBufferAccess",
-    "fullDrawIndexUint32",
-    "imageCubeArray",
-    "independentBlend",
-    "geometryShader",
-    "tessellationShader",
-    "sampleRateShading",
-    "dualSrcBlend",
-    "logicOp",
-    "multiDrawIndirect",
-    "drawIndirectFirstInstance",
-    "depthClamp",
-    "depthBiasClamp",
-    "fillModeNonSolid",
-    "depthBounds",
-    "wideLines",
-    "largePoints",
-    "alphaToOne",
-    "multiViewport",
-    "samplerAnisotropy",
-    "textureCompressionETC2",
-    "textureCompressionASTC_LDR",
-    "textureCompressionBC",
-    "occlusionQueryPrecise",
-    "pipelineStatisticsQuery",
-    "vertexPipelineStoresAndAtomics",
-    "fragmentStoresAndAtomics",
-    "shaderTessellationAndGeometryPointSize",
-    "shaderImageGatherExtended",
-    "shaderStorageImageExtendedFormats",
-    "shaderStorageImageMultisample",
-    "shaderStorageImageReadWithoutFormat",
-    "shaderStorageImageWriteWithoutFormat",
-    "shaderUniformBufferArrayDynamicIndexing",
-    "shaderSampledImageArrayDynamicIndexing",
-    "shaderStorageBufferArrayDynamicIndexing",
-    "shaderStorageImageArrayDynamicIndexing",
-    "shaderClipDistance",
-    "shaderCullDistance",
-    "shaderFloat64",
-    "shaderInt64",
-    "shaderInt16",
-    "shaderResourceResidency",
-    "shaderResourceMinLod",
-    "sparseBinding",
-    "sparseResidencyBuffer",
-    "sparseResidencyImage2D",
-    "sparseResidencyImage3D",
-    "sparseResidency2Samples",
-    "sparseResidency4Samples",
-    "sparseResidency8Samples",
-    "sparseResidency16Samples",
-    "sparseResidencyAliased",
-    "variableMultisampleRate",
-    "inheritedQueries",
+struct Feature {
+    bool DeviceFeatures::* own;
+    VkBool32 VkPhysicalDeviceFeatures::* vulkan;
+    const char* name;
 };
-constexpr size_t featureCount = sizeof(VkPhysicalDeviceFeatures) / sizeof(VkBool32);
-static_assert(std::size(featureNames) == featureCount, "VkPhysicalDeviceFeatures changed");
 
-// Keeps only the requested features the device has, so a missing optional one
-// (anisotropy, wireframe on many phones) does not fail vkCreateDevice.
-VkPhysicalDeviceFeatures supportedOf(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& requested, const std::string& deviceName) {
+constexpr Feature allFeatures[] = {
+    { &DeviceFeatures::independentBlend, &VkPhysicalDeviceFeatures::independentBlend, "independentBlend" },
+    { &DeviceFeatures::fillModeNonSolid, &VkPhysicalDeviceFeatures::fillModeNonSolid, "fillModeNonSolid" },
+};
+
+// Those of the requested which the device has: a missing one must not fail vkCreateDevice.
+DeviceFeatures supportedOf(VkPhysicalDevice physicalDevice, const DeviceFeatures& requested, const std::string& deviceName) {
     VkPhysicalDeviceFeatures available{};
     vkGetPhysicalDeviceFeatures(physicalDevice, &available);
 
-    VkPhysicalDeviceFeatures enabled = requested;
-    auto* enabledFlags = reinterpret_cast<VkBool32*>(&enabled);
-    const auto* availableFlags = reinterpret_cast<const VkBool32*>(&available);
-    for (size_t i = 0; i < featureCount; i++) {
-        if (enabledFlags[i] && !availableFlags[i]) {
-            enabledFlags[i] = VK_FALSE;
-            std::cerr << "[ PhysicalDevice ] " << deviceName << " has no " << featureNames[i] << ", going without it" << std::endl;
+    DeviceFeatures supported = requested;
+    for (const auto& [own, vulkan, name] : allFeatures) {
+        if (requested.*own && !(available.*vulkan)) {
+            supported.*own = false;
+            std::cerr << "[ PhysicalDevice ] " << deviceName << " has no " << name << ", going without it" << std::endl;
         }
     }
-    return enabled;
+    return supported;
+}
+
+VkPhysicalDeviceFeatures vulkanOf(const DeviceFeatures& features) {
+    VkPhysicalDeviceFeatures result{};
+    for (const auto& [own, vulkan, _] : allFeatures) {
+        result.*vulkan = features.*own;
+    }
+    return result;
 }
 
 }
@@ -129,11 +83,13 @@ Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties
         }
     }
 
+    const VkPhysicalDeviceFeatures features = vulkanOf(properties.features);
+
     VkDeviceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
-    createInfo.pEnabledFeatures = &properties.deviceFeatures;
+    createInfo.pEnabledFeatures = &features;
 
     std::vector<const char*> enabledExtensionNames;
     enabledExtensionNames.reserve(properties.deviceExtensions.size());
@@ -202,7 +158,7 @@ void PhysicalDevice::swap(PhysicalDevice& other) {
     std::swap(devices, other.devices);
 }
 
-PhysicalDevice PhysicalDevice::choose(VkInstance instance, const VkPhysicalDeviceFeatures& deviceFeatures) {
+PhysicalDevice PhysicalDevice::choose(VkInstance instance, const DeviceFeatures& features) {
     uint32_t count = 0;
     CHECK(vkEnumeratePhysicalDevices(instance, &count, nullptr));
 
@@ -215,18 +171,19 @@ PhysicalDevice PhysicalDevice::choose(VkInstance instance, const VkPhysicalDevic
 
     PhysicalDevice chosen;
     for (const auto physicalDevice : physicalDevices) {
-        PhysicalDevice candidate(physicalDevice, deviceFeatures);
+        PhysicalDevice candidate(physicalDevice);
         if (!chosen || (!isDiscrete(chosen) && isDiscrete(candidate))) {
             chosen = std::move(candidate);
         }
     }
     CHECK_M(chosen != VK_NULL_HANDLE, "[ PhysicalDevice::choose ] no suitable device found");
 
+    chosen.props.features = supportedOf(chosen, features, chosen.props.name);
     chosen.createDevice({ {0, 2} });
     return chosen;
 }
 
-PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& deviceFeatures)
+PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice)
     : descriptor(physicalDevice)
 {
     uint32_t queueFamilyPropertyCount = 0;
@@ -255,7 +212,6 @@ PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, const VkPhysical
               << ", maxPerStageDescriptorSamplers " << limits.maxPerStageDescriptorSamplers
               << ", maxColorAttachments " << limits.maxColorAttachments << std::endl;
 #endif
-    props.deviceFeatures = supportedOf(physicalDevice, deviceFeatures, props.name);
 }
 
 bool PhysicalDevice::presentSupport(VkSurfaceKHR surface) const
