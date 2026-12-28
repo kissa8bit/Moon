@@ -23,8 +23,7 @@ public:
         VkPhysicalDeviceType type{ VK_PHYSICAL_DEVICE_TYPE_MAX_ENUM };
         VkPhysicalDeviceFeatures deviceFeatures{};
         std::string name{};
-        std::vector<std::string> deviceExtensions;
-        std::vector<std::string> validationLayers = { "VK_LAYER_KHRONOS_validation" };
+        std::vector<std::string> deviceExtensions{ VK_KHR_SWAPCHAIN_EXTENSION_NAME };
     };
 
 private:
@@ -33,17 +32,22 @@ private:
     QueueFamily::Map queueFamilies;
     Devices devices;
 
+    PhysicalDevice(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& deviceFeatures);
+    void createDevice(const QueueRequest& queueRequest);
+
 public:
+    // The first discrete one there is, or the first of all, with its logical device made. The features it lacks are
+    // left out, see properties().
+    static PhysicalDevice choose(VkInstance instance, const VkPhysicalDeviceFeatures& deviceFeatures = {});
+
     PhysicalDevice() = default;
-    PhysicalDevice(VkPhysicalDevice physicalDevice, VkPhysicalDeviceFeatures deviceFeatures = {}, const std::vector<std::string>& deviceExtensions = {});
     PhysicalDevice& operator=(const PhysicalDevice& other) = delete;
     PhysicalDevice(const PhysicalDevice& other) = delete;
     PhysicalDevice& operator=(PhysicalDevice&& other);
     PhysicalDevice(PhysicalDevice&& other);
     void swap(PhysicalDevice& other);
 
-    VkResult createDevice(const QueueRequest& queueRequest);
-    bool presentSupport(VkSurfaceKHR surface);
+    bool presentSupport(VkSurfaceKHR surface) const;
 
     operator VkPhysicalDevice() const;
     const Device& device(Index index = 0) const;
@@ -69,6 +73,8 @@ public:
     Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties& properties, const QueueFamily::Map& queueFamilies, const QueueRequest& queueRequest);
     operator const VkDevice& () const;
     operator const VkDevice* () const;
+
+    VkResult waitIdle() const;
 
     VkQueue operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const;
     SharedDescriptorPool& descriptorPool(DescriptorPoolType type) const;

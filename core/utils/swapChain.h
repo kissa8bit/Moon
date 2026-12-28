@@ -6,6 +6,7 @@
 #include "attachments.h"
 #include "operations.h"
 #include "device.h"
+#include "instance.h"
 #include "types.h"
 
 namespace moon::utils {
@@ -20,6 +21,7 @@ private:
     const PhysicalDevice* device{ nullptr };
     utils::vkDefault::ImageInfo imageInfo;
 
+    utils::vkDefault::Surface surface;
     utils::vkDefault::SwapchainKHR swapChainKHR;
     utils::vkDefault::CommandPool commandPool;
     std::vector<SwapChainAttachment> attachments;
@@ -36,16 +38,17 @@ public:
 
     // imageCount is a wish: it is held between the least and the most the surface allows, and the driver
     // may make more still. info().Count says how many there are.
-    VkResult reset(const PhysicalDevice* device, Window* window, VkSurfaceKHR surface, uint32_t imageCount = autoImageCount);
-    VkResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex) const;
-    // before the surface goes away (a phone app goes to the background): nothing is presented until reset
+    // The surface of the window is made with the first reset, or the first one after release.
+    VkResult reset(const Instance& instance, const PhysicalDevice* device, Window* window, uint32_t imageCount = autoImageCount);
+    VkResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex);
+    // before the window loses its surface (a phone app goes to the background): nothing is presented until reset
     void release();
 
     const VkImageView& imageView(ImageIndex imageIndex) const;
 
     utils::vkDefault::ImageInfo info() const;
 
-    VkResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex) const;
+    VkResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex);
 
     std::vector<uint32_t> makeScreenshot(ImageIndex imageIndex = ImageIndex(0)) const;
 };

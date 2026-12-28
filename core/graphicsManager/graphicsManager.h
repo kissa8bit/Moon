@@ -3,9 +3,10 @@
 
 #include <vulkan.h>
 
-#include <utils/operations.h>
+#include <utils/instance.h>
 #include <utils/device.h>
 #include <utils/swapChain.h>
+#include <utils/fence.h>
 #include <utils/types.h>
 
 #include "graphicsInterface.h"
@@ -17,33 +18,20 @@ namespace moon::graphicsManager {
 class GraphicsManager
 {
 private:
-    const std::vector<const char*>          validationLayers{"VK_LAYER_KHRONOS_validation"};
-    const std::vector<std::string>          deviceExtensions{VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    utils::Instance                 instance;
+    utils::PhysicalDevice           device;
+    utils::SwapChain                swapChain;
 
-    utils::vkDefault::Instance              instance;
-    utils::vkDefault::DebugUtilsMessenger   debugMessenger;
-    utils::vkDefault::Surface               surface;
+    GraphicsLayers                  layers;
+    WindowPass                      windowPass;
 
-    moon::utils::PhysicalDevice             device;
-    moon::utils::SwapChain                  swapChainKHR;
-
-    GraphicsLayers                          layers;
-    WindowPass                              windowPass;
-
-    utils::vkDefault::Semaphores            availableSemaphores;
-    utils::vkDefault::Fences                fences;
+    utils::vkDefault::Semaphores    imageAvailable;     // the GPU waits for the image of the window
+    utils::Fences                   frameFinished;      // the CPU waits for the frame
 
     utils::ImageIndex imageIndex{0};
     uint32_t imageCount{0};     // asked for; the swapchain says how many there are
     utils::ResourceIndex resourceIndex{0};
     uint32_t resourceCount{0};
-
-    void createInstance(utils::Window* window);
-    void createDevice(const VkPhysicalDeviceFeatures& deviceFeatures);
-    void createSurface(utils::Window* window);
-    void createSwapChain(utils::Window* window);
-    void createWindowPass();
-    void createSyncObjects();
 
     void attach(GraphicsInterface* graphics);
 
@@ -57,11 +45,10 @@ public:
     GraphicsManager& operator=(const GraphicsManager&) = delete;
     ~GraphicsManager();
 
-    VkInstance              getInstance() const;
-    VkExtent2D              getImageExtent() const;
+    const utils::Instance&  getInstance() const;
+    const utils::SwapChain& getSwapChain() const;
     utils::ResourceIndex    getResourceIndex() const;
     uint32_t                getResourceCount() const;
-    uint32_t                getImageCount() const;  // the images the swapchain has, not the ones asked for
 
     // Links the module to the manager: it is drawn over those linked before, or where the returned layer is told to be:
     //     app.setGraphics(&game);
@@ -76,9 +63,8 @@ public:
 
     void reset(utils::Window* window);
     // The window loses its surface (a phone app goes to the background): nothing may be drawn until it is
-    // there again and resetSurface is called.
+    // there again and reset is called.
     void releaseSurface();
-    void resetSurface(utils::Window* window);
 
     VkResult checkNextFrame();
     VkResult drawFrame();

@@ -15,11 +15,10 @@ struct QueueFamily {
     using Map = std::unordered_map<Index, QueueFamily>;
 
     VkQueueFamilyProperties queueFamilyProperties{};
-    VkBool32 presentSupport{ false };
     std::vector<float> queuePriorities;
 
     QueueFamily();
-    QueueFamily(VkQueueFamilyProperties queueFamilyProperties, VkBool32 presentSupport = false);
+    QueueFamily(VkQueueFamilyProperties queueFamilyProperties);
     QueueFamily(const QueueFamily& other);
     QueueFamily& operator=(const QueueFamily& other);
 

@@ -39,7 +39,7 @@ void makeScreenshot(const char* name, const moon::graphicsManager::GraphicsManag
 
     ImGui::SameLine(0.0, 10.0f);
     if (ImGui::Button(name)) {
-        const auto imageExtent = app.getImageExtent();
+        const auto imageExtent = app.getSwapChain().info().Extent;
         const auto screenshotImage = app.makeScreenshot();
         makeScreenshot(screenshot, screenshotImage, imageExtent.width, imageExtent.height);
     }

@@ -6,8 +6,14 @@
 
 namespace moon::utils {
 
-VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* window, VkSurfaceKHR surface, uint32_t imageCount){
+VkResult SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, Window* window, uint32_t imageCount){
+    CHECK_M(window, "[ SwapChain::reset ] window is nullptr");
     device = pdevice;
+
+    if (surface == VK_NULL_HANDLE) {
+        surface = utils::vkDefault::Surface(instance, window);
+        CHECK_M(device->presentSupport(surface), "[ SwapChain::reset ] device doesn't support present");
+    }
 
     swapChain::SupportDetails supportDetails = swapChain::queryingSupport(*device, surface);
     VkSurfaceFormatKHR surfaceFormat = swapChain::queryingSurfaceFormat(supportDetails.formats);
@@ -38,7 +44,7 @@ VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* window, VkSurfa
     return result;
 }
 
-VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) const {
+VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) {
     const VkSwapchainKHR sc = swapChainKHR;
     const uint32_t idx = static_cast<uint32_t>(imageIndex);
 
@@ -56,6 +62,7 @@ VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) co
 void SwapChain::release() {
     attachments.clear();
     swapChainKHR.destroy();
+    surface = utils::vkDefault::Surface();
 }
 
 const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
@@ -64,7 +71,7 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
 
 utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
 
-VkResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex) const
+VkResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex)
 {
     uint32_t u32ImageIndex{};
     VkResult res = vkAcquireNextImageKHR(device->device(), swapChainKHR, UINT64_MAX, semaphore, VK_NULL_HANDLE, &u32ImageIndex);
@@ -73,7 +80,7 @@ VkResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageInd
 }
 
 std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
-    vkDeviceWaitIdle(device->device());
+    CHECK(device->device().waitIdle());
 
     std::vector<uint32_t> buffer(imageInfo.Extent.height * imageInfo.Extent.width, 0);
 

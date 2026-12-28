@@ -141,14 +141,6 @@ Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties
     createInfo.enabledExtensionCount = static_cast<uint32_t>(enabledExtensionNames.size());
     createInfo.ppEnabledExtensionNames = enabledExtensionNames.empty() ? nullptr : enabledExtensionNames.data();
 
-#ifndef DEBUG_PRINT_DISABLE
-    std::vector<const char*> enabledLayerNames;
-    enabledLayerNames.reserve(properties.validationLayers.size());
-    for (const auto& layer : properties.validationLayers) enabledLayerNames.push_back(layer.c_str());
-    createInfo.enabledLayerCount = static_cast<uint32_t>(enabledLayerNames.size());
-    createInfo.ppEnabledLayerNames = enabledLayerNames.empty() ? nullptr : enabledLayerNames.data();
-#endif
-
     CHECK(vkCreateDevice(physicalDevice, &createInfo, nullptr, &descriptor));
 
     for (const auto& queueCreateInfo : queueCreateInfos) {
@@ -175,6 +167,10 @@ Device::operator const VkDevice& () const {
 
 Device::operator const VkDevice* () const {
     return &descriptor;
+}
+
+VkResult Device::waitIdle() const {
+    return vkDeviceWaitIdle(descriptor);
 }
 
 VkQueue Device::operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const {
@@ -206,7 +202,31 @@ void PhysicalDevice::swap(PhysicalDevice& other) {
     std::swap(devices, other.devices);
 }
 
-PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, VkPhysicalDeviceFeatures deviceFeatures, const std::vector<std::string>& deviceExtensions)
+PhysicalDevice PhysicalDevice::choose(VkInstance instance, const VkPhysicalDeviceFeatures& deviceFeatures) {
+    uint32_t count = 0;
+    CHECK(vkEnumeratePhysicalDevices(instance, &count, nullptr));
+
+    std::vector<VkPhysicalDevice> physicalDevices(count);
+    CHECK(vkEnumeratePhysicalDevices(instance, &count, physicalDevices.data()));
+
+    const auto isDiscrete = [](const PhysicalDevice& physicalDevice) {
+        return physicalDevice.props.type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+    };
+
+    PhysicalDevice chosen;
+    for (const auto physicalDevice : physicalDevices) {
+        PhysicalDevice candidate(physicalDevice, deviceFeatures);
+        if (!chosen || (!isDiscrete(chosen) && isDiscrete(candidate))) {
+            chosen = std::move(candidate);
+        }
+    }
+    CHECK_M(chosen != VK_NULL_HANDLE, "[ PhysicalDevice::choose ] no suitable device found");
+
+    chosen.createDevice({ {0, 2} });
+    return chosen;
+}
+
+PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceFeatures& deviceFeatures)
     : descriptor(physicalDevice)
 {
     uint32_t queueFamilyPropertyCount = 0;
@@ -236,27 +256,24 @@ PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, VkPhysicalDevice
               << ", maxColorAttachments " << limits.maxColorAttachments << std::endl;
 #endif
     props.deviceFeatures = supportedOf(physicalDevice, deviceFeatures, props.name);
-    props.deviceExtensions = deviceExtensions;
 }
 
-bool PhysicalDevice::presentSupport(VkSurfaceKHR surface)
+bool PhysicalDevice::presentSupport(VkSurfaceKHR surface) const
 {
     VkBool32 presentSupport = false;
     if(surface){
-        for (auto& [index, family] : queueFamilies){
+        for (const auto& [index, _] : queueFamilies){
             VkBool32 support = false;
             CHECK(vkGetPhysicalDeviceSurfaceSupportKHR(descriptor, index, surface, &support));
             presentSupport |= support;
-            family.presentSupport = support;
         }
     }
     return presentSupport;
 }
 
-VkResult PhysicalDevice::createDevice(const QueueRequest& queueRequest)
+void PhysicalDevice::createDevice(const QueueRequest& queueRequest)
 {
     devices.emplace_back(descriptor, props, queueFamilies, queueRequest);
-    return VK_SUCCESS;
 }
 
 PhysicalDevice::operator VkPhysicalDevice() const {

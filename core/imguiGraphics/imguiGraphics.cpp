@@ -52,8 +52,8 @@ void ImguiGraphics::reset() {
         initInfo.PipelineCache = VK_NULL_HANDLE;
         initInfo.DescriptorPool = descriptorPool;
         initInfo.Subpass = 0;
-        initInfo.MinImageCount = link.manager->getImageCount();
-        initInfo.ImageCount = link.manager->getImageCount();
+        initInfo.MinImageCount = link.manager->getSwapChain().info().Count;
+        initInfo.ImageCount = link.manager->getSwapChain().info().Count;
         initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
         initInfo.Allocator = VK_NULL_HANDLE;
         initInfo.CheckVkResultFn = [](VkResult result){moon::utils::debug::checkResult(result,"");};

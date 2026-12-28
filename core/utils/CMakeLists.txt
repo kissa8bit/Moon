@@ -12,6 +12,8 @@ set(SOURCES
     operations.cpp
     texture.cpp
     device.cpp
+    instance.cpp
+    fence.cpp
     vkdefault.cpp
     buffer.cpp
     swapChain.cpp
@@ -28,6 +30,8 @@ set(HEADERS
     operations.h
     texture.h
     device.h
+    instance.h
+    fence.h
     vkdefault.h
     buffer.h
     swapChain.h
