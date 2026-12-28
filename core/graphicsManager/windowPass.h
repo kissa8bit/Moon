@@ -10,6 +10,7 @@
 #include <utils/renderPass.h>
 #include <utils/swapChain.h>
 #include <utils/fence.h>
+#include <utils/queue.h>
 #include <utils/semaphore.h>
 #include <utils/types.h>
 
@@ -39,7 +40,7 @@ public:
 
     // Records the pass with all that drawing puts into it and sends it to the queue, to begin after waitSemaphores.
     // The returned semaphore and the fence are signaled when the image is ready.
-    utils::Semaphore draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const;
+    utils::Semaphore draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, const utils::Queue& queue, const Drawing& drawing) const;
 };
 
 } // moon::graphicsManager

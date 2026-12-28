@@ -14,7 +14,7 @@ namespace moon::utils {
 class CommandPool {
 private:
     VkDevice device{ VK_NULL_HANDLE };
-    VkQueue queue{ VK_NULL_HANDLE };
+    Queue queue;
     uint32_t resourceCount{ 0 };
     vkDefault::CommandPool pool;
 

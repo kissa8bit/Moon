@@ -23,8 +23,5 @@ public:
 
 using Semaphores = std::vector<Semaphore>;
 
-// as a submit takes them
-std::vector<VkSemaphore> handles(const Semaphores& semaphores);
-
 }
 #endif // MOON_UTILS_SEMAPHORE_H

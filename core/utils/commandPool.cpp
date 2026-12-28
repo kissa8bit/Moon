@@ -35,14 +35,9 @@ void CommandPool::submitOnce(const std::function<void(const CommandBuffer&)>& re
     record(commandBuffer);
     commandBuffer.end();
 
-    const VkCommandBuffer& handle = commandBuffer;
-    VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.commandBufferCount = 1;
-        submitInfo.pCommandBuffers = &handle;
-    Result(vkQueueSubmit(queue, 1, &submitInfo, VK_NULL_HANDLE)).check();
-    Result(vkQueueWaitIdle(queue)).check();
-    vkFreeCommandBuffers(device, pool, 1, &handle);
+    queue.submit({ .commandBuffers = { commandBuffer } });
+    queue.waitIdle();
+    vkFreeCommandBuffers(device, pool, 1, &static_cast<const VkCommandBuffer&>(commandBuffer));
 }
 
 }

@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "vkdefault.h"
+#include "queue.h"
 #include "result.h"
 #include "sharedDescriptorPool.h"
 
@@ -65,7 +66,7 @@ class Device {
 private:
     VkPhysicalDevice physicalDevice{ VK_NULL_HANDLE };
     VkDevice descriptor{ VK_NULL_HANDLE };
-    std::map<QueueFamily::Index, std::vector<VkQueue>> queueMap;
+    std::map<QueueFamily::Index, std::vector<Queue>> queueMap;
     std::map<DescriptorPoolType, std::unique_ptr<SharedDescriptorPool>> descriptorPools;
 
 public:
@@ -83,7 +84,7 @@ public:
 
     Result waitIdle() const;
 
-    VkQueue operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const;
+    Queue operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const;
     SharedDescriptorPool& descriptorPool(DescriptorPoolType type) const;
 };
 

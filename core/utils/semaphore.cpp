@@ -8,8 +8,4 @@ Semaphore::operator const VkSemaphore&() const {
     return *semaphore;
 }
 
-std::vector<VkSemaphore> handles(const Semaphores& semaphores) {
-    return std::vector<VkSemaphore>(semaphores.begin(), semaphores.end());
-}
-
 }

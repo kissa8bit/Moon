@@ -3,7 +3,7 @@
 
 namespace moon::utils {
 
-PipelineStage::PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue)
+PipelineStage::PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, const Queue& queue)
     : waitStagesMask(waitStagesMask), queue(queue)
 {
     if (commandBuffers.empty()) return;
@@ -21,23 +21,9 @@ bool PipelineStage::empty() const {
     return frames.empty();
 }
 
-VkResult PipelineStage::submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const {
+void PipelineStage::submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const {
     const auto& frame = frames.at(resourceIndex.get());
-
-    const auto wait = handles(waitSemaphores);
-    const auto signal = handles(frame.signal);
-    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), waitStagesMask);
-
-    VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
-        submitInfo.pWaitSemaphores = wait.data();
-        submitInfo.pWaitDstStageMask = waitStages.data();
-        submitInfo.commandBufferCount = static_cast<uint32_t>(frame.commandBuffers.size());
-        submitInfo.pCommandBuffers = frame.commandBuffers.data();
-        submitInfo.signalSemaphoreCount = static_cast<uint32_t>(signal.size());
-        submitInfo.pSignalSemaphores = signal.data();
-    return vkQueueSubmit(queue, 1, &submitInfo, VK_NULL_HANDLE);
+    queue.submit({ .commandBuffers = frame.commandBuffers, .wait = waitSemaphores, .waitStages = waitStagesMask, .signal = frame.signal });
 }
 
 PipelineNode::PipelineNode(VkDevice device, PipelineStages&& instages, PipelineNode* next) : stages(std::move(instages)), next(next) {
@@ -61,7 +47,7 @@ Semaphores PipelineNode::submit(ResourceIndex resourceIndex, const Semaphores& e
 
     for(const auto& stage: stages){
         const auto& previous = stage.frames.at(resourceIndex.get()).wait;
-        CHECK(stage.submit(resourceIndex, externalSemaphores.empty() ? previous : externalSemaphores));
+        stage.submit(resourceIndex, externalSemaphores.empty() ? previous : externalSemaphores);
     }
 
     return next ? next->submit(resourceIndex) : semaphores(resourceIndex);

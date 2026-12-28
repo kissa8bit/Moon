@@ -100,9 +100,11 @@ Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties
     CHECK(vkCreateDevice(physicalDevice, &createInfo, nullptr, &descriptor));
 
     for (const auto& queueCreateInfo : queueCreateInfos) {
-        queueMap[queueCreateInfo.queueFamilyIndex] = std::vector<VkQueue>(queueCreateInfo.queueCount);
+        auto& queues = queueMap[queueCreateInfo.queueFamilyIndex];
         for (uint32_t index = 0; index < queueCreateInfo.queueCount; index++) {
-            vkGetDeviceQueue(descriptor, queueCreateInfo.queueFamilyIndex, index, &queueMap[queueCreateInfo.queueFamilyIndex][index]);
+            VkQueue queue{ VK_NULL_HANDLE };
+            vkGetDeviceQueue(descriptor, queueCreateInfo.queueFamilyIndex, index, &queue);
+            queues.emplace_back(queue);
         }
     }
 
@@ -129,13 +131,13 @@ Result Device::waitIdle() const {
     return vkDeviceWaitIdle(descriptor);
 }
 
-VkQueue Device::operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const {
+Queue Device::operator()(QueueFamily::Index familyIndex, QueueIndex queueIndex) const {
     if (queueMap.count(familyIndex)) {
         if (const auto& queue = queueMap.at(familyIndex); queue.size() > queueIndex) {
             return queue[queueIndex];
         }
     }
-    return VK_NULL_HANDLE;
+    return {};
 }
 
 SharedDescriptorPool& Device::descriptorPool(DescriptorPoolType type) const {

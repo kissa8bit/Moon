@@ -1,7 +1,6 @@
 #include "windowPass.h"
 
 #include <utils/attachments.h>
-#include <utils/operations.h>
 
 namespace moon::graphicsManager {
 
@@ -47,7 +46,7 @@ const utils::RenderPass& WindowPass::getRenderPass() const {
     return renderPass;
 }
 
-utils::Semaphore WindowPass::draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const {
+utils::Semaphore WindowPass::draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, const utils::Queue& queue, const Drawing& drawing) const {
     const auto& commandBuffer = commandBuffers[resourceIndex];
     commandBuffer.beginOnce();
 
@@ -57,21 +56,8 @@ utils::Semaphore WindowPass::draw(utils::ResourceIndex resourceIndex, utils::Ima
 
     commandBuffer.end();
 
-    const auto wait = utils::handles(waitSemaphores);
-    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-    const VkCommandBuffer submitted = commandBuffer;
     const auto& signalSemaphore = signalSemaphores.at(imageIndex.get());
-
-    VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
-        submitInfo.pWaitSemaphores = wait.data();
-        submitInfo.pWaitDstStageMask = waitStages.data();
-        submitInfo.commandBufferCount = 1;
-        submitInfo.pCommandBuffers = &submitted;
-        submitInfo.signalSemaphoreCount = 1;
-        submitInfo.pSignalSemaphores = &static_cast<const VkSemaphore&>(signalSemaphore);
-    CHECK(vkQueueSubmit(queue, 1, &submitInfo, fence));
+    queue.submit({ .commandBuffers = { commandBuffer }, .wait = waitSemaphores, .waitStages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, .signal = { signalSemaphore } }, fence);
 
     return signalSemaphore;
 }

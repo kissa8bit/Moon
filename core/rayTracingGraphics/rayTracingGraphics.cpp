@@ -134,23 +134,15 @@ utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex
     bbGraphics.render(commandBuffer);
     commandBuffer.end();
 
-    const std::vector<VkCommandBuffer> commandBuffers = { commandBuffer, bloomGraph->commands()[resourceIndex] };
-
-    const auto wait = utils::handles(waitSemaphores);
-    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
     const auto& signalSem = signalSemaphores.at(resourceIndex.get());
-
-    VkSubmitInfo submitInfo{};
-    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
-    submitInfo.pWaitSemaphores = wait.data();
-    submitInfo.pWaitDstStageMask = waitStages.data();
-    submitInfo.commandBufferCount = static_cast<uint32_t>(commandBuffers.size());
-    submitInfo.pCommandBuffers = commandBuffers.data();
-    submitInfo.signalSemaphoreCount = 1;
-    submitInfo.pSignalSemaphores = &static_cast<const VkSemaphore&>(signalSem);
-    CHECK(vkQueueSubmit(link.device->device()(0, 0), 1, &submitInfo, VK_NULL_HANDLE));
-    CHECK(vkQueueWaitIdle(link.device->device()(0, 0)));
+    const auto queue = link.device->device()(0, 0);
+    queue.submit({
+        .commandBuffers = { commandBuffer, bloomGraph->commands()[resourceIndex] },
+        .wait = waitSemaphores,
+        .waitStages = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+        .signal = { signalSem }
+    });
+    queue.waitIdle();
 
     return {signalSem};
 }

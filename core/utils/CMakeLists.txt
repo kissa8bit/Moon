@@ -17,6 +17,7 @@ set(SOURCES
     semaphore.cpp
     commandBuffer.cpp
     commandPool.cpp
+    queue.cpp
     renderPass.cpp
     result.cpp
     vkdefault.cpp
@@ -40,6 +41,7 @@ set(HEADERS
     semaphore.h
     commandBuffer.h
     commandPool.h
+    queue.h
     renderPass.h
     result.h
     vkdefault.h

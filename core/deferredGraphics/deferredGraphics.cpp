@@ -254,6 +254,8 @@ void DeferredGraphics::createStages()
         return;
     }
 
+    const auto queue = link.device->device()(0, 0);
+
     nodes.clear();
     nodes.reserve(6);
 
@@ -292,20 +294,20 @@ void DeferredGraphics::createStages()
         utils::PipelineStage(
             getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name }),
             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // the selector is a compute one
-            link.device->device()(0, 0)
+            queue
         )
     );
     addNode(std::move(postCombinedStages));
 
     utils::PipelineStages layersCombinerStages;
-    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     addNode(std::move(layersCombinerStages));
 
     utils::PipelineStages preCombinedStages;
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0, 0)));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     addNode(std::move(preCombinedStages));
 
     std::vector<workflows::WorkflowName> deferredStagesNames;
@@ -314,16 +316,16 @@ void DeferredGraphics::createStages()
         deferredStagesNames.push_back(key);
     };
     utils::PipelineStages deferredStages;
-    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, link.device->device()(0,0)));
+    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     addNode(std::move(deferredStages));
 
     utils::PipelineStages prepareStages;
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, link.device->device()(0,0)));
+    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queue));
+    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queue));
     addNode(std::move(prepareStages));
 
     utils::PipelineStages copyStages;
-    push(copyStages, utils::PipelineStage({ copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, link.device->device()(0,0)));
+    push(copyStages, utils::PipelineStage({ copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, queue));
     addNode(std::move(copyStages));
 }
 

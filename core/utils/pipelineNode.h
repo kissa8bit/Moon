@@ -6,6 +6,7 @@
 #include <vulkan.h>
 
 #include "commandBuffer.h"
+#include "queue.h"
 #include "semaphore.h"
 #include "types.h"
 
@@ -13,17 +14,17 @@ namespace moon::utils {
 
 struct PipelineStage{
     struct Frame {
-        std::vector<VkCommandBuffer> commandBuffers;
+        std::vector<CommandBuffer> commandBuffers;
         Semaphores wait;
         Semaphores signal;
     };
     std::vector<Frame> frames;
 
     VkPipelineStageFlags waitStagesMask{};
-    VkQueue queue{VK_NULL_HANDLE};
+    Queue queue;
 
-    PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue);
-    VkResult submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const;
+    PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, const Queue& queue);
+    void submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const;
 
 	bool empty() const;
 };
