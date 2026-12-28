@@ -1,13 +1,11 @@
 #ifndef MOON_GRAPHICS_MANAGER_GRAPHICSINTERFACE_H
 #define MOON_GRAPHICS_MANAGER_GRAPHICSINTERFACE_H
 
-#include <vulkan.h>
-
 #include <utils/commandBuffer.h>
 #include <utils/device.h>
+#include <utils/renderPass.h>
 #include <utils/semaphore.h>
 #include <utils/types.h>
-#include <utils/vkdefault.h>
 
 #include <math/linearAlgebra.h>
 
@@ -19,13 +17,6 @@ struct PositionInWindow {
 };
 
 class GraphicsManager;
-
-// what the pipelines which draw into the window are made for
-struct WindowTarget {
-    VkExtent2D extent{ 0, 0 };
-    VkFormat format{ VK_FORMAT_UNDEFINED };
-    VkRenderPass renderPass{ VK_NULL_HANDLE };
-};
 
 // A module that draws into the window of a manager, see GraphicsManager::setGraphics. Its resources are on the device of
 // the manager: the manager is made before the module and is destroyed after it.
@@ -40,7 +31,7 @@ protected:
         GraphicsManager* manager{ nullptr };
         const utils::PhysicalDevice* device{ nullptr };
         uint32_t resourceCount{ 0 };
-        WindowTarget window;
+        utils::RenderTarget window;
     };
 
     Link link;

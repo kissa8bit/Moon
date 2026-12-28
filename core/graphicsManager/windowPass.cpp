@@ -6,12 +6,10 @@ namespace moon::graphicsManager {
 
 WindowPass::WindowPass(const utils::Device& device, const utils::SwapChain& swapChain, uint32_t resourceCount)
 {
-    createRenderPass(device, swapChain);
-    createCommandBuffers(device, resourceCount);
-    createSyncObjects(device, swapChain.info().Count);
+    create(device, swapChain, resourceCount);
 }
 
-void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapChain) {
+void WindowPass::create(const utils::Device& device, const utils::SwapChain& swapChain, uint32_t resourceCount) {
     utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
         utils::Attachments::imageDescription(swapChain.info().Format, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
     };
@@ -29,21 +27,17 @@ void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapC
 
     renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
     framebuffers = utils::Framebuffers(device, renderPass, swapChain);
-}
 
-void WindowPass::createCommandBuffers(const utils::Device& device, uint32_t resourceCount){
     commandPool = utils::CommandPool(device, resourceCount);
     commandBuffers = commandPool.allocate();
-}
 
-void WindowPass::createSyncObjects(VkDevice device, uint32_t imageCount) {
-    for (uint32_t i = 0; i < imageCount; i++) {
+    for (uint32_t i = 0; i < swapChain.info().Count; i++) {
         signalSemaphores.emplace_back(device);
     }
 }
 
-const utils::RenderPass& WindowPass::getRenderPass() const {
-    return renderPass;
+utils::RenderTarget WindowPass::getTarget() const {
+    return { &renderPass, framebuffers.getExtent() };
 }
 
 utils::Semaphore WindowPass::draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, const utils::Queue& queue, const Drawing& drawing) const {

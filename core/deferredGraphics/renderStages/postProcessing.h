@@ -44,12 +44,12 @@ private:
     utils::vkDefault::DescriptorPool        descriptorPool;
     utils::vkDefault::DescriptorSets        descriptorSets;
 
-    void createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const graphicsManager::WindowTarget& window);
+    void createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window);
     void createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
 
 public:
     PostProcessing() = default;
-    PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const graphicsManager::WindowTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
+    PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
     void draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const;
 };
 

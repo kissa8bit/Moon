@@ -31,6 +31,8 @@ public:
     Framebuffers(VkDevice device, const RenderPass& renderPass, const std::vector<const Attachments*>& images);
     // the images of the window
     Framebuffers(VkDevice device, const RenderPass& renderPass, const SwapChain& swapChain);
+
+    const VkExtent2D& getExtent() const;
 };
 
 // What kind of images a pass draws into, how they are cleared and kept, and its subpasses. What is drawn is recorded
@@ -57,6 +59,12 @@ public:
 
     // the pipelines are made for it
     operator const VkRenderPass&() const;
+};
+
+// What pipelines are made for: the pass they draw in and the size of its images.
+struct RenderTarget {
+    const RenderPass* renderPass{ nullptr };
+    VkExtent2D extent{ 0, 0 };
 };
 
 }

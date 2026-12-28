@@ -43,6 +43,10 @@ void Framebuffers::add(VkDevice device, VkRenderPass renderPass, const std::vect
     framebuffers.emplace_back(device, framebufferInfo);
 }
 
+const VkExtent2D& Framebuffers::getExtent() const {
+    return extent;
+}
+
 RenderPass::RenderPass(VkDevice device, const Description& description)
     : renderPass(device, description.attachments, description.subpasses, description.dependencies)
 {}

@@ -17,12 +17,12 @@ constexpr VkShaderStageFlags pushConstStages = VK_SHADER_STAGE_VERTEX_BIT | VK_S
 
 }
 
-PostProcessing::PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const graphicsManager::WindowTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
+PostProcessing::PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
     createPipeline(device, shadersPath, window);
     createDescriptors(device, resourceCount, in, aDatabase);
 }
 
-void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const graphicsManager::WindowTarget& window) {
+void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -67,7 +67,7 @@ void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
         pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = window.renderPass;
+        pipelineInfo.back().renderPass = *window.renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;

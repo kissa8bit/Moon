@@ -57,7 +57,7 @@ void ImguiGraphics::reset() {
         initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
         initInfo.Allocator = VK_NULL_HANDLE;
         initInfo.CheckVkResultFn = [](VkResult result){moon::utils::debug::checkResult(result,"");};
-        initInfo.RenderPass = link.window.renderPass;
+        initInfo.RenderPass = *link.window.renderPass;
     ImGui_ImplVulkan_Init(&initInfo);
 
     if (!ImGui_ImplVulkan_CreateFontsTexture()) {

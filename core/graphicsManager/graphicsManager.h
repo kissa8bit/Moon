@@ -1,8 +1,6 @@
 #ifndef GRAPHICSMANAGER_GRAPHICSMANAGER_H
 #define GRAPHICSMANAGER_GRAPHICSMANAGER_H
 
-#include <vulkan.h>
-
 #include <utils/instance.h>
 #include <utils/device.h>
 #include <utils/swapChain.h>

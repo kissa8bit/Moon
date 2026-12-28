@@ -50,8 +50,7 @@ void GraphicsManager::releaseSurface() {
 }
 
 void GraphicsManager::attach(GraphicsInterface* graphics) {
-    const auto info = swapChain.info();
-    graphics->link = { this, &device, resourceCount, { info.Extent, info.Format, windowPass.getRenderPass() } };
+    graphics->link = { this, &device, resourceCount, windowPass.getTarget() };
 }
 
 Layer GraphicsManager::setGraphics(GraphicsInterface* graphics){

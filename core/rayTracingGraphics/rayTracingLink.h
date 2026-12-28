@@ -20,7 +20,7 @@ struct RayTracingLinkParameters{
     }in;
     struct{}out;
     std::filesystem::path shadersPath;
-    moon::utils::vkDefault::ImageInfo imageInfo;
+    uint32_t resourceCount{ 0 };
 };
 
 class RayTracingLink {
@@ -36,12 +36,12 @@ private:
 
     graphicsManager::PositionInWindow       position;
 
-    void createPipeline(VkDevice device, VkRenderPass renderPass);
+    void createPipeline(VkDevice device, const utils::RenderTarget& window);
     void createDescriptors(VkDevice device, const moon::utils::AttachmentsDatabase& aDatabase);
 
 public:
     RayTracingLink() = default;
-    RayTracingLink(VkDevice device, const RayTracingLinkParameters& parameters, VkRenderPass renderPass, const moon::utils::AttachmentsDatabase& aDatabase);
+    RayTracingLink(VkDevice device, const RayTracingLinkParameters& parameters, const utils::RenderTarget& window, const moon::utils::AttachmentsDatabase& aDatabase);
     void draw(const utils::FrameCommandBuffer& commandBuffer) const;
 };
 

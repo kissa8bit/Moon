@@ -6,6 +6,8 @@
 #include <utils/buffer.h>
 #include <utils/texture.h>
 
+#include <graphicsManager/graphicsManager.h>
+
 namespace moon::rayTracingGraphics {
 
 RayTracingGraphics::RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent)
@@ -76,7 +78,8 @@ void RayTracingGraphics::reset()
     emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
-    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, link.window.format, extent, VK_SAMPLE_COUNT_1_BIT };
+    const VkFormat windowFormat = link.manager->getSwapChain().info().Format;
+    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT };
 
     color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
@@ -98,7 +101,7 @@ void RayTracingGraphics::reset()
     bloomGraph->updateDescriptors(aDatabase);
     bloomGraph->requestUpdate();
 
-    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, link.window.format, extent, VK_SAMPLE_COUNT_1_BIT};
+    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
     bbGraphics.create(*link.device, link.device->device(), bbInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
@@ -108,9 +111,9 @@ void RayTracingGraphics::reset()
     linkParams.in.bloom = bloomParams.out.bloom;
     linkParams.in.boundingBox = utils::AttachmentName(bbId);
     linkParams.shadersPath = shadersPath;
-    linkParams.imageInfo = utils::vkDefault::ImageInfo{ link.resourceCount, link.window.format, link.window.extent, VK_SAMPLE_COUNT_1_BIT };
+    linkParams.resourceCount = link.resourceCount;
 
-    linkMember = RayTracingLink(link.device->device(), linkParams, link.window.renderPass, aDatabase);
+    linkMember = RayTracingLink(link.device->device(), linkParams, link.window, aDatabase);
 
     rayTracer.create();
 }

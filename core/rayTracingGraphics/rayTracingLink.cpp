@@ -5,13 +5,13 @@
 
 namespace moon::rayTracingGraphics {
 
-RayTracingLink::RayTracingLink(VkDevice device, const RayTracingLinkParameters& parameters, VkRenderPass renderPass, const moon::utils::AttachmentsDatabase& aDatabase)
+RayTracingLink::RayTracingLink(VkDevice device, const RayTracingLinkParameters& parameters, const utils::RenderTarget& window, const moon::utils::AttachmentsDatabase& aDatabase)
     : parameters(parameters) {
-    createPipeline(device, renderPass);
+    createPipeline(device, window);
     createDescriptors(device, aDatabase);
 };
 
-void RayTracingLink::createPipeline(VkDevice device, VkRenderPass renderPass) {
+void RayTracingLink::createPipeline(VkDevice device, const utils::RenderTarget& window) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(moon::utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
     bindings.push_back(moon::utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -22,8 +22,8 @@ void RayTracingLink::createPipeline(VkDevice device, VkRenderPass renderPass) {
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / "linkable/linkableFrag.spv");
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
-    VkViewport viewport = moon::utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    VkRect2D scissor = moon::utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
+    VkViewport viewport = moon::utils::vkDefault::viewport({0,0}, window.extent);
+    VkRect2D scissor = moon::utils::vkDefault::scissor({0,0}, window.extent);
     VkPipelineViewportStateCreateInfo viewportState = moon::utils::vkDefault::viewportState(&viewport, &scissor);
     VkPipelineVertexInputStateCreateInfo vertexInputInfo = moon::utils::vkDefault::vertexInputState();
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = moon::utils::vkDefault::inputAssembly();
@@ -55,7 +55,7 @@ void RayTracingLink::createPipeline(VkDevice device, VkRenderPass renderPass) {
     pipelineInfo.back().pMultisampleState = &multisampling;
     pipelineInfo.back().pColorBlendState = &colorBlending;
     pipelineInfo.back().layout = pipelineLayout;
-    pipelineInfo.back().renderPass = renderPass;
+    pipelineInfo.back().renderPass = *window.renderPass;
     pipelineInfo.back().subpass = 0;
     pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
     pipelineInfo.back().pDepthStencilState = &depthStencil;
@@ -63,10 +63,10 @@ void RayTracingLink::createPipeline(VkDevice device, VkRenderPass renderPass) {
 }
 
 void RayTracingLink::createDescriptors(VkDevice device, const moon::utils::AttachmentsDatabase& aDatabase) {
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.resourceCount);
+    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.resourceCount);
 
-    for (size_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (size_t i = 0; i < parameters.resourceCount; i++) {
         auto descriptorSet = descriptorSets[i];
         const auto imageInfo = aDatabase.descriptorImageInfo(parameters.in.color, i);
         const auto bloomImageInfo = aDatabase.descriptorImageInfo(parameters.in.bloom, i);
