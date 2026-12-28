@@ -31,36 +31,22 @@ bool PipelineStage::empty() const {
     return frames.empty();
 }
 
-VkResult PipelineStage::submit(ResourceIndex resourceIndex) const {
+VkResult PipelineStage::submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const {
     const auto& frame = frames.at(resourceIndex.get());
 
-    const uint32_t waitCount = static_cast<uint32_t>(frame.wait.size());
-    std::vector<VkPipelineStageFlags> waitStagesMasks;
-    const VkPipelineStageFlags* pWaitDstStageMask = nullptr;
-    const VkSemaphore* pWaitSemaphores = nullptr;
-    if (waitCount > 0) {
-        waitStagesMasks.assign(waitCount, waitStagesMask);
-        pWaitDstStageMask = waitStagesMasks.data();
-        pWaitSemaphores = frame.wait.data();
-    }
-
-    std::vector<VkSemaphore> signalSemaphores;
-    signalSemaphores.reserve(frame.signal.size());
-    for (const auto& sem : frame.signal) {
-        signalSemaphores.push_back(sem);
-    }
-    const uint32_t signalCount = static_cast<uint32_t>(signalSemaphores.size());
-    const VkSemaphore* pSignalSemaphores = signalCount > 0 ? signalSemaphores.data() : nullptr;
+    const auto wait = handles(waitSemaphores);
+    const auto signal = handles(frame.signal);
+    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), waitStagesMask);
 
     VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.waitSemaphoreCount = waitCount;
-        submitInfo.pWaitSemaphores = pWaitSemaphores;
-        submitInfo.pWaitDstStageMask = pWaitDstStageMask;
+        submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
+        submitInfo.pWaitSemaphores = wait.data();
+        submitInfo.pWaitDstStageMask = waitStages.data();
         submitInfo.commandBufferCount = static_cast<uint32_t>(frame.commandBuffers.size());
         submitInfo.pCommandBuffers = frame.commandBuffers.data();
-        submitInfo.signalSemaphoreCount = signalCount;
-        submitInfo.pSignalSemaphores = pSignalSemaphores;
+        submitInfo.signalSemaphoreCount = static_cast<uint32_t>(signal.size());
+        submitInfo.pSignalSemaphores = signal.data();
     return vkQueueSubmit(queue, 1, &submitInfo, VK_NULL_HANDLE);
 }
 
@@ -70,32 +56,29 @@ PipelineNode::PipelineNode(VkDevice device, PipelineStages&& instages, PipelineN
             auto& frame = currentStage.frames[frameIndex];
             if (next) {
                 for (auto& nextStage : next->stages) {
-                    frame.signal.emplace_back(utils::vkDefault::Semaphore(device));
-                    const auto& signal = frame.signal.back();
+                    const auto& signal = frame.signal.emplace_back(device);
                     nextStage.frames.at(frameIndex).wait.push_back(signal);
                 }
             } else {
-                frame.signal.emplace_back(utils::vkDefault::Semaphore(device));
+                frame.signal.emplace_back(device);
             }
         }
     }
 }
 
-vkDefault::VkSemaphores PipelineNode::submit(ResourceIndex resourceIndex, const vkDefault::VkSemaphores& externalSemaphore){
-    if (!externalSemaphore.empty()) {
-        CHECK_M(stages.size() == 1, std::string("[PipelineStage::submit] first PipelineNode must have single PipelineStage"));
-        stages.front().frames.at(resourceIndex.get()).wait = externalSemaphore;
-    }
+Semaphores PipelineNode::submit(ResourceIndex resourceIndex, const Semaphores& externalSemaphores) const {
+    CHECK_M(externalSemaphores.empty() || stages.size() == 1, std::string("[PipelineStage::submit] first PipelineNode must have single PipelineStage"));
 
     for(const auto& stage: stages){
-        CHECK(stage.submit(resourceIndex));
+        const auto& previous = stage.frames.at(resourceIndex.get()).wait;
+        CHECK(stage.submit(resourceIndex, externalSemaphores.empty() ? previous : externalSemaphores));
     }
 
     return next ? next->submit(resourceIndex) : semaphores(resourceIndex);
 }
 
-vkDefault::VkSemaphores PipelineNode::semaphores(ResourceIndex resourceIndex) {
-    vkDefault::VkSemaphores semaphores;
+Semaphores PipelineNode::semaphores(ResourceIndex resourceIndex) const {
+    Semaphores semaphores;
     for (const auto& stage : stages) {
         const auto& signal = stage.frames.at(resourceIndex.get()).signal;
         CHECK_M(signal.size() == 1, std::string("[PipelineStage::semaphores] each final PipelineStage must have single signal semaphore"));

@@ -67,9 +67,9 @@ void RayTracingGraphics::reset()
 {
     aDatabase.destroy();
     commandPool = utils::vkDefault::CommandPool(link.device->device());
-    signalSemaphores.resize(link.resourceCount);
-    for (auto& sem : signalSemaphores) {
-        sem = utils::vkDefault::Semaphore(link.device->device());
+    signalSemaphores.clear();
+    for (uint32_t i = 0; i < link.resourceCount; i++) {
+        signalSemaphores.emplace_back(link.device->device());
     }
 
     emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
@@ -113,7 +113,7 @@ void RayTracingGraphics::reset()
     rayTracer.create();
 }
 
-utils::vkDefault::VkSemaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores)
+utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores)
 {
     rayTracer.update();
     bbGraphics.update(resourceIndex);
@@ -135,18 +135,19 @@ utils::vkDefault::VkSemaphores RayTracingGraphics::prepare(utils::ResourceIndex 
     const utils::vkDefault::CommandBuffers& bloomCommandBuffers = *bloomGraph;
     commandBuffers.push_back(bloomCommandBuffers[resourceIndex.get()]);
 
-    std::vector<VkPipelineStageFlags> waitStages(waitSemaphores.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-    const VkSemaphore signalSem = signalSemaphores.at(resourceIndex.get());
+    const auto wait = utils::handles(waitSemaphores);
+    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+    const auto& signalSem = signalSemaphores.at(resourceIndex.get());
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(waitSemaphores.size());
-    submitInfo.pWaitSemaphores = waitSemaphores.empty() ? nullptr : waitSemaphores.data();
-    submitInfo.pWaitDstStageMask = waitSemaphores.empty() ? nullptr : waitStages.data();
+    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
+    submitInfo.pWaitSemaphores = wait.data();
+    submitInfo.pWaitDstStageMask = waitStages.data();
     submitInfo.commandBufferCount = static_cast<uint32_t>(commandBuffers.size());
     submitInfo.pCommandBuffers = commandBuffers.data();
     submitInfo.signalSemaphoreCount = 1;
-    submitInfo.pSignalSemaphores = &signalSem;
+    submitInfo.pSignalSemaphores = &static_cast<const VkSemaphore&>(signalSem);
     CHECK(vkQueueSubmit(link.device->device()(0, 0), 1, &submitInfo, VK_NULL_HANDLE));
     CHECK(vkQueueWaitIdle(link.device->device()(0, 0)));
 

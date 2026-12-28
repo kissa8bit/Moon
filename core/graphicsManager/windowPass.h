@@ -7,6 +7,8 @@
 
 #include <utils/vkdefault.h>
 #include <utils/swapChain.h>
+#include <utils/fence.h>
+#include <utils/semaphore.h>
 #include <utils/types.h>
 
 namespace moon::graphicsManager {
@@ -21,7 +23,7 @@ private:
     utils::vkDefault::Framebuffers   framebuffers;
     utils::vkDefault::CommandPool    commandPool;
     utils::vkDefault::CommandBuffers commandBuffers;
-    utils::vkDefault::Semaphores     signalSemaphores;
+    utils::Semaphores                signalSemaphores;
 
     void createRenderPass(VkDevice device);
     void createFramebuffers(VkDevice device, const utils::SwapChain& swapChain);
@@ -38,7 +40,7 @@ public:
 
     // Records the pass with all that drawing puts into it and sends it to the queue, to begin after waitSemaphores.
     // The returned semaphore and the fence are signaled when the image is ready.
-    VkSemaphore draw(utils::ImageIndex imageIndex, const utils::vkDefault::VkSemaphores& waitSemaphores, VkFence fence, VkQueue queue, const Drawing& drawing) const;
+    utils::Semaphore draw(utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const;
 };
 
 } // moon::graphicsManager

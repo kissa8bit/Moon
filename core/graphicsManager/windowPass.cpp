@@ -55,9 +55,8 @@ void WindowPass::createCommandBuffers(VkDevice device){
 }
 
 void WindowPass::createSyncObjects(VkDevice device) {
-    signalSemaphores.resize(imageInfo.Count);
-    for (auto& semaphore : signalSemaphores) {
-        semaphore = utils::vkDefault::Semaphore(device);
+    for (uint32_t i = 0; i < imageInfo.Count; i++) {
+        signalSemaphores.emplace_back(device);
     }
 }
 
@@ -65,7 +64,7 @@ VkRenderPass WindowPass::getRenderPass() const {
     return renderPass;
 }
 
-VkSemaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::vkDefault::VkSemaphores& waitSemaphores, VkFence fence, VkQueue queue, const Drawing& drawing) const {
+utils::Semaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, VkQueue queue, const Drawing& drawing) const {
     const auto& commandBuffer = commandBuffers.at(imageIndex.get());
     CHECK(commandBuffer.reset());
     CHECK(commandBuffer.begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
@@ -86,19 +85,20 @@ VkSemaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::vkDefaul
 
     CHECK(commandBuffer.end());
 
-    const std::vector<VkPipelineStageFlags> waitStages(waitSemaphores.size(), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    const auto wait = utils::handles(waitSemaphores);
+    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
     const VkCommandBuffer submitted = commandBuffer;
-    const VkSemaphore signalSemaphore = signalSemaphores.at(imageIndex.get());
+    const auto& signalSemaphore = signalSemaphores.at(imageIndex.get());
 
     VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.waitSemaphoreCount = static_cast<uint32_t>(waitSemaphores.size());
-        submitInfo.pWaitSemaphores = waitSemaphores.data();
+        submitInfo.waitSemaphoreCount = static_cast<uint32_t>(wait.size());
+        submitInfo.pWaitSemaphores = wait.data();
         submitInfo.pWaitDstStageMask = waitStages.data();
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = &submitted;
         submitInfo.signalSemaphoreCount = 1;
-        submitInfo.pSignalSemaphores = &signalSemaphore;
+        submitInfo.pSignalSemaphores = &static_cast<const VkSemaphore&>(signalSemaphore);
     CHECK(vkQueueSubmit(queue, 1, &submitInfo, fence));
 
     return signalSemaphore;

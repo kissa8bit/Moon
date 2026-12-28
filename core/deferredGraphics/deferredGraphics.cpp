@@ -358,7 +358,7 @@ void DeferredGraphics::warnOfSSAOInMedium() const {
     warned = true;
 }
 
-utils::vkDefault::VkSemaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) {
+utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) {
     updateParameters();
 
     if (params.cullingCamera) {

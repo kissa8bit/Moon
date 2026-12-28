@@ -85,14 +85,14 @@ utils::WindowResult GraphicsManager::checkNextFrame(){
 }
 
 utils::WindowResult GraphicsManager::drawFrame(){
-    utils::vkDefault::VkSemaphores semaphores = { imageAvailable.at(resourceIndex.get()) };
+    utils::Semaphores semaphores = { imageAvailable.at(resourceIndex.get()) };
     for (const auto& [graphics, shown] : layers) {
         if (shown) {
             semaphores = graphics->prepare(resourceIndex, semaphores);
         }
     }
 
-    const VkSemaphore windowSemaphore = windowPass.draw(imageIndex, semaphores, frameFinished.at(resourceIndex.get()), device.device()(0,0),
+    const auto windowSemaphore = windowPass.draw(imageIndex, semaphores, frameFinished.at(resourceIndex.get()), device.device()(0,0),
         [this](VkCommandBuffer commandBuffer) {
             for (const auto& [graphics, shown] : layers) {
                 if (shown) {

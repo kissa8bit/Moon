@@ -8,6 +8,7 @@
 #include "device.h"
 #include "instance.h"
 #include "result.h"
+#include "semaphore.h"
 #include "types.h"
 
 namespace moon::utils {
@@ -41,7 +42,7 @@ public:
     // may make more still. info().Count says how many there are.
     // The surface of the window is made with the first reset, or the first one after release.
     void reset(const Instance& instance, const PhysicalDevice* device, Window* window, uint32_t imageCount = autoImageCount);
-    WindowResult present(VkSemaphore waitSemaphore, ImageIndex imageIndex);
+    WindowResult present(const Semaphore& waitSemaphore, ImageIndex imageIndex);
     // before the window loses its surface (a phone app goes to the background): nothing is presented until reset
     void release();
 
@@ -50,7 +51,7 @@ public:
     utils::vkDefault::ImageInfo info() const;
 
     // There is no image if the result is outdated.
-    WindowResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex);
+    WindowResult acquireNextImage(const Semaphore& semaphore, ImageIndex& imageIndex);
 
     std::vector<uint32_t> makeScreenshot(ImageIndex imageIndex = ImageIndex(0)) const;
 };

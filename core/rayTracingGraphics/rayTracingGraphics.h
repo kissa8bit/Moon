@@ -59,7 +59,7 @@ private:
     moon::utils::AttachmentsDatabase    aDatabase;
 
     utils::vkDefault::CommandPool     commandPool;
-    utils::vkDefault::Semaphores      signalSemaphores;
+    utils::Semaphores                 signalSemaphores;
 
     bool bloomEnable = true;
 
@@ -67,7 +67,7 @@ private:
 
     RayTracingLink linkMember;
 
-    utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) override;
+    utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
     void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
 
 public:

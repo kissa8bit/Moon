@@ -7,6 +7,7 @@
 #include <utils/device.h>
 #include <utils/swapChain.h>
 #include <utils/fence.h>
+#include <utils/semaphore.h>
 #include <utils/result.h>
 #include <utils/types.h>
 
@@ -26,7 +27,7 @@ private:
     GraphicsLayers                  layers;
     WindowPass                      windowPass;
 
-    utils::vkDefault::Semaphores    imageAvailable;     // the GPU waits for the image of the window
+    utils::Semaphores               imageAvailable;     // the GPU waits for the image of the window
     utils::Fences                   frameFinished;      // the CPU waits for the frame
 
     utils::ImageIndex imageIndex{0};

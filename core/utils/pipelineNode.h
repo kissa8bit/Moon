@@ -6,6 +6,7 @@
 #include <vulkan.h>
 
 #include "vkdefault.h"
+#include "semaphore.h"
 #include "types.h"
 
 namespace moon::utils {
@@ -13,8 +14,8 @@ namespace moon::utils {
 struct PipelineStage{
     struct Frame {
         std::vector<VkCommandBuffer> commandBuffers;
-        vkDefault::VkSemaphores wait;
-        vkDefault::Semaphores signal;
+        Semaphores wait;
+        Semaphores signal;
     };
     std::vector<Frame> frames;
 
@@ -22,7 +23,7 @@ struct PipelineStage{
     VkQueue queue{VK_NULL_HANDLE};
 
     PipelineStage(const std::vector<const vkDefault::CommandBuffers*>& commandBuffers, VkPipelineStageFlags waitStagesMask, VkQueue queue);
-    VkResult submit(ResourceIndex resourceIndex) const;
+    VkResult submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const;
 
 	bool empty() const;
 };
@@ -34,13 +35,14 @@ private:
     PipelineStages stages;
     PipelineNode* next{nullptr};
 
-    vkDefault::VkSemaphores semaphores(ResourceIndex resourceIndex);
+    Semaphores semaphores(ResourceIndex resourceIndex) const;
 
 public:
     PipelineNode() = default;
     PipelineNode(VkDevice device, PipelineStages&& stages, PipelineNode* next = nullptr);
 
-    vkDefault::VkSemaphores submit(ResourceIndex resourceIndex, const vkDefault::VkSemaphores& externalSemaphore = {});
+    // The first node of a chain waits for externalSemaphores, each next one for the previous.
+    Semaphores submit(ResourceIndex resourceIndex, const Semaphores& externalSemaphores = {}) const;
 };
 
 using PipelineNodes = std::vector<PipelineNode>;

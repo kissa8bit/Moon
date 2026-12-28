@@ -66,7 +66,7 @@ void ImguiGraphics::reset() {
 	isImGuilVulkanInit = true;
 }
 
-utils::vkDefault::VkSemaphores ImguiGraphics::prepare(utils::ResourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) {
+utils::Semaphores ImguiGraphics::prepare(utils::ResourceIndex, const utils::Semaphores& waitSemaphores) {
     return waitSemaphores;
 }
 

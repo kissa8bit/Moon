@@ -42,14 +42,14 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
     commandPool = utils::vkDefault::CommandPool(device->device());
 }
 
-WindowResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) {
+WindowResult SwapChain::present(const Semaphore& waitSemaphore, ImageIndex imageIndex) {
     const VkSwapchainKHR sc = swapChainKHR;
     const uint32_t idx = static_cast<uint32_t>(imageIndex);
 
     VkPresentInfoKHR presentInfo{};
         presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
         presentInfo.waitSemaphoreCount = 1;
-        presentInfo.pWaitSemaphores = &waitSemaphore;
+        presentInfo.pWaitSemaphores = &static_cast<const VkSemaphore&>(waitSemaphore);
         presentInfo.swapchainCount = 1;
         presentInfo.pSwapchains = &sc;
         presentInfo.pImageIndices = &idx;
@@ -69,7 +69,7 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
 
 utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
 
-WindowResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex)
+WindowResult SwapChain::acquireNextImage(const Semaphore& semaphore, ImageIndex& imageIndex)
 {
     uint32_t u32ImageIndex{};
     const VkResult code = vkAcquireNextImageKHR(device->device(), swapChainKHR, UINT64_MAX, semaphore, VK_NULL_HANDLE, &u32ImageIndex);

@@ -4,6 +4,7 @@
 #include <vulkan.h>
 
 #include <utils/device.h>
+#include <utils/semaphore.h>
 #include <utils/types.h>
 #include <utils/vkdefault.h>
 
@@ -47,7 +48,7 @@ protected:
 private:
     // All the module does out of the window: it updates its data and sends its own passes to the queue, to begin after
     // waitSemaphores. Returns those to wait for before the next step; the same ones, if it has sent nothing.
-    virtual utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) = 0;
+    virtual utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) = 0;
     // Only records the commands, into the pass of the window: it has begun already and is link.window.renderPass.
     virtual void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const = 0;
 
