@@ -17,9 +17,7 @@ private:
         utils::vkDefault::ImageView imageView;
     };
 
-    Window* window{ nullptr };
     const PhysicalDevice* device{ nullptr };
-    VkSurfaceKHR surface{ VK_NULL_HANDLE };
     utils::vkDefault::ImageInfo imageInfo;
 
     utils::vkDefault::SwapchainKHR swapChainKHR;
@@ -43,12 +41,9 @@ public:
     // before the surface goes away (a phone app goes to the background): nothing is presented until reset
     void release();
 
-    operator const VkSwapchainKHR&() const;
     const VkImageView& imageView(ImageIndex imageIndex) const;
 
     utils::vkDefault::ImageInfo info() const;
-    VkSurfaceKHR getSurface() const;
-    Window* getWindow() const;
 
     VkResult acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex) const;
 

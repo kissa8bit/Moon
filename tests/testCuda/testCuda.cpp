@@ -138,7 +138,7 @@ void testCuda::create()
     graphics->reset();
 
 #ifdef IMGUI_GRAPHICS
-    gui = std::make_shared<moon::imguiGraphics::ImguiGraphics>(app.getInstance(), app.getImageCount());
+    gui = std::make_shared<moon::imguiGraphics::ImguiGraphics>();
     app.setGraphics(gui.get());
     if (ImGui_ImplGlfw_InitForVulkan(window, true)) {
         gui->reset();

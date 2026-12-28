@@ -18,10 +18,8 @@ using Devices = std::vector<Device>;
 class PhysicalDevice{
 public:
     using Index = uint64_t;
-    using Map = std::map<Index, PhysicalDevice>;
 
     struct Properties {
-        Index index{ 0xFFFFFFFFFFFFFFFF };
         VkPhysicalDeviceType type{ VK_PHYSICAL_DEVICE_TYPE_MAX_ENUM };
         VkPhysicalDeviceFeatures deviceFeatures{};
         std::string name{};

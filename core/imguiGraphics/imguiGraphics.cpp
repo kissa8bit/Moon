@@ -3,13 +3,13 @@
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
 
+#include <graphicsManager/graphicsManager.h>
+
 #include <utils/operations.h>
 
 namespace moon::imguiGraphics {
 
-ImguiGraphics::ImguiGraphics(VkInstance instance, uint32_t imageCount)
-    : instance(instance), imageCount(imageCount)
-{
+ImguiGraphics::ImguiGraphics() {
     setupImguiContext();
 }
 
@@ -44,7 +44,7 @@ void ImguiGraphics::reset() {
     descriptorPool = utils::vkDefault::DescriptorPool(link.device->device(), poolInfo);
 
     ImGui_ImplVulkan_InitInfo initInfo = {};
-        initInfo.Instance = instance;
+        initInfo.Instance = link.manager->getInstance();
         initInfo.PhysicalDevice = *link.device;
         initInfo.Device = link.device->device();
         initInfo.QueueFamily = 0;
@@ -52,8 +52,8 @@ void ImguiGraphics::reset() {
         initInfo.PipelineCache = VK_NULL_HANDLE;
         initInfo.DescriptorPool = descriptorPool;
         initInfo.Subpass = 0;
-        initInfo.MinImageCount = imageCount;
-        initInfo.ImageCount = imageCount;
+        initInfo.MinImageCount = link.manager->getImageCount();
+        initInfo.ImageCount = link.manager->getImageCount();
         initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
         initInfo.Allocator = VK_NULL_HANDLE;
         initInfo.CheckVkResultFn = [](VkResult result){moon::utils::debug::checkResult(result,"");};

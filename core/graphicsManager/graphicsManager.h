@@ -24,8 +24,7 @@ private:
     utils::vkDefault::DebugUtilsMessenger   debugMessenger;
     utils::vkDefault::Surface               surface;
 
-    moon::utils::PhysicalDevice::Map        devices;
-    moon::utils::PhysicalDevice*            activeDevice{nullptr};
+    moon::utils::PhysicalDevice             device;
     moon::utils::SwapChain                  swapChainKHR;
 
     GraphicsLayers                          layers;
@@ -39,12 +38,12 @@ private:
     utils::ResourceIndex resourceIndex{0};
     uint32_t resourceCount{0};
 
-    VkResult createInstance(utils::Window* window);
-    VkResult createDevice(const VkPhysicalDeviceFeatures& deviceFeatures = {});
-    VkResult createSurface(utils::Window* window);
-    VkResult createSwapChain(utils::Window * window, uint32_t imageCount);
-    VkResult createWindowPass();
-    VkResult createSyncObjects();
+    void createInstance(utils::Window* window);
+    void createDevice(const VkPhysicalDeviceFeatures& deviceFeatures);
+    void createSurface(utils::Window* window);
+    void createSwapChain(utils::Window* window);
+    void createWindowPass();
+    void createSyncObjects();
 
     void attach(GraphicsInterface* graphics);
 
@@ -62,10 +61,7 @@ public:
     VkExtent2D              getImageExtent() const;
     utils::ResourceIndex    getResourceIndex() const;
     uint32_t                getResourceCount() const;
-    utils::ImageIndex       getImageIndex() const;
     uint32_t                getImageCount() const;  // the images the swapchain has, not the ones asked for
-
-    void setDevice(utils::PhysicalDevice::Index deviceIndex);
 
     // Links the module to the manager: it is drawn over those linked before, or where the returned layer is told to be:
     //     app.setGraphics(&game);

@@ -221,7 +221,6 @@ PhysicalDevice::PhysicalDevice(VkPhysicalDevice physicalDevice, VkPhysicalDevice
 
     VkPhysicalDeviceProperties physicalDeviceProperties;
     vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
-    props.index = (static_cast<uint64_t>(physicalDeviceProperties.vendorID) << 32) | static_cast<uint64_t>(physicalDeviceProperties.deviceID);
     props.type = physicalDeviceProperties.deviceType;
     props.name = physicalDeviceProperties.deviceName;
 

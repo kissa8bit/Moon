@@ -13,9 +13,6 @@ namespace moon::imguiGraphics {
 
 class ImguiGraphics: public graphicsManager::GraphicsInterface {
 private:
-    VkInstance instance{VK_NULL_HANDLE};
-    uint32_t imageCount{0};
-
     utils::vkDefault::DescriptorPool descriptorPool;
 
 	bool isImGuilVulkanInit{ false };
@@ -26,7 +23,7 @@ private:
     void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
 
 public:
-    ImguiGraphics(VkInstance instance, uint32_t maxImageCount);
+    ImguiGraphics();
     ~ImguiGraphics() override;
 
     void reset() override;

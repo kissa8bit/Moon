@@ -6,14 +6,12 @@
 
 namespace moon::utils {
 
-VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* pwindow, VkSurfaceKHR surfaceKHR, uint32_t imageCount){
+VkResult SwapChain::reset(const PhysicalDevice* pdevice, Window* window, VkSurfaceKHR surface, uint32_t imageCount){
     device = pdevice;
-    window = pwindow;
-    surface = surfaceKHR;
 
     swapChain::SupportDetails supportDetails = swapChain::queryingSupport(*device, surface);
     VkSurfaceFormatKHR surfaceFormat = swapChain::queryingSurfaceFormat(supportDetails.formats);
-    VkSurfaceCapabilitiesKHR capabilities = swapChain::queryingSupport(*device, surface).capabilities;
+    const VkSurfaceCapabilitiesKHR& capabilities = supportDetails.capabilities;
 
     imageInfo.Count = imageCount == autoImageCount ? swapChain::queryingSupportImageCount(*device, surface) : imageCount;
     imageInfo.Count = std::max(imageInfo.Count, capabilities.minImageCount);
@@ -58,11 +56,6 @@ VkResult SwapChain::present(VkSemaphore waitSemaphore, ImageIndex imageIndex) co
 void SwapChain::release() {
     attachments.clear();
     swapChainKHR.destroy();
-    surface = VK_NULL_HANDLE;
-}
-
-SwapChain::operator const VkSwapchainKHR&() const {
-    return swapChainKHR;
 }
 
 const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
@@ -70,8 +63,6 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
 }
 
 utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
-VkSurfaceKHR SwapChain::getSurface() const { return surface;}
-Window* SwapChain::getWindow() const { return window;}
 
 VkResult SwapChain::acquireNextImage(VkSemaphore semaphore, ImageIndex& imageIndex) const
 {
