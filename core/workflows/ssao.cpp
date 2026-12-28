@@ -25,13 +25,11 @@ void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
 
 void SSAOGraphics::createRenderPass()
 {
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.format())
-    };
+    utils::RenderPass::Description description;
+    description.attachments = { utils::Attachments::imageDescription(frame.format()) };
+    description.subpasses = utils::vkDefault::subpassInfos(static_cast<uint32_t>(description.attachments.size()));
 
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
+    auto& dependencies = description.dependencies;
     dependencies.push_back(VkSubpassDependency{});
         dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
         dependencies.back().dstSubpass = 0;
@@ -40,23 +38,7 @@ void SSAOGraphics::createRenderPass()
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
-}
-
-void SSAOGraphics::createFramebuffers()
-{
-    framebuffers.resize(parameters.imageInfo.Count);
-    for(size_t i = 0; i < parameters.imageInfo.Count; i++){
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = 1;
-            framebufferInfo.pAttachments = &frame.imageView(i);
-            framebufferInfo.width = parameters.imageInfo.Extent.width;
-            framebufferInfo.height = parameters.imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
+    pass = utils::RenderPass(device, description, { &frame });
 }
 
 void SSAOGraphics::SSAO::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
@@ -119,12 +101,11 @@ void SSAOGraphics::create(const utils::vkDefault::CommandPool& commandPool, util
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
-        createFramebuffers();
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "ssao/SSAOVert.spv"},
             {workflows::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
         };
-        ssao.create(shaderNames, device, renderPass);
+        ssao.create(shaderNames, device, pass);
         created = true;
     }
 }
@@ -148,18 +129,7 @@ void SSAOGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
     const auto frameNumber = resourceIndex.get();
     if (!created) return;
 
-    std::vector<VkClearValue> clearValues = {frame.clearValue()};
-
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers[frameNumber];
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = parameters.imageInfo.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffers[frameNumber], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    pass.begin(commandBuffers[frameNumber], frameNumber);
 
     if (parameters.enable) {
         SSAOPushConst pushConst{ parameters.kernelSize, parameters.radius, parameters.aoFactor, parameters.aoPower };
@@ -170,7 +140,7 @@ void SSAOGraphics::updateCommandBuffer(utils::ResourceIndex resourceIndex){
         vkCmdDraw(commandBuffers[frameNumber], 6, 1, 0, 0);
     }
 
-    vkCmdEndRenderPass(commandBuffers[frameNumber]);
+    pass.end(commandBuffers[frameNumber]);
 }
 
 } // moon::workflows

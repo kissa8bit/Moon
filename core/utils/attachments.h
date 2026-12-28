@@ -73,6 +73,7 @@ public:
     const VkSampler& sampler() const {return imageSampler;}
     const VkFormat& format() const { return imageInfo.Format; }
     const uint32_t& count() const { return imageInfo.Count; }
+    const utils::vkDefault::ImageInfo& info() const { return imageInfo; }
     const VkClearValue& clearValue() const { return imageClearValue; }
     VkDescriptorImageInfo descriptorImageInfo(size_t i) const {
         VkDescriptorImageInfo imageInfo;

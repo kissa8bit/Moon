@@ -15,6 +15,7 @@ set(SOURCES
     instance.cpp
     fence.cpp
     semaphore.cpp
+    renderPass.cpp
     result.cpp
     vkdefault.cpp
     buffer.cpp
@@ -35,6 +36,7 @@ set(HEADERS
     instance.h
     fence.h
     semaphore.h
+    renderPass.h
     result.h
     vkdefault.h
     buffer.h

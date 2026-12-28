@@ -6,22 +6,18 @@
 namespace moon::graphicsManager {
 
 WindowPass::WindowPass(VkDevice device, const utils::SwapChain& swapChain)
-    : imageInfo(swapChain.info())
 {
-    createRenderPass(device);
-    createFramebuffers(device, swapChain);
-    createCommandBuffers(device);
-    createSyncObjects(device);
+    createRenderPass(device, swapChain);
+    createCommandBuffers(device, swapChain.info().Count);
+    createSyncObjects(device, swapChain.info().Count);
 }
 
-void WindowPass::createRenderPass(VkDevice device) {
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(imageInfo.Format, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
-    };
+void WindowPass::createRenderPass(VkDevice device, const utils::SwapChain& swapChain) {
+    utils::RenderPass::Description description;
+    description.attachments = { utils::Attachments::imageDescription(swapChain.info().Format, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) };
+    description.subpasses = utils::vkDefault::subpassInfos(static_cast<uint32_t>(description.attachments.size()));
 
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
+    auto& dependencies = description.dependencies;
     dependencies.push_back(VkSubpassDependency{});
     dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
     dependencies.back().dstSubpass = 0;
@@ -30,37 +26,21 @@ void WindowPass::createRenderPass(VkDevice device) {
     dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
+    renderPass = utils::RenderPass(device, description, swapChain);
 }
 
-void WindowPass::createFramebuffers(VkDevice device, const utils::SwapChain& swapChain){
-    framebuffers.resize(imageInfo.Count);
-    for (uint32_t i = 0; i < static_cast<uint32_t>(framebuffers.size()); i++) {
-        const VkImageView iv = swapChain.imageView(utils::ImageIndex(i));
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = 1;
-            framebufferInfo.pAttachments = &iv;
-            framebufferInfo.width = imageInfo.Extent.width;
-            framebufferInfo.height = imageInfo.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers.at(i) = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
-}
-
-void WindowPass::createCommandBuffers(VkDevice device){
+void WindowPass::createCommandBuffers(VkDevice device, uint32_t imageCount){
     commandPool = utils::vkDefault::CommandPool(device);
-    commandBuffers = commandPool.allocateCommandBuffers(imageInfo.Count);
+    commandBuffers = commandPool.allocateCommandBuffers(imageCount);
 }
 
-void WindowPass::createSyncObjects(VkDevice device) {
-    for (uint32_t i = 0; i < imageInfo.Count; i++) {
+void WindowPass::createSyncObjects(VkDevice device, uint32_t imageCount) {
+    for (uint32_t i = 0; i < imageCount; i++) {
         signalSemaphores.emplace_back(device);
     }
 }
 
-VkRenderPass WindowPass::getRenderPass() const {
+const utils::RenderPass& WindowPass::getRenderPass() const {
     return renderPass;
 }
 
@@ -69,19 +49,9 @@ utils::Semaphore WindowPass::draw(utils::ImageIndex imageIndex, const utils::Sem
     CHECK(commandBuffer.reset());
     CHECK(commandBuffer.begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT));
 
-    const VkClearValue clearValue{};
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers.at(imageIndex.get());
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = imageInfo.Extent;
-        renderPassInfo.clearValueCount = 1;
-        renderPassInfo.pClearValues = &clearValue;
-
-    vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffer, imageIndex.get());
     drawing(commandBuffer);
-    vkCmdEndRenderPass(commandBuffer);
+    renderPass.end(commandBuffer);
 
     CHECK(commandBuffer.end());
 

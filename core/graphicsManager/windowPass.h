@@ -6,6 +6,7 @@
 #include <vulkan.h>
 
 #include <utils/vkdefault.h>
+#include <utils/renderPass.h>
 #include <utils/swapChain.h>
 #include <utils/fence.h>
 #include <utils/semaphore.h>
@@ -17,18 +18,14 @@ namespace moon::graphicsManager {
 class WindowPass
 {
 private:
-    utils::vkDefault::ImageInfo      imageInfo;
-
-    utils::vkDefault::RenderPass     renderPass;
-    utils::vkDefault::Framebuffers   framebuffers;
+    utils::RenderPass                renderPass;
     utils::vkDefault::CommandPool    commandPool;
     utils::vkDefault::CommandBuffers commandBuffers;
     utils::Semaphores                signalSemaphores;
 
-    void createRenderPass(VkDevice device);
-    void createFramebuffers(VkDevice device, const utils::SwapChain& swapChain);
-    void createCommandBuffers(VkDevice device);
-    void createSyncObjects(VkDevice device);
+    void createRenderPass(VkDevice device, const utils::SwapChain& swapChain);
+    void createCommandBuffers(VkDevice device, uint32_t imageCount);
+    void createSyncObjects(VkDevice device, uint32_t imageCount);
 
 public:
     using Drawing = std::function<void(VkCommandBuffer)>;
@@ -36,7 +33,7 @@ public:
     WindowPass() = default;
     WindowPass(VkDevice device, const utils::SwapChain& swapChain);
 
-    VkRenderPass getRenderPass() const;
+    const utils::RenderPass& getRenderPass() const;
 
     // Records the pass with all that drawing puts into it and sends it to the queue, to begin after waitSemaphores.
     // The returned semaphore and the fence are signaled when the image is ready.

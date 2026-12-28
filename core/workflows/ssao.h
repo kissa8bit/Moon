@@ -1,6 +1,8 @@
 #ifndef MOON_WORKFLOWS_SSAO_H
 #define MOON_WORKFLOWS_SSAO_H
 
+#include <utils/renderPass.h>
+
 #include "workflow.h"
 
 namespace moon::interfaces { class Camera; }
@@ -30,6 +32,7 @@ class SSAOGraphics : public Workflow
 private:
     SSAOParameters& parameters;
     utils::Attachments frame;
+    utils::RenderPass pass;
 
     struct SSAO : public Workbody{
         const SSAOParameters& parameters;
@@ -40,7 +43,6 @@ private:
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();
-    void createFramebuffers();
     void updateCommandBuffer(utils::ResourceIndex resourceIndex) override;
 
 public:
