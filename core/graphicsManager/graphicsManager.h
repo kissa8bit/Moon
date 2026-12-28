@@ -10,7 +10,7 @@
 
 #include "graphicsInterface.h"
 #include "graphicsLayers.h"
-#include "graphicsLinker.h"
+#include "windowPass.h"
 
 namespace moon::graphicsManager {
 
@@ -29,7 +29,7 @@ private:
     moon::utils::SwapChain                  swapChainKHR;
 
     GraphicsLayers                          layers;
-    GraphicsLinker                          linker;
+    WindowPass                              windowPass;
 
     utils::vkDefault::Semaphores            availableSemaphores;
     utils::vkDefault::Fences                fences;
@@ -43,7 +43,7 @@ private:
     VkResult createDevice(const VkPhysicalDeviceFeatures& deviceFeatures = {});
     VkResult createSurface(utils::Window* window);
     VkResult createSwapChain(utils::Window * window, uint32_t imageCount);
-    VkResult createLinker();
+    VkResult createWindowPass();
     VkResult createSyncObjects();
 
     void attach(GraphicsInterface* graphics);
@@ -53,7 +53,7 @@ public:
     static constexpr uint32_t autoImageCount = utils::SwapChain::autoImageCount;
 
     GraphicsManager(utils::Window* window, uint32_t imageCount = autoImageCount, uint32_t resourceCount = 1, const VkPhysicalDeviceFeatures& deviceFeatures = {});
-    // the modules and the linker keep its address
+    // the modules keep its address
     GraphicsManager(const GraphicsManager&) = delete;
     GraphicsManager& operator=(const GraphicsManager&) = delete;
     ~GraphicsManager();

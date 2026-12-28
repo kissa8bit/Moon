@@ -1,13 +1,11 @@
 #ifndef MOON_GRAPHICS_MANAGER_GRAPHICSINTERFACE_H
 #define MOON_GRAPHICS_MANAGER_GRAPHICSINTERFACE_H
 
-#include <vector>
-#include <memory>
-
 #include <vulkan.h>
 
 #include <utils/device.h>
-#include <utils/swapChain.h>
+#include <utils/types.h>
+#include <utils/vkdefault.h>
 
 #include <math/linearAlgebra.h>
 
@@ -20,8 +18,18 @@ struct PositionInWindow {
 
 class GraphicsManager;
 
+// what the pipelines which draw into the window are made for
+struct WindowTarget {
+    VkExtent2D extent{ 0, 0 };
+    VkFormat format{ VK_FORMAT_UNDEFINED };
+    VkRenderPass renderPass{ VK_NULL_HANDLE };
+};
+
 // A module that draws into the window of a manager, see GraphicsManager::setGraphics. Its resources are on the device of
 // the manager: the manager is made before the module and is destroyed after it.
+//
+// The manager makes a frame in two steps: all the shown modules prepare what they have, then all of them draw it in the
+// window, in one pass, one over another.
 class GraphicsInterface{
 protected:
     // The manager the module is linked to and what the module draws with, all of it belongs to that manager. Set by the
@@ -29,20 +37,20 @@ protected:
     struct Link {
         GraphicsManager* manager{ nullptr };
         const utils::PhysicalDevice* device{ nullptr };
-        const utils::SwapChain* swapChain{ nullptr };
         uint32_t resourceCount{ 0 };
-        VkRenderPass renderPass{ VK_NULL_HANDLE };
+        WindowTarget window;
     };
 
     Link link;
     PositionInWindow position;
 
 private:
-    virtual void update(utils::ResourceIndex resourceIndex) = 0;
-    virtual utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore) = 0;
-    virtual void draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const = 0;
+    // All the module does out of the window: it updates its data and sends its own passes to the queue, to begin after
+    // waitSemaphores. Returns those to wait for before the next step; the same ones, if it has sent nothing.
+    virtual utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) = 0;
+    // Only records the commands, into the pass of the window: it has begun already and is link.window.renderPass.
+    virtual void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const = 0;
 
-    friend class GraphicsLinker;
     friend class GraphicsManager;
 
 public:

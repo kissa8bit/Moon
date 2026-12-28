@@ -2,7 +2,6 @@
 
 #include <cstring>
 
-#include <utils/swapChain.h>
 #include <utils/vkdefault.h>
 #include <utils/buffer.h>
 #include <utils/texture.h>
@@ -76,7 +75,7 @@ void RayTracingGraphics::reset()
     emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
-    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, link.swapChain->info().Format, extent, VK_SAMPLE_COUNT_1_BIT };
+    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, link.window.format, extent, VK_SAMPLE_COUNT_1_BIT };
 
     color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
@@ -97,7 +96,7 @@ void RayTracingGraphics::reset()
     bloomGraph->create(commandPool, aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
 
-    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, link.swapChain->info().Format, extent, VK_SAMPLE_COUNT_1_BIT};
+    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, link.window.format, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
     bbGraphics.create(*link.device, link.device->device(), bbInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
@@ -107,15 +106,18 @@ void RayTracingGraphics::reset()
     linkParams.in.bloom = bloomParams.out.bloom;
     linkParams.in.boundingBox = utils::AttachmentName(bbId);
     linkParams.shadersPath = shadersPath;
-    linkParams.imageInfo = utils::vkDefault::ImageInfo{ link.resourceCount, link.swapChain->info().Format, link.swapChain->info().Extent, VK_SAMPLE_COUNT_1_BIT };
+    linkParams.imageInfo = utils::vkDefault::ImageInfo{ link.resourceCount, link.window.format, link.window.extent, VK_SAMPLE_COUNT_1_BIT };
 
-    linkMember = RayTracingLink(link.device->device(), linkParams, link.renderPass, aDatabase);
+    linkMember = RayTracingLink(link.device->device(), linkParams, link.window.renderPass, aDatabase);
 
     rayTracer.create();
 }
 
-utils::vkDefault::VkSemaphores RayTracingGraphics::submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore)
+utils::vkDefault::VkSemaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores)
 {
+    rayTracer.update();
+    bbGraphics.update(resourceIndex);
+
     rayTracer.calculateImage(color.host.data(), bloom.host.data());
 
     color.moveFromHostToHostDevice(extent);
@@ -133,14 +135,14 @@ utils::vkDefault::VkSemaphores RayTracingGraphics::submit(utils::ResourceIndex r
     const utils::vkDefault::CommandBuffers& bloomCommandBuffers = *bloomGraph;
     commandBuffers.push_back(bloomCommandBuffers[resourceIndex.get()]);
 
-    std::vector<VkPipelineStageFlags> waitStages(externalSemaphore.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+    std::vector<VkPipelineStageFlags> waitStages(waitSemaphores.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
     const VkSemaphore signalSem = signalSemaphores.at(resourceIndex.get());
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(externalSemaphore.size());
-    submitInfo.pWaitSemaphores = externalSemaphore.empty() ? nullptr : externalSemaphore.data();
-    submitInfo.pWaitDstStageMask = externalSemaphore.empty() ? nullptr : waitStages.data();
+    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(waitSemaphores.size());
+    submitInfo.pWaitSemaphores = waitSemaphores.empty() ? nullptr : waitSemaphores.data();
+    submitInfo.pWaitDstStageMask = waitSemaphores.empty() ? nullptr : waitStages.data();
     submitInfo.commandBufferCount = static_cast<uint32_t>(commandBuffers.size());
     submitInfo.pCommandBuffers = commandBuffers.data();
     submitInfo.signalSemaphoreCount = 1;
@@ -149,11 +151,6 @@ utils::vkDefault::VkSemaphores RayTracingGraphics::submit(utils::ResourceIndex r
     CHECK(vkQueueWaitIdle(link.device->device()(0, 0)));
 
     return {signalSem};
-}
-
-void RayTracingGraphics::update(utils::ResourceIndex resourceIndex) {
-    rayTracer.update();
-    bbGraphics.update(resourceIndex);
 }
 
 void RayTracingGraphics::setEnableBoundingBox(bool enable){
@@ -273,7 +270,7 @@ void RayTracingGraphics::buildBoundingBoxes(bool primitive, bool tree, bool only
     }
 }
 
-void RayTracingGraphics::draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
+void RayTracingGraphics::drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
     linkMember.draw(commandBuffer, resourceIndex);
 }
 

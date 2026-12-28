@@ -27,10 +27,10 @@ GraphicsManager::~GraphicsManager() {
 void GraphicsManager::reset(utils::Window* window){
     deviceWaitIdle();
     moon::utils::debug::checkResult(createSwapChain(window, imageCount), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
-    moon::utils::debug::checkResult(createLinker(), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
+    moon::utils::debug::checkResult(createWindowPass(), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
     moon::utils::debug::checkResult(createSyncObjects(), "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__));
 
-    // Update renderPass in all graphics after linker recreation
+    // the pass of the window is a new one
     for (const auto& [graphics, shown] : layers) {
         attach(graphics);
         graphics->reset();
@@ -143,13 +143,14 @@ VkResult GraphicsManager::createSwapChain(utils::Window* window, uint32_t imageC
     return swapChainKHR.reset(activeDevice, window, surface, imageCount);
 }
 
-VkResult GraphicsManager::createLinker(){
-    linker = GraphicsLinker(activeDevice->device(), &swapChainKHR, &layers);
+VkResult GraphicsManager::createWindowPass(){
+    windowPass = WindowPass(activeDevice->device(), swapChainKHR);
     return VK_SUCCESS;
 }
 
 void GraphicsManager::attach(GraphicsInterface* graphics) {
-    graphics->link = { this, activeDevice, &swapChainKHR, resourceCount, linker.getRenderPass() };
+    const auto info = swapChainKHR.info();
+    graphics->link = { this, activeDevice, resourceCount, { info.Extent, info.Format, windowPass.getRenderPass() } };
 }
 
 Layer GraphicsManager::setGraphics(GraphicsInterface* graphics){
@@ -210,25 +211,25 @@ VkResult GraphicsManager::checkNextFrame(){
 }
 
 VkResult GraphicsManager::drawFrame(){
+    utils::vkDefault::VkSemaphores semaphores = { availableSemaphores.at(resourceIndex.get()) };
     for (const auto& [graphics, shown] : layers) {
         if (shown) {
-            graphics->update(resourceIndex);
-        }
-    }
-    linker.update(resourceIndex, imageIndex);
-
-    utils::vkDefault::VkSemaphores waitSemaphores = {availableSemaphores.at(resourceIndex.get()) };
-    for (const auto& [graphics, shown] : layers) {
-        if (shown) {
-            waitSemaphores = graphics->submit(resourceIndex, waitSemaphores);
+            semaphores = graphics->prepare(resourceIndex, semaphores);
         }
     }
 
-    VkSemaphore linkerSemaphore = linker.submit(imageIndex, waitSemaphores, fences.at(resourceIndex.get()), activeDevice->device()(0,0));
+    const VkSemaphore windowSemaphore = windowPass.draw(imageIndex, semaphores, fences.at(resourceIndex.get()), activeDevice->device()(0,0),
+        [this](VkCommandBuffer commandBuffer) {
+            for (const auto& [graphics, shown] : layers) {
+                if (shown) {
+                    graphics->drawInWindow(resourceIndex, commandBuffer);
+                }
+            }
+        });
 
     resourceIndex = utils::ResourceIndex((resourceIndex.get() + 1) % resourceCount);
 
-    return swapChainKHR.present(linkerSemaphore, imageIndex);
+    return swapChainKHR.present(windowSemaphore, imageIndex);
 }
 
 VkResult GraphicsManager::deviceWaitIdle() const {

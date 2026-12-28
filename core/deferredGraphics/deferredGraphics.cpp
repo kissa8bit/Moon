@@ -8,7 +8,6 @@
 #include <utils/types.h>
 #include <utils/operations.h>
 #include <utils/texture.h>
-#include <utils/swapChain.h>
 
 namespace moon::deferredGraphics {
 
@@ -257,8 +256,8 @@ void DeferredGraphics::createGraphicsPasses()
         workflow->requestUpdate();
     }
 
-    utils::vkDefault::ImageInfo linkInfo{link.resourceCount, link.swapChain->info().Format, link.swapChain->info().Extent, VK_SAMPLE_COUNT_1_BIT };
-    linkMember = DeferredLink(link.device->device(), params.shadersPath, linkInfo, link.renderPass, position, aDatabase.get(postProcessingParams.out.postProcessing));
+    utils::vkDefault::ImageInfo linkInfo{link.resourceCount, link.window.format, link.window.extent, VK_SAMPLE_COUNT_1_BIT };
+    linkMember = DeferredLink(link.device->device(), params.shadersPath, linkInfo, link.window.renderPass, position, aDatabase.get(postProcessingParams.out.postProcessing));
 }
 
 void DeferredGraphics::createStages()
@@ -338,10 +337,6 @@ void DeferredGraphics::createStages()
     nodes.push_back(utils::PipelineNode(link.device->device(), std::move(copyStages), &nodes.back()));
 }
 
-utils::vkDefault::VkSemaphores DeferredGraphics::submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore) {
-    return nodes.back().submit(resourceIndex, externalSemaphore);
-}
-
 void DeferredGraphics::updateParameters() {
     if (params.blurDepth().isDirty()) {
         const auto blurDepth = params.blurDepth().consume();
@@ -368,7 +363,7 @@ void DeferredGraphics::warnOfSSAOInMedium() const {
     warned = true;
 }
 
-void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
+utils::vkDefault::VkSemaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) {
     updateParameters();
 
     if (params.cullingCamera) {
@@ -404,6 +399,8 @@ void DeferredGraphics::update(utils::ResourceIndex resourceIndex) {
         if (!workflow) continue;
         workflow->update(resourceIndex);
     }
+
+    return nodes.back().submit(resourceIndex, waitSemaphores);
 }
 
 void DeferredGraphics::create(interfaces::Model *pModel){
@@ -644,7 +641,7 @@ workflows::PostProcessingParameters& DeferredGraphics::postProcessingWorkflowPar
     return postProcessingParams;
 }
 
-void DeferredGraphics::draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
+void DeferredGraphics::drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
     linkMember.draw(commandBuffer, resourceIndex);
 }
 

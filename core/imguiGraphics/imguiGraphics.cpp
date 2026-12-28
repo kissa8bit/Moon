@@ -57,7 +57,7 @@ void ImguiGraphics::reset() {
         initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
         initInfo.Allocator = VK_NULL_HANDLE;
         initInfo.CheckVkResultFn = [](VkResult result){moon::utils::debug::checkResult(result,"");};
-        initInfo.RenderPass = link.renderPass;
+        initInfo.RenderPass = link.window.renderPass;
     ImGui_ImplVulkan_Init(&initInfo);
 
     if (!ImGui_ImplVulkan_CreateFontsTexture()) {
@@ -66,14 +66,13 @@ void ImguiGraphics::reset() {
 	isImGuilVulkanInit = true;
 }
 
-void ImguiGraphics::update(utils::ResourceIndex) {}
-
-utils::vkDefault::VkSemaphores ImguiGraphics::submit(utils::ResourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore) {
-    return externalSemaphore;
+utils::vkDefault::VkSemaphores ImguiGraphics::prepare(utils::ResourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) {
+    return waitSemaphores;
 }
 
-void ImguiGraphics::draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const {
-    linkMember.draw(commandBuffer, resourceIndex);
+void ImguiGraphics::drawInWindow(utils::ResourceIndex, VkCommandBuffer commandBuffer) const {
+    ImGui::Render();
+    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
 }
 
 } // moon::imguiGraphics

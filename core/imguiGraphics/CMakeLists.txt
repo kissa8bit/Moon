@@ -11,7 +11,6 @@ set(INCLUDE_DIRS
 
 set(SOURCES
     imguiGraphics.cpp
-    imguiLink.cpp
     ${IMGUI_DIR}/imgui.cpp
     ${IMGUI_DIR}/imgui_draw.cpp
     ${IMGUI_DIR}/imgui_tables.cpp
@@ -23,7 +22,6 @@ set(SOURCES
 
 set(HEADERS
     imguiGraphics.h
-    imguiLink.h
     ${IMGUI_DIR}/imgui.h
     ${IMGUI_DIR}/backends/imgui_impl_vulkan.h
     ${IMGUI_DIR}/backends/imgui_impl_glfw.h

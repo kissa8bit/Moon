@@ -3,15 +3,15 @@ cmake_minimum_required(VERSION 3.14)
 set(SOURCES
     graphicsInterface.cpp
     graphicsLayers.cpp
-    graphicsLinker.cpp
     graphicsManager.cpp
+    windowPass.cpp
 )
 
 set(HEADERS
     graphicsInterface.h
     graphicsLayers.h
-    graphicsLinker.h
     graphicsManager.h
+    windowPass.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

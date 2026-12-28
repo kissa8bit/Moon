@@ -81,8 +81,12 @@ private:
         void render(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffers) const;
 
     private:
-        interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders, const VkPipelineDepthStencilStateCreateInfo& depthStencil,
-                                    VkDevice device, VkRenderPass renderPass) const;
+        interfaces::PipelineDesc createPipeline(
+            const interfaces::ObjectShaders& shaders, 
+            const VkPipelineDepthStencilStateCreateInfo& depthStencil,
+            VkDevice device, 
+            VkRenderPass renderPass
+        ) const;
     } base;
 
     struct OutliningExtension {

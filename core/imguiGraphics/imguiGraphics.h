@@ -9,8 +9,6 @@
 
 #include <graphicsManager/graphicsInterface.h>
 
-#include "imguiLink.h"
-
 namespace moon::imguiGraphics {
 
 class ImguiGraphics: public graphicsManager::GraphicsInterface {
@@ -20,15 +18,12 @@ private:
 
     utils::vkDefault::DescriptorPool descriptorPool;
 
-    ImguiLink linkMember;
-
 	bool isImGuilVulkanInit{ false };
 
     void setupImguiContext();
 
-    void update(utils::ResourceIndex resourceIndex) override;
-    utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore = {}) override;
-    void draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) override;
+    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
 
 public:
     ImguiGraphics(VkInstance instance, uint32_t maxImageCount);

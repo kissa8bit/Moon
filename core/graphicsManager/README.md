@@ -1,6 +1,6 @@
 # Graphics Manager
 
-This modul host all graphics instances inherited from `graphicsInterface`, that throw results of render by linkers (inherited from `linkable`) in common `graphicsLinker` container, each graphics can set own linking shader that makes render in common window, which determines whether the image will overlap the others, will be mixed (also depends on the settings of the linker pipeline) or will be discarded. The instances are layers of the window: each one linked by `setGraphics` is drawn over those linked before. `setGraphics` and `layer` return the `Layer` of an instance, which moves it (`above`, `below`, `toTop`, `toBottom`) or hides and shows it without losing its place:
+This modul host all graphics instances inherited from `GraphicsInterface`. A frame is made in two steps: every instance does its own work out of the window (`prepare`), then all of them draw the results in one common pass into the window, `WindowPass` (`drawInWindow`). Each graphics draws there by its own pipeline, which determines whether the image will overlap the others, will be mixed or will be discarded. The instances are layers of the window: each one linked by `setGraphics` is drawn over those linked before. `setGraphics` and `layer` return the `Layer` of an instance, which moves it (`above`, `below`, `toTop`, `toBottom`) or hides and shows it without losing its place:
 
 ```cpp
 app.setGraphics(&game);

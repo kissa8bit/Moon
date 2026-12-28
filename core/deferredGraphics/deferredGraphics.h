@@ -215,9 +215,8 @@ private:
     void updateParameters();
     void warnOfSSAOInMedium() const;
 
-    void update(utils::ResourceIndex resourceIndex) override;
-    utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore = {}) override;
-    void draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) override;
+    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
 
 public:
     DeferredGraphics(const Parameters& parameters);

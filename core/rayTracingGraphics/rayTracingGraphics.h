@@ -67,9 +67,8 @@ private:
 
     RayTracingLink linkMember;
 
-    void update(utils::ResourceIndex resourceIndex) override;
-    utils::vkDefault::VkSemaphores submit(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& externalSemaphore = {}) override;
-    void draw(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
+    utils::vkDefault::VkSemaphores prepare(utils::ResourceIndex resourceIndex, const utils::vkDefault::VkSemaphores& waitSemaphores) override;
+    void drawInWindow(utils::ResourceIndex resourceIndex, VkCommandBuffer commandBuffer) const override;
 
 public:
     RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent);
