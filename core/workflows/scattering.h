@@ -1,15 +1,17 @@
 #ifndef MOON_WORKFLOWS_SCATTERING_H
 #define MOON_WORKFLOWS_SCATTERING_H
 
-#include "workflow.h"
-
 #include <interfaces/camera.h>
 #include <interfaces/light.h>
 #include <interfaces/medium.h>
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::workflows {
 
-struct ScatteringParameters : workflows::Parameters{
+struct ScatteringParameters : interfaces::WorkflowParameters{
     struct{
         interfaces::Camera** camera{nullptr};
         interfaces::Medium** medium{nullptr};
@@ -21,11 +23,13 @@ struct ScatteringParameters : workflows::Parameters{
     int32_t steps{ 50 };
 };
 
-class Scattering : public Workflow
+class Scattering : public interfaces::Workflow
 {
 private:
     ScatteringParameters& parameters;
     utils::Attachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct Lighting {
         const ScatteringParameters& parameters;

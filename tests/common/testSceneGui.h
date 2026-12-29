@@ -39,7 +39,7 @@ void scaleManipulator(transformational::Object& obj, const char* name, float wid
     }
 }
 
-inline void switcher(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> graphics, const moon::workflows::ParameterName& param, const moon::workflows::WorkflowName& name) {
+inline void switcher(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> graphics, const moon::deferredGraphics::ParameterName& param, const moon::deferredGraphics::WorkflowName& name) {
     if (auto val = graphics->getEnable(param); ImGui::RadioButton(param.get().c_str(), val)) {
         graphics->setEnable(param, !val);
         graphics->requestUpdate(name);

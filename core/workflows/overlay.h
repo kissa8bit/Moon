@@ -3,11 +3,13 @@
 
 #include <vector>
 
-#include "workflow.h"
-
 #include <interfaces/camera.h>
 #include <interfaces/objectShaders.h>
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
 #include <utils/device.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::workflows {
 
@@ -19,7 +21,7 @@ struct OverlayAttachments {
     inline utils::Attachments* operator&() { return &color; }
 };
 
-struct OverlayParameters : workflows::Parameters {
+struct OverlayParameters : interfaces::WorkflowParameters {
     struct {
         const utils::PhysicalDevice* device{ nullptr };     // for what an overlay makes itself: buffers, objects
         interfaces::Camera** camera{ nullptr };
@@ -38,7 +40,7 @@ struct OverlayParameters : workflows::Parameters {
 // much of the frame is covered; they are laid over the frame before the bloom (see
 // deferredGraphics::LayersCombiner). The depth of the scene is tested in the shaders, see
 // shaders/__methods__/overlayOutput.glsl.
-class OverlayGraphics : public Workflow {
+class OverlayGraphics : public interfaces::Workflow {
 protected:
     const OverlayParameters* parameters{ nullptr };
     OverlayAttachments frame;
@@ -59,6 +61,9 @@ protected:
     virtual void draw(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
 private:
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
+
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createDescriptors();
 

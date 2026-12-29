@@ -1,13 +1,16 @@
 #ifndef MOON_WORKFLOWS_SSAO_H
 #define MOON_WORKFLOWS_SSAO_H
 
-#include "workflow.h"
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::interfaces { class Camera; }
 
 namespace moon::workflows {
 
-struct SSAOParameters : workflows::Parameters{
+struct SSAOParameters : interfaces::WorkflowParameters{
     struct{
         interfaces::Camera** camera{nullptr};
         utils::AttachmentName normal;
@@ -25,11 +28,13 @@ struct SSAOParameters : workflows::Parameters{
     float   aoPower    { 4.0f };
 };
 
-class SSAOGraphics : public Workflow
+class SSAOGraphics : public interfaces::Workflow
 {
 private:
     SSAOParameters& parameters;
     utils::Attachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct SSAO {
         const SSAOParameters& parameters;

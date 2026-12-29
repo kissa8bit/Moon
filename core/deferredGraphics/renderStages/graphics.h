@@ -4,8 +4,9 @@
 #include <filesystem>
 #include <unordered_map>
 
-#include <workflows/workflow.h>
-
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
 
@@ -14,13 +15,14 @@
 #include <interfaces/objectShaders.h>
 #include <interfaces/light.h>
 #include <interfaces/medium.h>
+#include <interfaces/workflow.h>
 
 #include "deferredAttachments.h"
 #include "layerIndex.h"
 
 namespace moon::deferredGraphics {
 
-struct GraphicsParameters : workflows::Parameters {
+struct GraphicsParameters : interfaces::WorkflowParameters {
     struct{
         interfaces::Camera** camera{nullptr};
         interfaces::Camera** cullingCamera{nullptr};
@@ -52,11 +54,13 @@ struct GraphicsParameters : workflows::Parameters {
     uint32_t layersCount{ 1 };
 };
 
-class Graphics : public workflows::Workflow
+class Graphics : public interfaces::Workflow
 {
 private:
     GraphicsParameters& parameters;
     DeferredAttachments deferredAttachments;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
     LayerIndex layerIndex{ 0 };
 
     struct Base {

@@ -1,13 +1,16 @@
 #ifndef MOON_WORKFLOWS_SSLR_H
 #define MOON_WORKFLOWS_SSLR_H
 
-#include "workflow.h"
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::interfaces { class Camera; }
 
 namespace moon::workflows {
 
-struct SSLRParameters : workflows::Parameters{
+struct SSLRParameters : interfaces::WorkflowParameters{
     struct{
         interfaces::Camera** camera{nullptr};
         utils::AttachmentName normal;
@@ -19,11 +22,13 @@ struct SSLRParameters : workflows::Parameters{
     }out;
 };
 
-class SSLRGraphics : public Workflow
+class SSLRGraphics : public interfaces::Workflow
 {
 private:
     SSLRParameters& parameters;
     utils::Attachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct SSLR {
         const SSLRParameters& parameters;

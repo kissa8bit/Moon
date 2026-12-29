@@ -1,11 +1,14 @@
 #ifndef MOON_WORKFLOWS_BLUR_H
 #define MOON_WORKFLOWS_BLUR_H
 
-#include "workflow.h"
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::workflows {
 
-struct GaussianBlurParameters : workflows::Parameters {
+struct GaussianBlurParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName color;
         utils::AttachmentName depth;
@@ -17,13 +20,15 @@ struct GaussianBlurParameters : workflows::Parameters {
 };
 
 // Along x and then along y: two passes into two images, both of one kind.
-class GaussianBlur : public Workflow
+class GaussianBlur : public interfaces::Workflow
 {
 private:
     GaussianBlurParameters& parameters;
     utils::Attachments bufferAttachment;        // blurred along x, the pass along y reads it
-    utils::Framebuffers bufferFramebuffers;
+    utils::Framebuffers bufferFramebuffers;     // of the same pass
     utils::Attachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct Blur {
         const GaussianBlurParameters& parameters;

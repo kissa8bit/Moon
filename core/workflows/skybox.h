@@ -1,11 +1,13 @@
 #ifndef MOON_WORKFLOWS_SKYBOX_H
 #define MOON_WORKFLOWS_SKYBOX_H
 
-#include "workflow.h"
-
 #include <interfaces/camera.h>
 #include <interfaces/medium.h>
 #include <interfaces/object.h>
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::workflows {
 
@@ -22,7 +24,7 @@ struct SkyboxAttachments
     }
 };
 
-struct SkyboxParameters : workflows::Parameters {
+struct SkyboxParameters : interfaces::WorkflowParameters {
     struct{
         interfaces::Camera** camera{nullptr};
         interfaces::Medium** medium{nullptr};
@@ -33,11 +35,13 @@ struct SkyboxParameters : workflows::Parameters {
     }out;
 };
 
-class SkyboxGraphics : public Workflow
+class SkyboxGraphics : public interfaces::Workflow
 {
 private:
     SkyboxParameters& parameters;
     SkyboxAttachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct Skybox {
         const SkyboxParameters& parameters;

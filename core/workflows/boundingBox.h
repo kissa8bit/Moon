@@ -1,14 +1,16 @@
 #ifndef MOON_WORKFLOWS_BOUNDINGBOX_H
 #define MOON_WORKFLOWS_BOUNDINGBOX_H
 
-#include "workflow.h"
-
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 namespace moon::workflows {
 
-struct BoundingBoxParameters : workflows::Parameters {
+struct BoundingBoxParameters : interfaces::WorkflowParameters {
     struct{
         interfaces::Camera** camera{nullptr};
         utils::AttachmentName depth;
@@ -19,11 +21,13 @@ struct BoundingBoxParameters : workflows::Parameters {
     }out;
 };
 
-class BoundingBoxGraphics : public Workflow
+class BoundingBoxGraphics : public interfaces::Workflow
 {
 private:
     BoundingBoxParameters& parameters;
     utils::Attachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct BoundingBox {
         const BoundingBoxParameters& parameters;

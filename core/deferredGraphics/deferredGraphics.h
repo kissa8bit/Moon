@@ -1,11 +1,15 @@
 #ifndef MOON_DEFERRED_GRAPHICS_DEFERREDGRAPHICS_H
 #define MOON_DEFERRED_GRAPHICS_DEFERREDGRAPHICS_H
 
+#include <memory>
+#include <unordered_map>
+#include <unordered_set>
+
 #include <graphicsManager/graphicsInterface.h>
 
 #include <math/linearAlgebra.h>
 
-#include <workflows/workflow.h>
+#include <interfaces/workflow.h>
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/light.h>
@@ -36,6 +40,17 @@
 
 namespace moon::deferredGraphics {
 
+struct WorkflowNameTag {};
+struct ParameterNameTag {};
+
+using WorkflowName = utils::Name<WorkflowNameTag>;
+using ParameterName = utils::Name<ParameterNameTag>;
+
+using WorkflowNames = std::unordered_set<WorkflowName>;
+using WorkflowsMap = std::unordered_map<WorkflowName, std::shared_ptr<interfaces::Workflow>>;
+using CommandsMap = std::unordered_map<WorkflowName, utils::RecordedCommands>;
+using ParametersMap = std::unordered_map<ParameterName, interfaces::WorkflowParameters*>;
+
 struct Names {
     static inline const utils::ImageName whiteTexture{ "white" };
     static inline const utils::ImageName blackTexture{ "black" };
@@ -44,8 +59,8 @@ struct Names {
 	static inline const interfaces::Light* nullDepthMapKey = nullptr;
 
     struct MainGraphics {
-        static inline const workflows::WorkflowName name{ "MainGraphics" };
-        static inline const workflows::ParameterName param{ "MainGraphics" };
+        static inline const WorkflowName name{ "MainGraphics" };
+        static inline const ParameterName param{ "MainGraphics" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName image{ prefix + "image" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
@@ -59,80 +74,80 @@ struct Names {
     };
 
     struct LayersCombiner {
-        static inline const workflows::WorkflowName name{ "LayersCombiner" };
-        static inline const workflows::ParameterName param{ "LayersCombiner" };
+        static inline const WorkflowName name{ "LayersCombiner" };
+        static inline const ParameterName param{ "LayersCombiner" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
     };
 
     struct Bloom {
-        static inline const workflows::WorkflowName name{ "Bloom" };
-        static inline const workflows::ParameterName param{ "Bloom" };
+        static inline const WorkflowName name{ "Bloom" };
+        static inline const ParameterName param{ "Bloom" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct Blur {
-        static inline const workflows::WorkflowName name{ "Blur" };
-        static inline const workflows::ParameterName param{ "Blur" };
+        static inline const WorkflowName name{ "Blur" };
+        static inline const ParameterName param{ "Blur" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct Skybox {
-        static inline const workflows::WorkflowName name{ "Skybox" };
-        static inline const workflows::ParameterName param{ "Skybox" };
+        static inline const WorkflowName name{ "Skybox" };
+        static inline const ParameterName param{ "Skybox" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
     };
 
     struct SSLR {
-        static inline const workflows::WorkflowName name{ "SSLR" };
-        static inline const workflows::ParameterName param{ "SSLR" };
+        static inline const WorkflowName name{ "SSLR" };
+        static inline const ParameterName param{ "SSLR" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct SSAO {
-        static inline const workflows::WorkflowName name{ "SSAO" };
-        static inline const workflows::ParameterName param{ "SSAO" };
+        static inline const WorkflowName name{ "SSAO" };
+        static inline const ParameterName param{ "SSAO" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct Shadow {
-        static inline const workflows::WorkflowName name{ "Shadow" };
-        static inline const workflows::ParameterName param{ "Shadow" };
+        static inline const WorkflowName name{ "Shadow" };
+        static inline const ParameterName param{ "Shadow" };
     };
 
     struct Scattering {
-        static inline const workflows::WorkflowName name{ "Scattering" };
-        static inline const workflows::ParameterName param{ "Scattering" };
+        static inline const WorkflowName name{ "Scattering" };
+        static inline const ParameterName param{ "Scattering" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct BoundingBox {
-        static inline const workflows::WorkflowName name{ "BoundingBox" };
-        static inline const workflows::ParameterName param{ "BoundingBox" };
+        static inline const WorkflowName name{ "BoundingBox" };
+        static inline const ParameterName param{ "BoundingBox" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     // the overlay of the application, see DeferredGraphics::bind
     struct Overlay {
-        static inline const workflows::WorkflowName name{ "Overlay" };
-        static inline const workflows::ParameterName param{ "Overlay" };
+        static inline const WorkflowName name{ "Overlay" };
+        static inline const ParameterName param{ "Overlay" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName color{ prefix + "color" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
     };
 
     struct Selector {
-        static inline const workflows::WorkflowName name{ "Selector" };
-        static inline const workflows::ParameterName param{ "Selector" };
+        static inline const WorkflowName name{ "Selector" };
+        static inline const ParameterName param{ "Selector" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
     };
@@ -150,7 +165,7 @@ struct Parameters {
     interfaces::Medium*         mediumObject{ nullptr };
     uint32_t                    layersCount{ 1 };
     bool                        disableFaceCulling{ false };
-    workflows::WorkflowNames    workflowsToAllocate;
+    WorkflowNames               workflowsToAllocate;
 
     struct {
         utils::DirtyValue<float>    bloomThreshold{ 1.0f };
@@ -168,9 +183,9 @@ private:
     Parameters params;
 
     // only those of workflowsToAllocate, both by the same names
-    workflows::WorkflowsMap workflows;
-    std::unordered_map<workflows::WorkflowName, utils::RecordedCommands> commands;
-    workflows::ParametersMap workflowsParameters;
+    WorkflowsMap workflows;
+    CommandsMap commands;
+    ParametersMap workflowsParameters;
 
     utils::CommandPool commandPool;
     utils::CommandBuffers copyCommandBuffers;
@@ -219,9 +234,9 @@ public:
 
     void reset() override;
 
-    bool getEnable(const workflows::ParameterName& name);
-    DeferredGraphics& setEnable(const workflows::ParameterName& name, bool enable);
-    DeferredGraphics& requestUpdate(const workflows::WorkflowName& name);
+    bool getEnable(const ParameterName& name);
+    DeferredGraphics& setEnable(const ParameterName& name, bool enable);
+    DeferredGraphics& requestUpdate(const WorkflowName& name);
     DeferredGraphics& requestUpdate();
 
     Parameters& parameters();

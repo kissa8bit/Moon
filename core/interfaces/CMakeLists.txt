@@ -7,6 +7,7 @@ set(SOURCES
     model.cpp
     object.cpp
     objectShaders.cpp
+    workflow.cpp
 )
 
 set(HEADERS
@@ -16,6 +17,7 @@ set(HEADERS
     model.h
     object.h
     objectShaders.h
+    workflow.h
     masksGeneration.h
 )
 

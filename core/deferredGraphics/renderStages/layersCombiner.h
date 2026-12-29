@@ -1,7 +1,10 @@
 #ifndef MOON_DEFERRED_GRAPHICS_RENDER_STAGES_LAYERSCOMBINER_H
 #define MOON_DEFERRED_GRAPHICS_RENDER_STAGES_LAYERSCOMBINER_H
 
-#include <workflows/workflow.h>
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
+#include <utils/renderPass.h>
 
 #include "layerIndex.h"
 
@@ -15,7 +18,7 @@ struct LayersCombinerAttachments{
     inline utils::Attachments* operator&(){ return &color;}
 };
 
-struct LayersCombinerParameters : workflows::Parameters {
+struct LayersCombinerParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName color;
         utils::AttachmentName bloom;
@@ -42,11 +45,13 @@ struct LayersCombinerParameters : workflows::Parameters {
     float bloomThreshold{ 1.0f };
 };
 
-class LayersCombiner : public workflows::Workflow
+class LayersCombiner : public interfaces::Workflow
 {
 private:
     LayersCombinerParameters& parameters;
     LayersCombinerAttachments frame;
+    utils::RenderPass renderPass;
+    utils::Framebuffers framebuffers;
 
     struct Combiner {
         const LayersCombinerParameters& parameters;

@@ -1,13 +1,14 @@
 #ifndef MOON_WORKFLOWS_SELECTOR_H
 #define MOON_WORKFLOWS_SELECTOR_H
 
-#include "workflow.h"
-
+#include <interfaces/workflow.h>
 #include <utils/cursor.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
 
 namespace moon::workflows {
 
-struct SelectorParameters : workflows::Parameters {
+struct SelectorParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName normal;
         utils::AttachmentName depth;
@@ -15,7 +16,7 @@ struct SelectorParameters : workflows::Parameters {
     }in;
 };
 
-class SelectorGraphics : public Workflow
+class SelectorGraphics : public interfaces::Workflow
 {
 private:
     SelectorParameters& parameters;

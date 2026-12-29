@@ -1,11 +1,13 @@
 #ifndef MOON_WORKFLOWS_BLOOM_H
 #define MOON_WORKFLOWS_BLOOM_H
 
-#include "workflow.h"
+#include <interfaces/workflow.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
 
 namespace moon::workflows {
 
-struct BloomParameters : workflows::Parameters {
+struct BloomParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName bloom;
     }in;
@@ -23,7 +25,7 @@ struct BloomParameters : workflows::Parameters {
     VkImageLayout inputImageLayout{ VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 };
 
-class BloomGraphics : public Workflow
+class BloomGraphics : public interfaces::Workflow
 {
 private:
     BloomParameters& parameters;

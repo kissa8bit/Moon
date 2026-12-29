@@ -28,7 +28,7 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     (workflowsParameters[Names::Overlay::param] = &overlayParams)->enable = true;
 
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
-        const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
+        const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
         params.workflowsToAllocate.insert(key);
     }
     params.workflowsToAllocate.insert(Names::LayersCombiner::name);
@@ -107,8 +107,8 @@ void DeferredGraphics::createGraphicsPasses()
     // LayersCombiner). An allocated workflow counts even while disabled: enable is switched on the fly, the
     // allocation changes only by reset, which comes here again. A workflow that reads the G-buffer must be
     // added here, or it reads what was never stored.
-    const auto allocated = [this](std::initializer_list<workflows::WorkflowName> names) {
-        return std::any_of(names.begin(), names.end(), [this](const workflows::WorkflowName& name) {
+    const auto allocated = [this](std::initializer_list<WorkflowName> names) {
+        return std::any_of(names.begin(), names.end(), [this](const WorkflowName& name) {
             return params.workflowsToAllocate.count(name) > 0; });
     };
     const auto l0 = layerPrefix(LayerIndex(0));
@@ -212,11 +212,11 @@ void DeferredGraphics::createGraphicsPasses()
     workflows.clear();
     commands.clear();
 
-    const auto add = [&](const workflows::WorkflowName& name, std::shared_ptr<workflows::Workflow> workflow) {
+    const auto add = [&](const WorkflowName& name, std::shared_ptr<interfaces::Workflow> workflow) {
         if (allocated({ name })) workflows[name] = std::move(workflow);
     };
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
-        const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
+        const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
         add(key, std::make_shared<Graphics>(graphicsParams, i, &objects, &lights, &depthMaps));
     };
     add(Names::LayersCombiner::name, std::make_shared<LayersCombiner>(layersCombinerParams));
@@ -262,7 +262,7 @@ void DeferredGraphics::createStages()
     nodes.clear();
     nodes.reserve(6);
 
-    auto getCommandBuffers = [&](const std::vector<workflows::WorkflowName>& names) {
+    auto getCommandBuffers = [&](const std::vector<WorkflowName>& names) {
         std::vector<utils::CommandBuffers> res;
         for (const auto& name : names) {
             if (const auto found = commands.find(name); found != commands.end()) {
@@ -306,9 +306,9 @@ void DeferredGraphics::createStages()
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     addNode(std::move(preCombinedStages));
 
-    std::vector<workflows::WorkflowName> deferredStagesNames;
+    std::vector<WorkflowName> deferredStagesNames;
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
-        const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
+        const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
         deferredStagesNames.push_back(key);
     };
     utils::PipelineStages deferredStages;
@@ -567,8 +567,8 @@ bool DeferredGraphics::remove(utils::Cursor* cursor) {
 	return res;
 }
 
-DeferredGraphics& DeferredGraphics::requestUpdate(const workflows::WorkflowName& name) {
-    auto request = [&](const workflows::WorkflowName& workflowName) {
+DeferredGraphics& DeferredGraphics::requestUpdate(const WorkflowName& name) {
+    auto request = [&](const WorkflowName& workflowName) {
         if (const auto found = workflows.find(workflowName); found != workflows.end()) {
             found->second->updateScene();
             commands.at(workflowName).requestUpdate();
@@ -577,7 +577,7 @@ DeferredGraphics& DeferredGraphics::requestUpdate(const workflows::WorkflowName&
 
     if (name == Names::MainGraphics::name) {
         for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
-            const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
+            const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
             request(key);
         };
     }
@@ -595,7 +595,7 @@ DeferredGraphics& DeferredGraphics::requestUpdate() {
     return *this;
 }
 
-DeferredGraphics& DeferredGraphics::setEnable(const workflows::ParameterName& name, bool enable){
+DeferredGraphics& DeferredGraphics::setEnable(const ParameterName& name, bool enable){
     if (workflowsParameters.find(name) == workflowsParameters.end()) {
         return *this;
     }
@@ -606,7 +606,7 @@ DeferredGraphics& DeferredGraphics::setEnable(const workflows::ParameterName& na
     return *this;
 }
 
-bool DeferredGraphics::getEnable(const workflows::ParameterName& name){
+bool DeferredGraphics::getEnable(const ParameterName& name){
     if (workflowsParameters.find(name) == workflowsParameters.end()) {
         return false;
     }
