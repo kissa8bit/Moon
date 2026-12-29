@@ -1,6 +1,7 @@
 #ifndef GRAPHICSMANAGER_GRAPHICSMANAGER_H
 #define GRAPHICSMANAGER_GRAPHICSMANAGER_H
 
+#include <utils/commandPool.h>
 #include <utils/instance.h>
 #include <utils/device.h>
 #include <utils/swapChain.h>
@@ -25,7 +26,11 @@ private:
     GraphicsLayers                  layers;
     WindowPass                      windowPass;
 
+    utils::CommandPool              commandPool;
+    utils::CommandBuffers           commandBuffers;     // the pass of the window
+
     utils::Semaphores               imageAvailable;     // the GPU waits for the image of the window
+    utils::Semaphores               imageDrawn;         // the window waits for its image, by the number of the image
     utils::Fences                   frameFinished;      // the CPU waits for the frame
 
     utils::ImageIndex imageIndex{0};

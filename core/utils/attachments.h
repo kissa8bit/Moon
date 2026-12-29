@@ -37,9 +37,6 @@ struct Attachment {
     void blitDown(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor);
     void blitUp(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor);
     void downscale(VkCommandBuffer commandBuffer, Attachment& intermBfr, size_t count, float factor);
-
-    static VkAttachmentDescription imageDescription(VkFormat format);
-    static VkAttachmentDescription imageDescription(VkFormat format, VkImageLayout layout);
 };
 
 class Attachments {
@@ -82,11 +79,6 @@ public:
         imageInfo.sampler = sampler();
         return imageInfo;
     }
-
-    static VkAttachmentDescription imageDescription(VkFormat format);
-    static VkAttachmentDescription imageDescription(VkFormat format, VkImageLayout layout);
-    static VkAttachmentDescription depthStencilDescription(VkFormat format);
-    static VkAttachmentDescription depthDescription(VkFormat format);
 };
 
 void createAttachments(

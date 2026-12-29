@@ -38,8 +38,6 @@ private:
     }box;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void createRenderPass();
-    void createFramebuffers();
     void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:

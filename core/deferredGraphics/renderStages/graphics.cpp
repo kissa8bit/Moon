@@ -26,23 +26,23 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     // the dark colours need more of the 8 bits: a linear one goes by steps there, seen as stripes where it is brightly lit
     const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
 
-    deferredAttachments.image() = utils::Attachments(physicalDevice, device, f16Info, usage);
-    deferredAttachments.bloom() = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-    deferredAttachments.normal() = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-    deferredAttachments.color() = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+    deferredAttachments.image = utils::Attachments(physicalDevice, device, f16Info, usage);
+    deferredAttachments.bloom = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+    deferredAttachments.normal = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+    deferredAttachments.color = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
     // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
-    deferredAttachments.emission() = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+    deferredAttachments.emission = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
 
     const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent, parameters.imageInfo.Samples };
-    deferredAttachments.depth() = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
+    deferredAttachments.depth = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
 
     const auto pref = layerPrefix(layerIndex);
-    aDatabase.addAttachmentData(pref + parameters.out.image, &deferredAttachments.image());
-    aDatabase.addAttachmentData(pref + parameters.out.bloom, &deferredAttachments.bloom());
-    aDatabase.addAttachmentData(pref + parameters.out.normal, &deferredAttachments.normal());
-    aDatabase.addAttachmentData(pref + parameters.out.color, &deferredAttachments.color());
-    aDatabase.addAttachmentData(pref + parameters.out.emission, &deferredAttachments.emission());
-    aDatabase.addAttachmentData(pref + parameters.out.depth, &deferredAttachments.depth());
+    aDatabase.addAttachmentData(pref + parameters.out.image, &deferredAttachments.image);
+    aDatabase.addAttachmentData(pref + parameters.out.bloom, &deferredAttachments.bloom);
+    aDatabase.addAttachmentData(pref + parameters.out.normal, &deferredAttachments.normal);
+    aDatabase.addAttachmentData(pref + parameters.out.color, &deferredAttachments.color);
+    aDatabase.addAttachmentData(pref + parameters.out.emission, &deferredAttachments.emission);
+    aDatabase.addAttachmentData(pref + parameters.out.depth, &deferredAttachments.depth);
 }
 
 void Graphics::createRenderPass()
@@ -50,93 +50,14 @@ void Graphics::createRenderPass()
     // what nobody reads after the pass is not written out of it
     const bool first = layerIndex == LayerIndex(0);
     const bool beforeNext = layerIndex.get() + 1 < parameters.layersCount;
-    const auto kept = [](VkAttachmentDescription description, bool store) {
-        if (!store) description.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-        return description;
-    };
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(deferredAttachments.image().format()),
-        utils::Attachments::imageDescription(deferredAttachments.bloom().format()),
-        kept(utils::Attachments::imageDescription(deferredAttachments.normal().format()), first && parameters.readAfterPass.normal),
-        kept(utils::Attachments::imageDescription(deferredAttachments.color().format()), (first && parameters.readAfterPass.color) || beforeNext),
-        kept(utils::Attachments::imageDescription(deferredAttachments.emission().format()), first && parameters.readAfterPass.emission),
-        kept(utils::Attachments::depthStencilDescription(deferredAttachments.depth().format()), (first && parameters.readAfterPass.depth) || beforeNext)
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos;
-
-    auto& geometry = subpassInfos.emplace_back();
-    geometry.out = {
-        VkAttachmentReference{DeferredAttachments::normalIndex(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::colorIndex(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::emissionIndex(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}
-    };
-    geometry.depth = {
-        VkAttachmentReference{DeferredAttachments::depthIndex(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL}
-    };
-
-    auto& lighting = subpassInfos.emplace_back();
-    lighting.out = {
-        VkAttachmentReference{DeferredAttachments::imageIndex(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::bloomIndex(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}
-    };
-    lighting.in = {
-        VkAttachmentReference{DeferredAttachments::normalIndex(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::colorIndex(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::emissionIndex(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-        VkAttachmentReference{DeferredAttachments::depthIndex(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL}
-    };
-    lighting.depth = {
-        VkAttachmentReference{DeferredAttachments::depthIndex(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL}
-    };
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().dstSubpass = 0;
-        dependencies.back().srcStageMask =  VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT| VK_PIPELINE_STAGE_HOST_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_HOST_WRITE_BIT;
-        dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_VERTEX_INPUT_BIT|
-                                            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT|
-                                            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT|
-                                            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT|
-                                            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT|
-                                            VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT|
-                                            VK_ACCESS_UNIFORM_READ_BIT|
-                                            VK_ACCESS_INDEX_READ_BIT|
-                                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
-                                            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = 0;
-        dependencies.back().dstSubpass = 1;
-        dependencies.back().srcStageMask =  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT|
-                                            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT|
-                                            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
-                                            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT|
-                                            VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT|
-                                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
-                                            VK_ACCESS_UNIFORM_READ_BIT;
-    // the next layer reads the color and the depth of this one, both are sent to the queue at once
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = 1;
-        dependencies.back().dstSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().srcStageMask =  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT|
-                                            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT|
-                                            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
-                                            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void Graphics::createFramebuffers() {
-    framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
+    renderPass = utils::RenderPass::deferred(device,
+        { deferredAttachments.image.format(), deferredAttachments.bloom.format() },
+        {
+            { deferredAttachments.normal.format(), first && parameters.readAfterPass.normal },
+            { deferredAttachments.color.format(), (first && parameters.readAfterPass.color) || beforeNext },
+            { deferredAttachments.emission.format(), first && parameters.readAfterPass.emission }
+        },
+        { deferredAttachments.depth.format(), (first && parameters.readAfterPass.depth) || beforeNext });
 }
 
 // the sets of the passes, the pipelines are made for them; the outlining and the ambient light take those of their parents
@@ -195,7 +116,7 @@ void Graphics::create(const utils::CommandPool& commandPool, utils::AttachmentsD
     if(!created){
         createAttachments(aDatabase);
         createRenderPass();
-        createFramebuffers();
+        framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
         createDescriptors();
         createPipelines();
         created = true;

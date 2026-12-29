@@ -145,7 +145,6 @@ private:
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();
-    void createFramebuffers();
     void createDescriptors();
     void createPipelines();
 

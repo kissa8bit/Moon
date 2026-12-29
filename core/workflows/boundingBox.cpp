@@ -16,29 +16,6 @@ void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabas
     aDatabase.addAttachmentData(parameters.out.boundingBox, &frame);
 }
 
-void BoundingBoxGraphics::createRenderPass(){
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.format())
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-    dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependencies.back().dstSubpass = 0;
-    dependencies.back().srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-    dependencies.back().srcAccessMask = 0;
-    dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void BoundingBoxGraphics::createFramebuffers(){
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-}
-
 void BoundingBoxGraphics::BoundingBox::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -109,8 +86,8 @@ void BoundingBoxGraphics::create(const utils::CommandPool& commandPool, utils::A
     commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
-        createRenderPass();
-        createFramebuffers();
+        renderPass = utils::RenderPass::color(device, { frame.format() });
+        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},
             {workflows::ShaderType::Fragment, "boundingBox/boundingBoxFrag.spv"}

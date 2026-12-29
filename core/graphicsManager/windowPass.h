@@ -1,43 +1,31 @@
 #ifndef MOON_GRAPHICS_MANAGER_WINDOWPASS_H
 #define MOON_GRAPHICS_MANAGER_WINDOWPASS_H
 
-#include <functional>
-
-#include <utils/commandPool.h>
+#include <utils/commandBuffer.h>
 #include <utils/device.h>
 #include <utils/renderPass.h>
 #include <utils/swapChain.h>
-#include <utils/fence.h>
-#include <utils/queue.h>
-#include <utils/semaphore.h>
 #include <utils/types.h>
 
 namespace moon::graphicsManager {
 
-// The last pass of a frame, into the image of the swapchain which goes to the screen.
+// The last pass of a frame, into the image of the swapchain which goes to the screen. What is drawn is recorded between
+// begin and end.
 class WindowPass
 {
 private:
-    utils::RenderPass                renderPass;
-    utils::Framebuffers              framebuffers;
-    utils::CommandPool               commandPool;
-    utils::CommandBuffers            commandBuffers;
-    utils::Semaphores                signalSemaphores;
-
-    void create(const utils::Device& device, const utils::SwapChain& swapChain, uint32_t resourceCount);
+    utils::RenderPass   renderPass;
+    utils::Framebuffers framebuffers;
 
 public:
-    using Drawing = std::function<void(const utils::FrameCommandBuffer&)>;
-
     WindowPass() = default;
-    WindowPass(const utils::Device& device, const utils::SwapChain& swapChain, uint32_t resourceCount);
+    WindowPass(const utils::Device& device, const utils::SwapChain& swapChain);
 
     // for the pipelines which draw into the window; the pass in it is of this object
     utils::RenderTarget getTarget() const;
 
-    // Records the pass with all that drawing puts into it and sends it to the queue, to begin after waitSemaphores.
-    // The returned semaphore and the fence are signaled when the image is ready.
-    utils::Semaphore draw(utils::ResourceIndex resourceIndex, utils::ImageIndex imageIndex, const utils::Semaphores& waitSemaphores, const utils::Fence& fence, const utils::Queue& queue, const Drawing& drawing) const;
+    void begin(const utils::CommandBuffer& commandBuffer, utils::ImageIndex imageIndex) const;
+    void end(const utils::CommandBuffer& commandBuffer) const;
 };
 
 } // moon::graphicsManager

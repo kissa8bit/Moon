@@ -18,40 +18,6 @@ void BoundingBoxGraphics::createAttachments() {
     frame = moon::utils::Attachments(physicalDevice, device, image);
 }
 
-void BoundingBoxGraphics::BoundingBoxGraphics::createRenderPass(){
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        moon::utils::Attachments::imageDescription(image.Format)
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(attachments.size());
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().dstSubpass = 0;
-        dependencies.back().srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_MEMORY_READ_BIT;
-        dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    renderPass = utils::vkDefault::RenderPass(device, attachments, subpassInfos, dependencies);
-}
-
-void BoundingBoxGraphics::createFramebuffers(){
-    framebuffers.resize(image.Count);
-    for(size_t i = 0; i < image.Count; i++){
-        std::vector<VkImageView> pAttachments = {frame.imageView(i)};
-        VkFramebufferCreateInfo framebufferInfo{};
-            framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
-            framebufferInfo.attachmentCount = static_cast<uint32_t>(pAttachments.size());
-            framebufferInfo.pAttachments = pAttachments.data();
-            framebufferInfo.width = image.Extent.width;
-            framebufferInfo.height = image.Extent.height;
-            framebufferInfo.layers = 1;
-        framebuffers[i] = utils::vkDefault::Framebuffer(device, framebufferInfo);
-    }
-}
-
 void BoundingBoxGraphics::createDescriptorSetLayout(){
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(moon::utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -140,8 +106,8 @@ void BoundingBoxGraphics::create(VkPhysicalDevice physicalDevice, VkDevice devic
     }
 
     createAttachments();
-    createRenderPass();
-    createFramebuffers();
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     createDescriptorSetLayout();
     createPipeline();
     createDescriptors();
@@ -174,18 +140,8 @@ void BoundingBoxGraphics::render(const moon::utils::FrameCommandBuffer& commandB
     if(!enable) return;
 
     const auto imageIndex = commandBuffer.resourceIndex().get();
-    std::vector<VkClearValue> clearValues = {frame.clearValue()};
 
-    VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = renderPass;
-        renderPassInfo.framebuffer = framebuffers[imageIndex];
-        renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = image.Extent;
-        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
-
-    vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    renderPass.begin(commandBuffer, framebuffers, imageIndex);
 
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets[imageIndex], 0, NULL);
@@ -194,7 +150,7 @@ void BoundingBoxGraphics::render(const moon::utils::FrameCommandBuffer& commandB
         vkCmdDraw(commandBuffer, 24, 1, 0, 0);
     }
 
-    vkCmdEndRenderPass(commandBuffer);
+    renderPass.end(commandBuffer);
 }
 
 const moon::utils::Attachments& BoundingBoxGraphics::getAttachments() const {

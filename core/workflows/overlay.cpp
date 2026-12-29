@@ -12,30 +12,6 @@ void OverlayGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     aDatabase.addAttachmentData(parameters->out.bloom, &frame.bloom);
 }
 
-void OverlayGraphics::createRenderPass() {
-    const utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.color.format()),
-        utils::Attachments::imageDescription(frame.bloom.format())
-    };
-
-    const utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().dstSubpass = 0;
-        dependencies.back().srcStageMask = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void OverlayGraphics::createFramebuffers() {
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-}
-
 void OverlayGraphics::createDescriptors() {
     cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
 
@@ -102,8 +78,8 @@ void OverlayGraphics::create(const utils::CommandPool& commandPool, utils::Attac
     commandBuffers = commandPool.allocate();
     // the overlay of the application outlives the reset of the graphics: all is made anew, the frame may have another size
     createAttachments(aDatabase);
-    createRenderPass();
-    createFramebuffers();
+    renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
     createDescriptors();
     createPipelines();
     created = true;

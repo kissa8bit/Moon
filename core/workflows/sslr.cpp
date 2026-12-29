@@ -16,31 +16,6 @@ void SSLRGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.sslr, &frame);
 }
 
-void SSLRGraphics::createRenderPass()
-{
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.format())
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-        dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().dstSubpass = 0;
-        dependencies.back().srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        dependencies.back().srcAccessMask = 0;
-        dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void SSLRGraphics::createFramebuffers()
-{
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-}
-
 void SSLRGraphics::SSLR::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -94,8 +69,8 @@ void SSLRGraphics::create(const utils::CommandPool& commandPool, utils::Attachme
     commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
-        createRenderPass();
-        createFramebuffers();
+        renderPass = utils::RenderPass::color(device, { frame.format() });
+        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "sslr/SSLRVert.spv"},
             {workflows::ShaderType::Fragment, "sslr/SSLRFrag.spv"}

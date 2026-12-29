@@ -6,6 +6,7 @@
 #include <utils/vkdefault.h>
 #include <utils/attachments.h>
 #include <utils/buffer.h>
+#include <utils/renderPass.h>
 
 #include <cudaRayTracing/math/box.h>
 #include <cudaRayTracing/utils/devicep.h>
@@ -28,8 +29,8 @@ private:
     utils::vkDefault::DescriptorSetLayout       descriptorSetLayout;
     utils::vkDefault::DescriptorPool            descriptorPool;
     utils::vkDefault::DescriptorSets            descriptorSets;
-    utils::vkDefault::RenderPass                renderPass;
-    utils::vkDefault::Framebuffers              framebuffers;
+    utils::RenderPass                           renderPass;
+    utils::Framebuffers                         framebuffers;
 
     moon::utils::Attachments frame;
     bool enable{true};
@@ -39,8 +40,6 @@ private:
     moon::utils::Buffers cameraBuffers;
 
     void createAttachments();
-    void createRenderPass();
-    void createFramebuffers();
     void createDescriptorSetLayout();
     void createPipeline();
     void createDescriptors();

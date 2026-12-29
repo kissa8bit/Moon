@@ -33,8 +33,6 @@ private:
     } sslr;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void createRenderPass();
-    void createFramebuffers();
     void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:

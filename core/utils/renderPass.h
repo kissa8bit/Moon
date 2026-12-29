@@ -35,22 +35,35 @@ public:
     const VkExtent2D& getExtent() const;
 };
 
-// What kind of images a pass draws into, how they are cleared and kept, and its subpasses. What is drawn is recorded
-// between begin and end by its owner.
+// What kind of images a pass draws into, how they are cleared and kept, and what it waits for. The images themselves are
+// in Framebuffers, they go there in the order they have here. What is drawn is recorded between begin and end by its owner.
+//
+// The passes are made by the functions below, one for each kind of them. The images are cleared before a pass, and the
+// shaders read them after it.
 class RenderPass {
-public:
-    struct Description {
-        vkDefault::RenderPass::AttachmentDescriptions attachments;
-        vkDefault::SubpassInfos subpasses;
-        vkDefault::RenderPass::SubpassDependencies dependencies;
-    };
-
 private:
     vkDefault::RenderPass renderPass;
 
+    explicit RenderPass(vkDefault::RenderPass&& renderPass);
+
 public:
+    struct Image {
+        VkFormat format{ VK_FORMAT_UNDEFINED };
+        bool stored{ true };    // somebody reads it after the pass
+    };
+
+    // draws into all the images at once
+    static RenderPass color(VkDevice device, const std::vector<VkFormat>& images);
+    // the image goes to the screen
+    static RenderPass window(VkDevice device, VkFormat image);
+    // only the depth, for the shadows
+    static RenderPass depth(VkDevice device, VkFormat image);
+    // Of two subpasses: the geometry goes into the G-buffer and the depth, then the light reads them, each pixel only its
+    // own ones, and goes into the lit images. The order of the images: lit, gBuffer, depth. The shaders of the light have
+    // the G-buffer and the depth after it as their input attachments.
+    static RenderPass deferred(VkDevice device, const std::vector<VkFormat>& lit, const std::vector<Image>& gBuffer, const Image& depth);
+
     RenderPass() = default;
-    RenderPass(VkDevice device, const Description& description);
 
     // index is the number of the frame, or of the image of the window
     void begin(const CommandBuffer& commandBuffer, const Framebuffers& framebuffers, uint32_t index) const;

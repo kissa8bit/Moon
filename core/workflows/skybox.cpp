@@ -19,32 +19,6 @@ void SkyboxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
 
-void SkyboxGraphics::createRenderPass()
-{
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.color.format()),
-        utils::Attachments::imageDescription(frame.bloom.format())
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-        dependencies.back().dstSubpass = 0;
-        dependencies.back().srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        dependencies.back().srcAccessMask = 0;
-        dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void SkyboxGraphics::createFramebuffers()
-{
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-}
-
 void SkyboxGraphics::Skybox::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
@@ -95,8 +69,8 @@ void SkyboxGraphics::create(const utils::CommandPool& commandPool, utils::Attach
     commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
-        createRenderPass();
-        createFramebuffers();
+        renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+        framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "skybox/skyboxVert.spv"},
             {workflows::ShaderType::Fragment, "skybox/skyboxFrag.spv"}

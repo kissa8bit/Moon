@@ -14,17 +14,6 @@ ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const inter
     parameters(parameters), shadow(parameters, objects, depthMaps)
 {}
 
-void ShadowGraphics::createRenderPass()
-{
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = { utils::Attachments::depthDescription(VK_FORMAT_D32_SFLOAT)};
-
-    utils::vkDefault::SubpassInfos subpassInfos;
-    auto& subpass = subpassInfos.emplace_back();
-    subpass.depth = { VkAttachmentReference{0, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL} };
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, {} });
-}
-
 // Only those of the lights which have come or gone: the others may be in use by the frames on the way.
 void ShadowGraphics::updateFramebuffers() {
     std::erase_if(framebuffersMap, [this](const auto& item) { return shadow.depthMaps->count(item.first) == 0; });
@@ -110,7 +99,7 @@ void ShadowGraphics::createPipelines() {
 void ShadowGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) {
     commandBuffers = commandPool.allocate();
     if(!created){
-        createRenderPass();
+        renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
         createDescriptors();
         createPipelines();
         created = true;

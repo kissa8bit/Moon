@@ -28,8 +28,15 @@ void GraphicsManager::reset(utils::Window* window){
     deviceWaitIdle();
 
     swapChain.reset(instance, &device, window, imageCount);
-    windowPass = WindowPass(device.device(), swapChain, resourceCount);
+    windowPass = WindowPass(device.device(), swapChain);
 
+    commandPool = utils::CommandPool(device.device(), resourceCount);
+    commandBuffers = commandPool.allocate();
+
+    imageDrawn.clear();
+    for (uint32_t i = 0; i < swapChain.info().Count; i++) {
+        imageDrawn.emplace_back(device.device());
+    }
     imageAvailable.clear();
     frameFinished.clear();
     for (uint32_t i = 0; i < resourceCount; i++) {
@@ -91,18 +98,23 @@ utils::WindowResult GraphicsManager::drawFrame(){
         }
     }
 
-    const auto windowSemaphore = windowPass.draw(resourceIndex, imageIndex, semaphores, frameFinished.at(resourceIndex.get()), device.device()(0,0),
-        [this](const utils::FrameCommandBuffer& commandBuffer) {
-            for (const auto& [graphics, shown] : layers) {
-                if (shown) {
-                    graphics->drawInWindow(commandBuffer);
-                }
-            }
-        });
+    const auto& commandBuffer = commandBuffers[resourceIndex];
+    commandBuffer.beginOnce();
+    windowPass.begin(commandBuffer, imageIndex);
+    for (const auto& [graphics, shown] : layers) {
+        if (shown) {
+            graphics->drawInWindow(commandBuffer);
+        }
+    }
+    windowPass.end(commandBuffer);
+    commandBuffer.end();
+
+    const auto& drawn = imageDrawn.at(imageIndex.get());
+    device.device()(0,0).submit({ .commandBuffers = { commandBuffer }, .wait = semaphores, .signal = { drawn } }, frameFinished.at(resourceIndex.get()));
 
     resourceIndex = utils::ResourceIndex((resourceIndex.get() + 1) % resourceCount);
 
-    const auto result = swapChain.present(windowSemaphore, imageIndex);
+    const auto result = swapChain.present(drawn, imageIndex);
     result.check();
     return result;
 }

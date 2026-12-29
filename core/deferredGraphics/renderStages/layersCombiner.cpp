@@ -20,32 +20,6 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
 
-void LayersCombiner::createRenderPass(){
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.color.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL),
-        utils::Attachments::imageDescription(frame.bloom.format(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-    dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependencies.back().dstSubpass = 0;
-    dependencies.back().srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT|
-                                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependencies.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT|
-                                        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void LayersCombiner::createFramebuffers(){
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-}
-
 void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass)
 {
 	const uint32_t layersCount = parameters.layersCount.get();
@@ -126,8 +100,8 @@ void LayersCombiner::create(const utils::CommandPool& commandPool, utils::Attach
     commandBuffers = commandPool.allocate();
     if(!created){
         createAttachments(aDatabase);
-        createRenderPass();
-        createFramebuffers();
+        renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+        framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
         const workflows::ShaderNames shaderNames = {
             {workflows::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
             {workflows::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}

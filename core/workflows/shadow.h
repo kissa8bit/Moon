@@ -42,7 +42,6 @@ private:
     }shadow;
 
     void render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
-    void createRenderPass();
     void updateFramebuffers();
     void createDescriptors();
     void createPipelines();

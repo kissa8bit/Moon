@@ -20,31 +20,6 @@ void Scattering::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.scattering, &frame);
 }
 
-void Scattering::createRenderPass()
-{
-    utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(frame.format())
-    };
-
-    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
-
-    utils::vkDefault::RenderPass::SubpassDependencies dependencies;
-    dependencies.push_back(VkSubpassDependency{});
-    dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependencies.back().dstSubpass = 0;
-    dependencies.back().srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-    dependencies.back().srcAccessMask = 0;
-    dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    renderPass = utils::RenderPass(device, { attachments, subpassInfos, dependencies });
-}
-
-void Scattering::createFramebuffers()
-{
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-}
-
 void Scattering::Lighting::createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
@@ -111,8 +86,8 @@ void Scattering::create(const utils::CommandPool& commandPool, utils::Attachment
     if(created) return;
 
     createAttachments(aDatabase);
-    createRenderPass();
-    createFramebuffers();
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
 
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));

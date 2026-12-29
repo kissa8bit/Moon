@@ -15,7 +15,8 @@ class Fence;
 struct Submission {
     std::vector<CommandBuffer> commandBuffers;
     Semaphores wait;
-    VkPipelineStageFlags waitStages{ 0 };       // the stages of the commands which wait, the ones before them do not
+    // the stages of the commands which wait, the ones before them do not; a pass reads the images of others in the fragment ones
+    VkPipelineStageFlags waitStages{ VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT };
     Semaphores signal;
 };
 
