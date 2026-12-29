@@ -111,30 +111,24 @@ void Graphics::createPipelines() {
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
 }
 
-void Graphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        createRenderPass();
-        framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
-        createDescriptors();
-        createPipelines();
-        created = true;
-    }
+void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    createRenderPass();
+    framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
+    createDescriptors();
+    createPipelines();
 }
 
-void Graphics::requestUpdate() {
-    if (created) base.createCustoms(device, renderPass);
-    Workflow::requestUpdate();
+void Graphics::updateScene() {
+    base.createCustoms(device, renderPass);
 }
 
 void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
     base.update(device, aDatabase);
     lighting.update(device, aDatabase);
 }
 
-void Graphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void Graphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 

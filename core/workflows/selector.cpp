@@ -26,19 +26,15 @@ void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, 
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void SelectorGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(parameters.enable && !created){
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Compute, "selector/selectorComp.spv"}
-        };
-        selector.create(shaderNames, device);
-        created = true;
-    }
+void SelectorGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Compute, "selector/selectorComp.spv"}
+    };
+    selector.create(shaderNames, device);
 }
 
 void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!parameters.enable || !created || !cursor) return;
+    if (!cursor || !*cursor) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         auto descriptorSet = selector.descriptorSets.at(i);
@@ -51,9 +47,9 @@ void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aData
     }
 }
 
-void SelectorGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void SelectorGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
-    if (!parameters.enable) return;
+    if (!parameters.enable || !cursor || !*cursor) return;
 
     selector.pipeline.bind(commandBuffer);
     selector.pipeline.bindDescriptorSets(commandBuffer, { selector.descriptorSets.at(frameNumber) });

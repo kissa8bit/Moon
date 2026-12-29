@@ -29,13 +29,12 @@ private:
         void create(const utils::ShaderNames& shadersNames, VkDevice device);
     }selector;
 
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
-
 public:
     SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

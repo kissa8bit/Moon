@@ -66,30 +66,24 @@ void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void GaussianBlur::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabasep) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabasep);
-        renderPass = utils::RenderPass::color(device, { frame.format() });
-        bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const utils::ShaderNames xShaderNames = {
-            {utils::ShaderType::Vertex, "gaussianBlur/xBlurVert.spv"},
-            {utils::ShaderType::Fragment, "gaussianBlur/xBlurFrag.spv"}
-        };
-        xblur.create(xShaderNames, device, renderPass);
-        const utils::ShaderNames yShaderNames = {
-            {utils::ShaderType::Vertex, "gaussianBlur/yBlurVert.spv"},
-            {utils::ShaderType::Fragment, "gaussianBlur/yBlurFrag.spv"}
-        };
-        yblur.create(yShaderNames, device, renderPass);
-        created = true;
-    }
+void GaussianBlur::create(utils::AttachmentsDatabase& aDatabasep) {
+    createAttachments(aDatabasep);
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
+    const utils::ShaderNames xShaderNames = {
+        {utils::ShaderType::Vertex, "gaussianBlur/xBlurVert.spv"},
+        {utils::ShaderType::Fragment, "gaussianBlur/xBlurFrag.spv"}
+    };
+    xblur.create(xShaderNames, device, renderPass);
+    const utils::ShaderNames yShaderNames = {
+        {utils::ShaderType::Vertex, "gaussianBlur/yBlurVert.spv"},
+        {utils::ShaderType::Fragment, "gaussianBlur/yBlurFrag.spv"}
+    };
+    yblur.create(yShaderNames, device, renderPass);
 }
 
 void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if(!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, xblur.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.color, i));
@@ -112,7 +106,7 @@ void GaussianBlur::Blur::draw(const utils::FrameCommandBuffer& commandBuffer) co
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 
-void GaussianBlur::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void GaussianBlur::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if (parameters.enable) {

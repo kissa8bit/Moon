@@ -52,13 +52,13 @@ private:
     }skybox;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     SkyboxGraphics(SkyboxParameters& parameters, const interfaces::Objects* object = nullptr);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

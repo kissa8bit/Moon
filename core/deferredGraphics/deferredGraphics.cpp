@@ -210,34 +210,37 @@ void DeferredGraphics::createGraphicsPasses()
     shadowGraphicsParameters.in.cullingCamera = &params.cullingCamera;
 
     workflows.clear();
+    commands.clear();
 
+    const auto add = [&](const workflows::WorkflowName& name, std::shared_ptr<workflows::Workflow> workflow) {
+        if (allocated({ name })) workflows[name] = std::move(workflow);
+    };
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto key = layerPrefix<workflows::WorkflowName>(i) + Names::MainGraphics::name;
-        workflows[key] = std::make_unique<Graphics>(graphicsParams, i, &objects, &lights, &depthMaps);
+        add(key, std::make_shared<Graphics>(graphicsParams, i, &objects, &lights, &depthMaps));
     };
-    workflows[Names::LayersCombiner::name] = std::make_unique<LayersCombiner>(layersCombinerParams);
-    workflows[Names::Blur::name] = std::make_unique<workflows::GaussianBlur>(blurParams);
-    workflows[Names::Bloom::name] = std::make_unique<workflows::BloomGraphics>(bloomParams);
-    workflows[Names::Skybox::name] = std::make_unique<workflows::SkyboxGraphics>(skyboxParams, &objects);
-    workflows[Names::SSLR::name] = std::make_unique<workflows::SSLRGraphics>(SSLRParams);
-    workflows[Names::SSAO::name] = std::make_unique<workflows::SSAOGraphics>(SSAOParams);
-    workflows[Names::Shadow::name] = std::make_unique<workflows::ShadowGraphics>(shadowGraphicsParameters, &objects, &depthMaps);
-    workflows[Names::Scattering::name] = std::make_unique<workflows::Scattering>(scatteringParams, &lights, &depthMaps);
-    workflows[Names::BoundingBox::name] = std::make_unique<workflows::BoundingBoxGraphics>(bbParams, &objects);
-    workflows[Names::Selector::name] = std::make_unique<workflows::SelectorGraphics>(selectorParams, &params.cursor);
-    if (overlay) workflows[Names::Overlay::name] = overlay;
+    add(Names::LayersCombiner::name, std::make_shared<LayersCombiner>(layersCombinerParams));
+    add(Names::Blur::name, std::make_shared<workflows::GaussianBlur>(blurParams));
+    add(Names::Bloom::name, std::make_shared<workflows::BloomGraphics>(bloomParams));
+    add(Names::Skybox::name, std::make_shared<workflows::SkyboxGraphics>(skyboxParams, &objects));
+    add(Names::SSLR::name, std::make_shared<workflows::SSLRGraphics>(SSLRParams));
+    add(Names::SSAO::name, std::make_shared<workflows::SSAOGraphics>(SSAOParams));
+    add(Names::Shadow::name, std::make_shared<workflows::ShadowGraphics>(shadowGraphicsParameters, &objects, &depthMaps));
+    add(Names::Scattering::name, std::make_shared<workflows::Scattering>(scatteringParams, &lights, &depthMaps));
+    add(Names::BoundingBox::name, std::make_shared<workflows::BoundingBoxGraphics>(bbParams, &objects));
+    add(Names::Selector::name, std::make_shared<workflows::SelectorGraphics>(selectorParams, &params.cursor));
+    if (overlay) add(Names::Overlay::name, overlay);
 
-    for(auto& [name, workflow]: workflows){
+    for (auto& [name, workflow] : workflows) {
+        commands[name] = utils::RecordedCommands(commandPool);
         workflow->setDeviceProp(*link.device, link.device->device());
-        if (params.workflowsToAllocate.find(name) != params.workflowsToAllocate.end()) {
-            workflow->create(commandPool, aDatabase);
-        }
+        workflow->create(aDatabase);
     }
 
     for (auto& [_, workflow] : workflows) {
         workflow->updateDescriptors(aDatabase);
-        workflow->requestUpdate();
     }
+    requestUpdate();
 
     PostProcessing::Inputs postProcessingInputs;
     postProcessingInputs.baseColor = Names::LayersCombiner::color;
@@ -262,16 +265,9 @@ void DeferredGraphics::createStages()
     auto getCommandBuffers = [&](const std::vector<workflows::WorkflowName>& names) {
         std::vector<utils::CommandBuffers> res;
         for (const auto& name : names) {
-            if (params.workflowsToAllocate.find(name) == params.workflowsToAllocate.end()) {
-                continue;
+            if (const auto found = commands.find(name); found != commands.end()) {
+                res.push_back(found->second.commandBuffers());
             }
-            if (workflows.find(name) == workflows.end()) {
-                continue;
-            }
-            if (!CHECK_M(workflows[name].get(), std::string("[ DeferredGraphics::createStages ] workflows is nullptr"))) {
-                continue;
-            }
-            res.push_back(workflows[name]->commands());
         }
         return res;
 	};
@@ -393,9 +389,12 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
         0, 1, &copied, 0, nullptr, 0, nullptr);
     copying.end();
 
+    // the application draws there what it wants, and it copies its buffers as it is recorded
+    requestUpdate(Names::Overlay::name);
     for (auto& [name, workflow] : workflows) {
-        if (!workflow) continue;
-        workflow->update(resourceIndex);
+        commands.at(name).update(resourceIndex, [&workflow = *workflow](const utils::FrameCommandBuffer& commandBuffer) {
+            workflow.record(commandBuffer);
+        });
     }
 
     return nodes.back().submit(resourceIndex, waitSemaphores);
@@ -570,12 +569,9 @@ bool DeferredGraphics::remove(utils::Cursor* cursor) {
 
 DeferredGraphics& DeferredGraphics::requestUpdate(const workflows::WorkflowName& name) {
     auto request = [&](const workflows::WorkflowName& workflowName) {
-        if (workflows.find(workflowName) == workflows.end()) {
-            return;
-        }
-        auto workflow = workflows[workflowName].get();
-        if (CHECK_M(workflow, "[ DeferredGraphics::requestUpdate ] : " + std::string(workflowName) + " is nullptr")) {
-            workflow->requestUpdate();
+        if (const auto found = workflows.find(workflowName); found != workflows.end()) {
+            found->second->updateScene();
+            commands.at(workflowName).requestUpdate();
         }
     };
 
@@ -592,8 +588,9 @@ DeferredGraphics& DeferredGraphics::requestUpdate(const workflows::WorkflowName&
 }
 
 DeferredGraphics& DeferredGraphics::requestUpdate() {
-    for (auto& [_, workflow] : workflows) {
-        workflow->requestUpdate();
+    for (auto& [name, workflow] : workflows) {
+        workflow->updateScene();
+        commands.at(name).requestUpdate();
     }
     return *this;
 }

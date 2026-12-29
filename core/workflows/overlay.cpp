@@ -70,19 +70,16 @@ utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::Reso
     return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(resourceIndex.get()) };
 }
 
-void OverlayGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
+void OverlayGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     // the overlay of the application outlives the reset of the graphics: all is made anew, the frame may have another size
     createAttachments(aDatabase);
     renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
     createDescriptors();
     createPipelines();
-    created = true;
 }
 
 void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
     for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
         // the writes point to them till the update
         std::vector<VkDescriptorImageInfo> images = { aDatabase.descriptorImageInfo(parameters->in.depth, i, parameters->in.defaultDepthTexture) };
@@ -94,7 +91,7 @@ void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatab
     }
 }
 
-void OverlayGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) {
+void OverlayGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     const bool drawn = parameters->enable && parameters->in.camera && *parameters->in.camera;

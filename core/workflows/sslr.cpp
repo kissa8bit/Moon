@@ -62,24 +62,18 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void SSLRGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        renderPass = utils::RenderPass::color(device, { frame.format() });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "sslr/SSLRVert.spv"},
-            {utils::ShaderType::Fragment, "sslr/SSLRFrag.spv"}
-        };
-        sslr.create(shaderNames, device, renderPass);
-        created = true;
-    }
+void SSLRGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "sslr/SSLRVert.spv"},
+        {utils::ShaderType::Fragment, "sslr/SSLRFrag.spv"}
+    };
+    sslr.create(shaderNames, device, renderPass);
 }
 
 void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         auto descriptorSet = sslr.descriptorSets.at(i);
 
@@ -91,7 +85,7 @@ void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     }
 }
 
-void SSLRGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void SSLRGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
     const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();

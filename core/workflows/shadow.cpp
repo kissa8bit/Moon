@@ -94,30 +94,22 @@ void ShadowGraphics::createPipelines() {
     shadow.create(interfaces::ObjectType::pbr, {{utils::ShaderType::Vertex, "shadow/shadowMapPBRVert.spv"}}, device, renderPass);
 }
 
-void ShadowGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
-        createDescriptors();
-        createPipelines();
-        created = true;
-    }
+void ShadowGraphics::create(utils::AttachmentsDatabase&) {
+    renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
+    createDescriptors();
+    createPipelines();
     for (auto& [light, depthMap] : *shadow.depthMaps) {
         if(!light) continue;
-        const auto lightProps = light->lightMask().property();
         depthMap.update();
     }
 }
 
-void ShadowGraphics::requestUpdate() {
-    if (created) {
-        shadow.createCustoms(device, renderPass);
-        updateFramebuffers();
-    }
-    Workflow::requestUpdate();
+void ShadowGraphics::updateScene() {
+    shadow.createCustoms(device, renderPass);
+    updateFramebuffers();
 }
 
-void ShadowGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) {
+void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
     std::optional<math::Frustum> cullFrustum;
     if (const auto* cam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr) {
         cullFrustum = cam->frustum();

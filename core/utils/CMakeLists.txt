@@ -19,6 +19,7 @@ set(SOURCES
     semaphore.cpp
     commandBuffer.cpp
     commandPool.cpp
+    recordedCommands.cpp
     queue.cpp
     renderPass.cpp
     result.cpp
@@ -45,6 +46,7 @@ set(HEADERS
     semaphore.h
     commandBuffer.h
     commandPool.h
+    recordedCommands.h
     queue.h
     renderPass.h
     result.h

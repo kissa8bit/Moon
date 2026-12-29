@@ -40,13 +40,13 @@ private:
     }box;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     BoundingBoxGraphics(BoundingBoxParameters& parameters, const interfaces::Objects* objects = nullptr);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

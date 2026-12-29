@@ -47,13 +47,13 @@ private:
     }lighting;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     Scattering(ScatteringParameters& parameters, const interfaces::Lights* lightSources = nullptr, const interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

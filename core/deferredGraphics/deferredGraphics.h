@@ -25,6 +25,7 @@
 #include <workflows/overlay.h>
 
 #include <utils/pipelineNode.h>
+#include <utils/recordedCommands.h>
 #include <utils/cursor.h>
 #include <utils/buffer.h>
 #include <utils/types.h>
@@ -166,7 +167,9 @@ class DeferredGraphics: public graphicsManager::GraphicsInterface {
 private:
     Parameters params;
 
+    // only those of workflowsToAllocate, both by the same names
     workflows::WorkflowsMap workflows;
+    std::unordered_map<workflows::WorkflowName, utils::RecordedCommands> commands;
     workflows::ParametersMap workflowsParameters;
 
     utils::CommandPool commandPool;

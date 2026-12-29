@@ -50,52 +50,45 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void BloomGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        frames.resize(parameters.attachmentsCount);
+void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    frames.resize(parameters.attachmentsCount);
 
-        VkSamplerCreateInfo bloomSampler = utils::vkDefault::sampler();
-        bloomSampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        bloomSampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        bloomSampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    VkSamplerCreateInfo bloomSampler = utils::vkDefault::sampler();
+    bloomSampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    bloomSampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    bloomSampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 
-        uint32_t w = parameters.imageInfo.Extent.width;
-        uint32_t h = parameters.imageInfo.Extent.height;
-        for (uint32_t i = 0; i < parameters.attachmentsCount; i++) {
-            const utils::vkDefault::ImageInfo mipInfo = {
-                parameters.imageInfo.Count,
-                VK_FORMAT_R16G16B16A16_SFLOAT,
-                { std::max(w, 1u), std::max(h, 1u) },
-                parameters.imageInfo.Samples
-            };
-            frames[i] = utils::Attachments(physicalDevice, device, mipInfo,
-                VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-                {{0.0f, 0.0f, 0.0f, 0.0f}}, bloomSampler);
-            w /= 2;
-            h /= 2;
-        }
-
-        aDatabase.addAttachmentData(parameters.out.bloom, &frames[0]);
-
-        const utils::ShaderNames downsampleShaderNames = {
-            {utils::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
+    uint32_t w = parameters.imageInfo.Extent.width;
+    uint32_t h = parameters.imageInfo.Extent.height;
+    for (uint32_t i = 0; i < parameters.attachmentsCount; i++) {
+        const utils::vkDefault::ImageInfo mipInfo = {
+            parameters.imageInfo.Count,
+            VK_FORMAT_R16G16B16A16_SFLOAT,
+            { std::max(w, 1u), std::max(h, 1u) },
+            parameters.imageInfo.Samples
         };
-        downsample.create(downsampleShaderNames, device);
-
-        const utils::ShaderNames upsampleShaderNames = {
-            {utils::ShaderType::Compute, "bloom/bloomUpsampleComp.spv"}
-        };
-        upsample.create(upsampleShaderNames, device);
-
-        created = true;
+        frames[i] = utils::Attachments(physicalDevice, device, mipInfo,
+            VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+            {{0.0f, 0.0f, 0.0f, 0.0f}}, bloomSampler);
+        w /= 2;
+        h /= 2;
     }
+
+    aDatabase.addAttachmentData(parameters.out.bloom, &frames[0]);
+
+    const utils::ShaderNames downsampleShaderNames = {
+        {utils::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
+    };
+    downsample.create(downsampleShaderNames, device);
+
+    const utils::ShaderNames upsampleShaderNames = {
+        {utils::ShaderType::Compute, "bloom/bloomUpsampleComp.spv"}
+    };
+    upsample.create(upsampleShaderNames, device);
 }
 
 void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase)
 {
-    if(!created) return;
-
     srcAttachment = aDatabase.get(parameters.in.bloom);
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
@@ -135,7 +128,7 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
     }
 }
 
-void BloomGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if(!parameters.enable) {

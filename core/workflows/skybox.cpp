@@ -65,22 +65,18 @@ void SkyboxGraphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDe
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void SkyboxGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "skybox/skyboxVert.spv"},
-            {utils::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
-        };
-        skybox.create(shaderNames, device, renderPass);
-        created = true;
-    }
+void SkyboxGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "skybox/skyboxVert.spv"},
+        {utils::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
+    };
+    skybox.create(shaderNames, device, renderPass);
 }
 
-void SkyboxGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void SkyboxGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
     if (!parameters.in.medium || !*parameters.in.medium) return;
     const auto resourceIndex = commandBuffer.resourceIndex();

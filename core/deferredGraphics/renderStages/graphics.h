@@ -138,8 +138,6 @@ private:
     void createDescriptors();
     void createPipelines();
 
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
-
 public:
     Graphics(GraphicsParameters& parameters,
              LayerIndex layerIndex,
@@ -147,10 +145,11 @@ public:
              const interfaces::Lights* lightSources = nullptr,
              const interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
-    // makes the pipelines of the new custom objects too
-    void requestUpdate() override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    // the pipelines of the new custom objects
+    void updateScene() override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::deferredGraphics

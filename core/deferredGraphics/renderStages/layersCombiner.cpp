@@ -93,25 +93,19 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void LayersCombiner::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
-            {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
-        };
-        combiner.create(shaderNames, device, renderPass);
-        created = true;
-    }
+void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
+        {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
+    };
+    combiner.create(shaderNames, device, renderPass);
 }
 
 void LayersCombiner::updateDescriptors(
     const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
     {
         std::vector<VkDescriptorImageInfo> colorLayersImageInfos(parameters.layersCount.get());
@@ -144,7 +138,7 @@ void LayersCombiner::updateDescriptors(
     }
 }
 
-void LayersCombiner::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void LayersCombiner::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 

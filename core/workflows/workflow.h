@@ -2,15 +2,14 @@
 #define MOON_WORKFLOWS_WORKFLOW_H
 
 #include <filesystem>
+#include <memory>
 #include <unordered_map>
 #include <unordered_set>
-#include <memory>
 
 #include <vulkan.h>
 
 #include <utils/attachments.h>
-#include <utils/buffer.h>
-#include <utils/commandPool.h>
+#include <utils/commandBuffer.h>
 #include <utils/descriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
@@ -23,31 +22,24 @@ class Workflow
 protected:
     VkPhysicalDevice physicalDevice{VK_NULL_HANDLE};
     VkDevice device{VK_NULL_HANDLE};
-    bool created{false};
 
     utils::RenderPass renderPass;
     utils::Framebuffers framebuffers;
-    utils::CommandBuffers commandBuffers;
-    std::vector<bool> outdated;     // whose commands are to be recorded again, by the number of the frame
-
-    virtual void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
 public:
     virtual ~Workflow(){};
 
     Workflow& setDeviceProp(VkPhysicalDevice physicalDevice, VkDevice device);
 
-    virtual void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) = 0;
+    // its images go to the database for the others to read
+    virtual void create(utils::AttachmentsDatabase& aDatabase) = 0;
+    // when the images of all the others are there
     virtual void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) = 0;
-
-    // records the command buffer of the frame again if it was asked for
-    virtual void update(utils::ResourceIndex resourceIndex);
-    // Asks for that, for all the frames. Called whenever the scene changes and once after create: the place to make what new
-    // objects of it need, never while the commands are recorded.
-    virtual void requestUpdate();
-
-    // what it sends to the queue
-    const utils::CommandBuffers& commands() const;
+    // The scene has changed, also once after create: the place to make what its new objects and lights need.
+    virtual void updateScene() {}
+    // Only the commands of the frame, everything they need has been made before. Whose command buffer it is and how often it
+    // is recorded is up to the caller.
+    virtual void record(const utils::FrameCommandBuffer& commandBuffer) = 0;
 };
 
 struct Parameters {
@@ -64,8 +56,8 @@ using WorkflowName = utils::Name<WorkflowNameTag>;
 
 using WorkflowNames = std::unordered_set<WorkflowName>;
 
+using WorkflowsMap = std::unordered_map<WorkflowName, std::shared_ptr<Workflow>>;
 using ParametersMap = std::unordered_map<ParameterName, Parameters*>;
-using WorkflowsMap = std::unordered_map<WorkflowName, std::shared_ptr<workflows::Workflow>>;
 
 } // moon::workflows
 

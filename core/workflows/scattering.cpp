@@ -80,10 +80,7 @@ void Scattering::Lighting::createPipeline(interfaces::LightType type, const util
     pipelines[type] = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void Scattering::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(created) return;
-
+void Scattering::create(utils::AttachmentsDatabase& aDatabase) {
     createAttachments(aDatabase);
     renderPass = utils::RenderPass::color(device, { frame.format() });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
@@ -107,13 +104,9 @@ void Scattering::create(const utils::CommandPool& commandPool, utils::Attachment
         };
         lighting.createPipeline(interfaces::LightType::spotSquare, shaderNames, device, renderPass);
     }
-
-    created = true;
 }
 
 void Scattering::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
     {
         auto descriptorSet = lighting.descriptorSets.at(i);
@@ -124,7 +117,7 @@ void Scattering::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) 
     }
 }
 
-void Scattering::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void Scattering::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
     if (!parameters.in.medium || !*parameters.in.medium) return;
     const auto resourceIndex = commandBuffer.resourceIndex();

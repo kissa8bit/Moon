@@ -35,13 +35,13 @@ private:
     } sslr;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     SSLRGraphics(SSLRParameters& parameters);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

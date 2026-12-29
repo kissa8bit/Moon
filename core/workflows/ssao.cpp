@@ -75,24 +75,18 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void SSAOGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        renderPass = utils::RenderPass::color(device, { frame.format() });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "ssao/SSAOVert.spv"},
-            {utils::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
-        };
-        ssao.create(shaderNames, device, renderPass);
-        created = true;
-    }
+void SSAOGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "ssao/SSAOVert.spv"},
+        {utils::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
+    };
+    ssao.create(shaderNames, device, renderPass);
 }
 
 void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         auto descriptorSet = ssao.descriptorSets.at(i);
 
@@ -104,7 +98,7 @@ void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     }
 }
 
-void SSAOGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void SSAOGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
     const auto resourceIndex = commandBuffer.resourceIndex();
     const auto frameNumber = resourceIndex.get();

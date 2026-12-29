@@ -58,8 +58,6 @@ protected:
     // binds the pipelines and the sets itself; as prepare, only when enabled and with a camera
     virtual void draw(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
-
 private:
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createDescriptors();
@@ -71,8 +69,9 @@ public:
     // set 1 from 1 on. The G-buffer keeps only what somebody reads, so what is not told here is lost.
     virtual std::vector<utils::AttachmentName> reads() const { return {}; }
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) override;
+    void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

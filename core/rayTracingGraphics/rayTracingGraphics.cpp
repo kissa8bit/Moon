@@ -97,9 +97,8 @@ void RayTracingGraphics::reset()
 
     bloomGraph = std::make_unique<moon::workflows::BloomGraphics>(bloomParams);
     bloomGraph->setDeviceProp(*link.device, link.device->device());
-    bloomGraph->create(commandPool, aDatabase);
+    bloomGraph->create(aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
-    bloomGraph->requestUpdate();
 
     moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
@@ -128,19 +127,18 @@ utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex
     color.moveFromHostToHostDevice(extent);
     bloom.moveFromHostToHostDevice(extent);
 
-    bloomGraph->update(resourceIndex);
-
     const auto& commandBuffer = copyCommandBuffers[resourceIndex];
     commandBuffer.beginOnce();
     color.copyToDevice(commandBuffer, extent);
     bloom.copyToDevice(commandBuffer, extent);
     bbGraphics.render(commandBuffer);
+    bloomGraph->record(commandBuffer);
     commandBuffer.end();
 
     const auto& signalSem = signalSemaphores.at(resourceIndex.get());
     const auto queue = link.device->device()(0, 0);
     queue.submit({
-        .commandBuffers = { commandBuffer, bloomGraph->commands()[resourceIndex] },
+        .commandBuffers = { commandBuffer },
         .wait = waitSemaphores,
         .waitStages = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
         .signal = { signalSem }

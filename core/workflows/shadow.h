@@ -45,15 +45,15 @@ private:
     void updateFramebuffers();
     void createDescriptors();
     void createPipelines();
-    void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 
 public:
     ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, interfaces::DepthMaps* depthMaps = nullptr);
 
-    void create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) override;
-    // makes the pipelines of the new custom objects and the framebuffers of the new lights too
-    void requestUpdate() override;
+    void create(utils::AttachmentsDatabase&) override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};
+    // the pipelines of the new custom objects and the framebuffers of the new lights
+    void updateScene() override;
+    void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::workflows

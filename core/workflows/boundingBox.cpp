@@ -80,24 +80,18 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
     pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void BoundingBoxGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
-    commandBuffers = commandPool.allocate();
-    if(!created){
-        createAttachments(aDatabase);
-        renderPass = utils::RenderPass::color(device, { frame.format() });
-        framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},
-            {utils::ShaderType::Fragment, "boundingBox/boundingBoxFrag.spv"}
-        };
-        box.create(shaderNames, device, renderPass);
-        created = true;
-    }
+void BoundingBoxGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    createAttachments(aDatabase);
+    renderPass = utils::RenderPass::color(device, { frame.format() });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},
+        {utils::ShaderType::Fragment, "boundingBox/boundingBoxFrag.spv"}
+    };
+    box.create(shaderNames, device, renderPass);
 }
 
 void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    if (!created) return;
-
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, box.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
@@ -105,7 +99,7 @@ void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aD
     }
 }
 
-void BoundingBoxGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
+void BoundingBoxGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
