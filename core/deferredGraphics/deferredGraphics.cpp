@@ -20,7 +20,6 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     (workflowsParameters[Names::SSLR::param] = &SSLRParams)->enable = false;
     (workflowsParameters[Names::SSAO::param] = &SSAOParams)->enable = false;
     (workflowsParameters[Names::Shadow::param] = &shadowGraphicsParameters)->enable = false;
-    (workflowsParameters[Names::Scattering::param] = &scatteringParams)->enable = false;
     (workflowsParameters[Names::BoundingBox::param] = &bbParams)->enable = false;
     (workflowsParameters[Names::Selector::param] = &selectorParams)->enable = false;
     (workflowsParameters[Names::Overlay::param] = &overlayParams)->enable = true;
@@ -118,18 +117,11 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal);
     graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name }) || overlayReads(Names::MainGraphics::GBuffer::color);
     graphicsParams.readAfterPass.emission = overlayReads(Names::MainGraphics::GBuffer::emission);
-    graphicsParams.readAfterPass.depth = allocated({ Names::Overlay::name, Names::Scattering::name,
+    graphicsParams.readAfterPass.depth = allocated({ Names::Overlay::name,
         Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
     // the first is laid over the surfaces, the second reflects them
     graphicsParams.separateAir = allocated({ Names::SSAO::name, Names::SSLR::name });
-
-    scatteringParams.in.camera = &params.cameraObject;
-    scatteringParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
-    scatteringParams.in.medium = &params.mediumObject;
-    scatteringParams.out.scattering = Names::Scattering::output;
-    scatteringParams.shadersPath = params.workflowsShadersPath;
-    scatteringParams.imageInfo = imageInfo;
 
     SSLRParams.in.camera = &params.cameraObject;
     SSLRParams.in.normal = l0 + Names::MainGraphics::GBuffer::normal;
@@ -151,7 +143,6 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.in.color = Names::MainGraphics::image;
     layersCombinerParams.in.bloom = Names::MainGraphics::bloom;
     layersCombinerParams.in.air = Names::MainGraphics::air;
-    layersCombinerParams.in.scattering = Names::Scattering::output;
     layersCombinerParams.in.sslr = Names::SSLR::output;
     layersCombinerParams.in.ssao = Names::SSAO::output;
     layersCombinerParams.in.whiteTexture = Names::whiteTexture;
@@ -217,7 +208,6 @@ void DeferredGraphics::createGraphicsPasses()
     add(Names::SSLR::name, std::make_shared<workflows::SSLRGraphics>(SSLRParams));
     add(Names::SSAO::name, std::make_shared<workflows::SSAOGraphics>(SSAOParams));
     add(Names::Shadow::name, std::make_shared<workflows::ShadowGraphics>(shadowGraphicsParameters, &objects, &depthMaps));
-    add(Names::Scattering::name, std::make_shared<workflows::Scattering>(scatteringParams, &lights, &depthMaps));
     add(Names::BoundingBox::name, std::make_shared<workflows::BoundingBoxGraphics>(bbParams, &objects));
     add(Names::Selector::name, std::make_shared<workflows::SelectorGraphics>(selectorParams, &params.cursor));
     if (overlay) add(Names::Overlay::name, overlay);
@@ -291,7 +281,6 @@ void DeferredGraphics::createStages()
     addNode(std::move(layersCombinerStages));
 
     utils::PipelineStages preCombinedStages;
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Scattering::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
@@ -329,6 +318,10 @@ void DeferredGraphics::updateParameters() {
     if (params.minAmbientFactor().isDirty()) {
         const auto ao = params.minAmbientFactor().consume();
         graphicsParams.minAmbientFactor = ao;
+        requestUpdate(Names::MainGraphics::name);
+    }
+    if (params.scatteringSteps().isDirty()) {
+        graphicsParams.scatteringSteps = params.scatteringSteps().consume();
         requestUpdate(Names::MainGraphics::name);
     }
 }
@@ -424,7 +417,6 @@ void DeferredGraphics::bind(interfaces::Medium* mediumObject){
     mediumObject->create(*link.device, link.resourceCount);
 
     requestUpdate(Names::MainGraphics::name);
-    requestUpdate(Names::Scattering::name);
 }
 
 bool DeferredGraphics::remove(interfaces::Medium* mediumObject){
@@ -459,7 +451,6 @@ void DeferredGraphics::bind(interfaces::Light* lightSource){
     }
 
     requestUpdate(Names::Shadow::name);
-    requestUpdate(Names::Scattering::name);
     requestUpdate(Names::MainGraphics::name);
 }
 
@@ -476,7 +467,6 @@ bool DeferredGraphics::remove(interfaces::Light* lightSource){
         requestUpdate(Names::Shadow::name);
     }
 
-    requestUpdate(Names::Scattering::name);
     requestUpdate(Names::MainGraphics::name);
     return size - lights.size() > 0;
 }
@@ -599,10 +589,6 @@ Parameters& DeferredGraphics::parameters() {
 
 workflows::BloomParameters& DeferredGraphics::bloomWorkflowParams() {
     return bloomParams;
-}
-
-workflows::ScatteringParameters& DeferredGraphics::scatteringWorkflowParams() {
-    return scatteringParams;
 }
 
 workflows::SSAOParameters& DeferredGraphics::ssaoWorkflowParams() {

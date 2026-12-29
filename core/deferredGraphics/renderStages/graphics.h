@@ -41,6 +41,7 @@ struct GraphicsParameters : interfaces::WorkflowParameters {
     }out;
 
     float minAmbientFactor{ 0.1f };
+    int32_t scatteringSteps{ 50 };      // of Scattering::traced
     bool disableFaceCulling{ false };
 
     // The light of the air goes into an image of its own, of layer 0 only, and the lit one has the surfaces alone: for what
@@ -115,7 +116,6 @@ private:
 
         using LightPipelines = std::unordered_map<interfaces::LightType, utils::Pipeline, interfaces::LightType::Hasher>;
 
-        // those of Scattering::simple light the air too; the traced one is another pass, here it is as off
         std::unordered_map<interfaces::Scattering, LightPipelines> pipelines;
         utils::vkDefault::DescriptorSetLayout       cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout       shadowDescriptorSetLayout;

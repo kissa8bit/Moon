@@ -34,7 +34,8 @@ layout(set = 4, binding = 0) uniform LightBufferObject {
     vec4 prop;
 } light;
 
-layout(constant_id = 0) const bool lightsAir = false;
+layout(constant_id = 0) const int scattering = SCATTERING_OFF;
+const bool lightsAir = scattering != SCATTERING_OFF;
 
 // The light of a point at infinity does not weaken with the way; it drops by the depth only when a drop is given.
 float powerAt(const in vec4 localPosition) {
@@ -71,10 +72,6 @@ void main() {
     const float depth   = subpassLoad(inDepthTexture).x;
 
     const bool outlining = uint((0xff000000 & floatBitsToUint(normal.b)) >> 24) == 1;
-    if (outlining) {
-        writeLight(color, vec3(0.0));
-        return;
-    }
 
     const vec2 screenUV = gl_FragCoord.xy / global.viewport;
     const vec3 worldPos = reconstructPosition(global.invViewProj, screenUV, depth);
@@ -86,8 +83,11 @@ void main() {
     const vec3 lightDir = -getNDirection(light.view);
 
     const bool drawn = depth < 1.0;
-    vec4 surface = drawn ? lightSurface(worldPos, lightDir, normal, color) : vec4(0.0);
-    surface.rgb *= through;
+    vec4 surface = color;
+    if (!outlining) {
+        surface = drawn ? lightSurface(worldPos, lightDir, normal, color) : vec4(0.0);
+        surface.rgb *= through;
+    }
 
     vec3 air = vec3(0.0);
     if (lightsAir) {

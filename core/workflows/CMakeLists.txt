@@ -6,7 +6,6 @@ set(SOURCES
     bloom.cpp
     ssao.cpp
     sslr.cpp
-    scattering.cpp
     boundingBox.cpp
     selector.cpp
     overlay.cpp
@@ -18,7 +17,6 @@ set(HEADERS
     bloom.h
     ssao.h
     sslr.h
-    scattering.h
     boundingBox.h
     selector.h
     overlay.h

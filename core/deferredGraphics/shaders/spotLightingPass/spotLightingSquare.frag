@@ -26,29 +26,23 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 layout(set = 2, binding = 0) uniform sampler2D shadowMap;
 layout(set = 4, binding = 1) uniform sampler2D lightTexture;
 
-layout(constant_id = 0) const bool lightsAir = false;
-
 void main() {
     vec4 normal = subpassLoad(inNormalTexture);
     vec4 color = subpassLoad(inBaseColorTexture);
     float depth = subpassLoad(inDepthTexture).x;
 
     bool outlining = uint((0xff000000 & floatBitsToUint(normal.b)) >> 24) == 1;
-    if(outlining) {
-        writeLight(color, vec3(0.0));
-        return;
-    }
 
     vec2 screenUV = gl_FragCoord.xy / global.viewport;
     vec3 worldPos = reconstructPosition(global.invViewProj, screenUV, depth);
-    vec3 decodedNormal = decodeSphericalNormal(normal.xy);
-
-    vec4 surface = calcLight(worldPos, decodedNormal, normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
-
     const vec3 eye = eyePosition.xyz;
     const vec3 ray = viewRay(global.invViewProj, screenUV, eye);
     const float way = mediumWay(depth, length(worldPos - eye));
-    surface.rgb *= throughMedium(medium, eye, ray, way);
-    const vec3 air = lightsAir ? calcLightAir(medium, eye, ray, way, lightTexture, SPOT_LIGHTING_TYPE_SQUARE) : vec3(0.0);
-    writeLight(surface, air);
+
+    vec4 surface = color;
+    if (!outlining) {
+        surface = calcLight(worldPos, decodeSphericalNormal(normal.xy), normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
+        surface.rgb *= throughMedium(medium, eye, ray, way);
+    }
+    writeLight(surface, calcLightAir(medium, eye, ray, way, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE));
 }

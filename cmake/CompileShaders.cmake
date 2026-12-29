@@ -43,7 +43,8 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
     set(SPV_BASE "${CMAKE_BINARY_DIR}/spv/${SPV_SUBDIR}")
     set(ALL_SPV)
 
-    file(GLOB _SUBDIRS LIST_DIRECTORIES true "${SHADER_SOURCE_DIR}/*")
+    # CONFIGURE_DEPENDS: a build notices the shaders added and removed since the last configuration
+    file(GLOB _SUBDIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS "${SHADER_SOURCE_DIR}/*")
     foreach(_SUBDIR_PATH ${_SUBDIRS})
         if(NOT IS_DIRECTORY "${_SUBDIR_PATH}")
             continue()
@@ -53,7 +54,7 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
             continue()
         endif()
 
-        file(GLOB _SHADERS
+        file(GLOB _SHADERS CONFIGURE_DEPENDS
             "${_SUBDIR_PATH}/*.vert"
             "${_SUBDIR_PATH}/*.frag"
             "${_SUBDIR_PATH}/*.comp"

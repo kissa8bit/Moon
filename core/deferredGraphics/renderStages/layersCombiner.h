@@ -23,7 +23,6 @@ struct LayersCombinerParameters : interfaces::WorkflowParameters {
         utils::AttachmentName color;
         utils::AttachmentName bloom;
         utils::AttachmentName air;      // of the first layer, missing if it is in the colour already
-        utils::AttachmentName scattering;
         utils::AttachmentName sslr;
         utils::AttachmentName ssao;
         utils::ImageName whiteTexture;

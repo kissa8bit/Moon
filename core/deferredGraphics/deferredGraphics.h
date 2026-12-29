@@ -17,7 +17,6 @@
 #include <interfaces/model.h>
 #include <implementations/medium.h>
 
-#include <workflows/scattering.h>
 #include <workflows/sslr.h>
 #include <workflows/bloom.h>
 #include <workflows/blur.h>
@@ -114,13 +113,6 @@ struct Names {
         static inline const ParameterName param{ "Shadow" };
     };
 
-    struct Scattering {
-        static inline const WorkflowName name{ "Scattering" };
-        static inline const ParameterName param{ "Scattering" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName output{ prefix + "output" };
-    };
-
     struct BoundingBox {
         static inline const WorkflowName name{ "BoundingBox" };
         static inline const ParameterName param{ "BoundingBox" };
@@ -163,10 +155,12 @@ struct Parameters {
         utils::DirtyValue<float>    bloomThreshold{ 1.0f };
         utils::DirtyValue<float>    blurDepth{ 0.0f };
         utils::DirtyValue<float>    minAmbientFactor{ 0.1f };
+        utils::DirtyValue<int32_t>  scatteringSteps{ 50 };
     } workflowsParameters;
 
     utils::DirtyValue<float>&   bloomThreshold() { return workflowsParameters.bloomThreshold; }
     utils::DirtyValue<float>&   minAmbientFactor() { return workflowsParameters.minAmbientFactor; }
+    utils::DirtyValue<int32_t>& scatteringSteps() { return workflowsParameters.scatteringSteps; }   // of Scattering::traced
     utils::DirtyValue<float>&   blurDepth() { return workflowsParameters.blurDepth; }
 };
 
@@ -196,7 +190,6 @@ private:
 
     GraphicsParameters graphicsParams;
     LayersCombinerParameters layersCombinerParams;
-    workflows::ScatteringParameters scatteringParams;
     workflows::SSLRParameters SSLRParams;
     workflows::BloomParameters bloomParams;
     workflows::GaussianBlurParameters blurParams;
@@ -231,7 +224,6 @@ public:
 
     Parameters& parameters();
     workflows::BloomParameters& bloomWorkflowParams();
-    workflows::ScatteringParameters& scatteringWorkflowParams();
     workflows::SSAOParameters& ssaoWorkflowParams();
     PostProcessingParameters& postProcessingWorkflowParams();
 

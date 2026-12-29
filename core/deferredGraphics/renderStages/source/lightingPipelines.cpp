@@ -21,9 +21,8 @@ std::vector<VkPipelineColorBlendAttachmentState> Graphics::Lighting::colorBlendA
 }
 
 void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
-    const VkBool32 lightsAir = scattering == interfaces::Scattering::simple;
-    const VkBool32 constants[] = { lightsAir, separateAir() };
-    const VkSpecializationMapEntry specializationMapEntries[] = { { 0, 0, sizeof(VkBool32) }, { 1, sizeof(VkBool32), sizeof(VkBool32) } };
+    const uint32_t constants[] = { static_cast<uint32_t>(scattering), separateAir() };
+    const VkSpecializationMapEntry specializationMapEntries[] = { { 0, 0, sizeof(uint32_t) }, { 1, sizeof(uint32_t), sizeof(uint32_t) } };
     const VkSpecializationInfo specializationInfo{ 2, specializationMapEntries, sizeof(constants), constants };
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
@@ -39,7 +38,7 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
     VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
     VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
     // The surfaces farther than the volume of the light are not lit by it, but its air is seen before them.
-    depthStencil.depthTestEnable = !lightsAir;
+    depthStencil.depthTestEnable = scattering == interfaces::Scattering::off;
     depthStencil.depthWriteEnable = VK_FALSE;
     depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER;
 
@@ -54,7 +53,8 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
         mediumDescriptorSetLayout,
         lightDescriptorSetLayout
     };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    const std::vector<VkPushConstantRange> pushConstantRange = { { VK_SHADER_STAGE_ALL, 0, sizeof(int32_t) } };     // the steps
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});

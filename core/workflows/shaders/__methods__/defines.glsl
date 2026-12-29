@@ -10,6 +10,11 @@
 
 #define SPOT_LIGHTING_TYPE_CIRCLE 0
 #define SPOT_LIGHTING_TYPE_SQUARE 1
+
+// interfaces::Scattering
+#define SCATTERING_OFF 0
+#define SCATTERING_SIMPLE 1
+#define SCATTERING_TRACED 2
 #define POINT_LIGHTING_TYPE 2
 
 #endif

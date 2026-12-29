@@ -15,6 +15,12 @@ layout(set = 4, binding = 0) uniform LightBufferObject {
     vec4 prop;
 } light;
 
+layout(constant_id = 0) const int scattering = SCATTERING_OFF;
+
+layout(push_constant) uniform PC {
+    int scatteringSteps;
+} pc;
+
 vec4 calcLight(
     const in vec3 position,
     const in vec3 normal,
@@ -124,28 +130,38 @@ vec3 roundSpotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, 
     return sums.x / air.aside * sum;
 }
 
-// Of any other spot: gathered at a few places, even in the angle.
-const int AIR_PLACES = 8;
+bool isInShadow(const in vec3 position, sampler2D shadowMap) {
+    const vec3 ndcCoords = normalizedCoords(light.proj, light.view * vec4(position, 1.0));
+    return ndcCoords.z >= textureLod(shadowMap, ndcCoords.xy, 0.0).x;
+}
 
-vec3 spotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air, sampler2D lightTexture, uint type) {
+// Of any spot: gathered at some places, even in the angle. The traced one asks the shadow map at each.
+vec3 spotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+    const bool traced = scattering == SCATTERING_TRACED;
+    const int places = traced ? pc.scatteringSteps : 8;
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < AIR_PLACES; ++i) {
-        const float place = airPlace(air, mix(air.angles.x, air.angles.y, (float(i) + 0.5) / float(AIR_PLACES)));
+    for (int i = 0; i < places; ++i) {
+        const float place = airPlace(air, mix(air.angles.x, air.angles.y, (float(i) + 0.5) / float(places)));
         const vec3 position = eye + place * ray;
+        if (traced && isInShadow(position, shadowMap)) continue;
         const float distribusion = lightDistribusion(position, light.proj, light.view, light.prop.x, light.prop.y, type);
         sum += distribusion * mediumScatter(medium, eye, ray, place) * airLightColor(position, lightTexture);
     }
-    return (air.angles.y - air.angles.x) / (air.aside * float(AIR_PLACES)) * sum;
+    return (air.angles.y - air.angles.x) / (air.aside * float(places)) * sum;
 }
 
-// The light the air scatters on the way of the ray, as if nothing cast shadows in it.
-vec3 calcLightAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in float way, sampler2D lightTexture, uint type) {
+// The light the air scatters on the way of the ray. Unless it is traced, as if nothing cast shadows in it.
+vec3 calcLightAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in float way, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+    if (scattering == SCATTERING_OFF) return vec3(0.0);
+
     const vec2 part = partInSpot(light.proj, type, (light.view * vec4(eye, 1.0)).xyz, mat3(light.view) * ray);
     const LitAir air = litAir(viewPosition(light.view) - eye, ray, part, way);
     if (air.angles.x >= air.angles.y) return vec3(0.0);
 
     const bool isRound = type == SPOT_LIGHTING_TYPE_CIRCLE && light.proj[0][0] == abs(light.proj[1][1]);
-    const vec3 sum = isRound ? roundSpotAir(medium, eye, ray, air, lightTexture) : spotAir(medium, eye, ray, air, lightTexture, type);
+    const vec3 sum = isRound && scattering == SCATTERING_SIMPLE
+        ? roundSpotAir(medium, eye, ray, air, lightTexture)
+        : spotAir(medium, eye, ray, air, shadowMap, lightTexture, type);
     return sum * light.prop.z / lightDrop(max(light.prop.w, 0.01)) * medium.color.rgb;
 }
 

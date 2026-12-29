@@ -215,7 +215,6 @@ void sceneEditor::create() {
         moon::deferredGraphics::Names::SSLR::name,
         moon::deferredGraphics::Names::SSAO::name,
         moon::deferredGraphics::Names::Shadow::name,
-        moon::deferredGraphics::Names::Scattering::name,
         moon::deferredGraphics::Names::BoundingBox::name,
         moon::deferredGraphics::Names::Selector::name
     };
@@ -233,7 +232,6 @@ void sceneEditor::create() {
         .setEnable(moon::deferredGraphics::Names::Bloom::param,       true)
         .setEnable(moon::deferredGraphics::Names::SSAO::param,        true)
         .setEnable(moon::deferredGraphics::Names::SSLR::param,        true)
-        .setEnable(moon::deferredGraphics::Names::Scattering::param,  true)
         .setEnable(moon::deferredGraphics::Names::Shadow::param,      true)
         .setEnable(moon::deferredGraphics::Names::Selector::param,    true);
     graphics["base"]->reset();
@@ -2358,6 +2356,5 @@ void sceneEditor::requestUpdate() {
         it->second->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
         it->second->requestUpdate(moon::deferredGraphics::Names::Shadow::name);
         it->second->requestUpdate(moon::deferredGraphics::Names::BoundingBox::name);
-        it->second->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
     }
 }

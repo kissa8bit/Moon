@@ -14,8 +14,6 @@ For transparent objects rendering were added transparent layers, base render dis
 
 ## Additional pipelines:
 * Shadow maps generation. Must be prerended before lighting.
-* Skybox map. Must be prerended before layers combining.
-* Light scattering. Rendered for each light images in common result image. Result image must be rendered before layers combining.
 * Bloom. There was used bloom image down sampling method. Must be renderd with layers combining result.
 * Guassian blur. Must be renderd with layers combining result.
 * BoundingBox.
@@ -31,22 +29,20 @@ Begin
 ├───┘
 ├── stage 2
 │   ├── Shadows
-│   ├── Skybox
 ├───┘
 ├── stage 3
 │   ├── Deferred Graphics
 │   ├── Transparent Layers
 ├───┘
 ├── stage 4
-│   ├── Scattering
+│   ├── SSLR
+│   ├── SSAO
 ├───┘
 ├── stage 5
 │   ├── Layers Combining
 ├───┘
 ├── stage 6
 │   ├── Selector
-│   ├── SSLR
-│   ├── SSAO
 │   ├── Bloom
 │   ├── Blur
 │   ├── BoundingBox

@@ -26,7 +26,8 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 layout(set = 2, binding = 0) uniform sampler2D shadowMap;
 layout(set = 4, binding = 1) uniform sampler2D lightTexture;
 
-layout(constant_id = 0) const bool lightsAir = false;
+layout(constant_id = 0) const int scattering = SCATTERING_OFF;
+const bool lightsAir = scattering != SCATTERING_OFF;
 
 void main() {
     vec4 normal = subpassLoad(inNormalTexture);
@@ -34,27 +35,24 @@ void main() {
     float depth = subpassLoad(inDepthTexture).x;
 
     bool outlining = uint((0xff000000 & floatBitsToUint(normal.b)) >> 24) == 1;
-    if(outlining) {
-        writeLight(color, vec3(0.0));
-        return;
-    }
 
     vec2 screenUV = gl_FragCoord.xy / global.viewport;
     vec3 worldPos = reconstructPosition(global.invViewProj, screenUV, depth);
 
     // Scene geometry is outside the point light radius
-    if (!lightsAir && length(worldPos - light.position.xyz) > light.prop.x) {
+    if (!lightsAir && !outlining && length(worldPos - light.position.xyz) > light.prop.x) {
         discard;
     }
-
-    vec3 decodedNormal = decodeSphericalNormal(normal.xy);
-
-    vec4 surface = calcPointLight(worldPos, decodedNormal, normal.b, color, eyePosition);
 
     const vec3 eye = eyePosition.xyz;
     const vec3 ray = viewRay(global.invViewProj, screenUV, eye);
     const float way = mediumWay(depth, length(worldPos - eye));
-    surface.rgb *= throughMedium(medium, eye, ray, way);
+
+    vec4 surface = color;
+    if (!outlining) {
+        surface = calcPointLight(worldPos, decodeSphericalNormal(normal.xy), normal.b, color, eyePosition);
+        surface.rgb *= throughMedium(medium, eye, ray, way);
+    }
     const vec3 air = lightsAir ? calcPointLightAir(medium, eye, ray, way) : vec3(0.0);
     writeLight(surface, air);
 }

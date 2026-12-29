@@ -38,6 +38,7 @@ void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& render
         };
         createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::simple, shaderNames, device, renderPass);
+        createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::traced, shaderNames, device, renderPass);
     }
     {
         const utils::ShaderNames shaderNames = {
@@ -46,6 +47,7 @@ void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& render
         };
         createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::simple, shaderNames, device, renderPass);
+        createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::traced, shaderNames, device, renderPass);
     }
     {
         const utils::ShaderNames shaderNames = {
@@ -100,8 +102,8 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
         const auto mask = lightSource->lightMask();
         const auto type = mask.type();
 
-        const bool simple = lightSource->getScattering() == interfaces::Scattering::simple;
-        const auto& pipeline = pipelines.at(simple ? interfaces::Scattering::simple : interfaces::Scattering::off).at(type);
+        const auto& pipeline = pipelines.at(lightSource->getScattering()).at(type);
+        pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
 
         const utils::vkDefault::DescriptorSets descriptors = {
             (*parameters.in.camera)->getDescriptorSet(resourceIndex),

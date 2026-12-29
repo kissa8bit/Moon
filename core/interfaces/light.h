@@ -39,10 +39,11 @@ FLAG_GENERATOR(LightProperty, LightProperty_Value)
 MASK_GENERATOR(LightMask, LightType, LightProperty)
 
 // how the air on the way scatters the light towards the eye
+// the shaders know them by these numbers, see defines.glsl
 enum class Scattering {
     off,
     simple,     // by the medium of the scene, in the pass of the light itself; as if nothing cast shadows in the air
-    traced      // by steps along the ray, through the shadow map, see workflows::Scattering
+    traced      // by steps along the ray, through the shadow map, see Parameters::scatteringSteps
 };
 
 class Light

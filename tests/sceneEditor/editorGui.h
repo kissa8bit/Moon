@@ -562,7 +562,6 @@ inline void drawProperties(sceneEditor& se) {
         auto reqLight = [&se]() {
             if (auto* g = se.baseGraphics()) {
                 g->requestUpdate(moon::deferredGraphics::Names::Shadow::name);
-                g->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
                 g->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
             }
         };
@@ -813,7 +812,6 @@ inline void drawProperties(sceneEditor& se) {
             auto reqLight = [&se]() {
                 if (auto* g = se.baseGraphics()) {
                     g->requestUpdate(moon::deferredGraphics::Names::Shadow::name);
-                    g->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
                     g->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
                 }
             };
@@ -933,7 +931,6 @@ inline void drawInspector(sceneEditor& se) {
         // -- Scattering --
         if (ImGui::CollapsingHeader("Scattering")) {
             ImGui::PushID("sec_scatter");
-            moon::tests::gui::switcher(sp, N::Scattering::param, N::Scattering::name);
             moon::tests::gui::scatteringProps(sp, sliderW);
             ImGui::PopID();
         }

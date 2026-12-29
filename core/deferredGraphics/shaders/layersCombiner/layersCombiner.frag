@@ -4,12 +4,11 @@ layout(constant_id = 0) const int layersCount = 1;
 
 layout(set = 0, binding = 0) uniform sampler2D colorMap[layersCount];
 layout(set = 0, binding = 1) uniform sampler2D bloomMap[layersCount];
-layout(set = 0, binding = 2) uniform sampler2D scatteringMap;
-layout(set = 0, binding = 3) uniform sampler2D sslrMap;
-layout(set = 0, binding = 4) uniform sampler2D ssaoMap;
-layout(set = 0, binding = 5) uniform sampler2D overlayMap;
-layout(set = 0, binding = 6) uniform sampler2D overlayBloomMap;
-layout(set = 0, binding = 7) uniform sampler2D airMap;
+layout(set = 0, binding = 2) uniform sampler2D sslrMap;
+layout(set = 0, binding = 3) uniform sampler2D ssaoMap;
+layout(set = 0, binding = 4) uniform sampler2D overlayMap;
+layout(set = 0, binding = 5) uniform sampler2D overlayBloomMap;
+layout(set = 0, binding = 6) uniform sampler2D airMap;
 
 layout(push_constant) uniform PC {
     float bloomThreshold;
@@ -40,7 +39,6 @@ void main() {
     }
 
     outColor += vec4(texture(sslrMap, fragTexCoord.xy).xyz, 0.0);
-    outColor += vec4(texture(scatteringMap, fragTexCoord.xy).xyz, 0.0);
 
     // premultiplied, over the frame
     const vec4 overlay = texture(overlayMap, fragTexCoord);

@@ -52,7 +52,6 @@ inline void switchers(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> 
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::SSLR::param,        moon::deferredGraphics::Names::SSLR::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::SSAO::param,        moon::deferredGraphics::Names::SSAO::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Shadow::param,      moon::deferredGraphics::Names::Shadow::name);
-    moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Scattering::param,  moon::deferredGraphics::Names::Scattering::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::BoundingBox::param, moon::deferredGraphics::Names::BoundingBox::name);
 }
 
@@ -230,11 +229,11 @@ inline void ssaoProps(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> 
 
 inline void scatteringProps(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> graphics, float width = 150.0f) {
     if (!graphics) return;
-    auto& params = graphics->scatteringWorkflowParams();
+    int steps = graphics->parameters().scatteringSteps().get();
     ImGui::SetNextItemWidth(width);
-    if(ImGui::SliderInt("steps", &params.steps, 2, 200)){
-        graphics->requestUpdate(moon::deferredGraphics::Names::Scattering::name);
-	}
+    if (ImGui::SliderInt("traced steps", &steps, 2, 200)) {
+        graphics->parameters().scatteringSteps() = steps;
+    }
 }
 
 inline void mediumProps(moon::implementations::Medium& object, float width = 150.0f) {
