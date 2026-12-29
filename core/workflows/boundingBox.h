@@ -25,15 +25,17 @@ private:
     BoundingBoxParameters& parameters;
     utils::Attachments frame;
 
-    struct BoundingBox : public Workbody{
+    struct BoundingBox {
         const BoundingBoxParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout skeletonDescriptorSetLayout;
         const interfaces::Objects* objects;
 
         BoundingBox(const BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer);
     }box;
 

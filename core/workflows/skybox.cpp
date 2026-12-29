@@ -19,9 +19,9 @@ void SkyboxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
 
-void SkyboxGraphics::Skybox::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+void SkyboxGraphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -43,7 +43,7 @@ void SkyboxGraphics::Skybox::create(const workflows::ShaderNames& shadersNames, 
         objectDescriptorSetLayout = implementations::SkyboxObject::createDescriptorSetLayout(device),
         mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device)
     };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -62,7 +62,7 @@ void SkyboxGraphics::Skybox::create(const workflows::ShaderNames& shadersNames, 
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void SkyboxGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -71,9 +71,9 @@ void SkyboxGraphics::create(const utils::CommandPool& commandPool, utils::Attach
         createAttachments(aDatabase);
         renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "skybox/skyboxVert.spv"},
-            {workflows::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "skybox/skyboxVert.spv"},
+            {utils::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
         };
         skybox.create(shaderNames, device, renderPass);
         created = true;
@@ -89,7 +89,7 @@ void SkyboxGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& comman
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, skybox.pipeline);
+        skybox.pipeline.bind(commandBuffer);
         for(const auto& object: *skybox.objects)
         {
             if (!object) continue;
@@ -101,12 +101,11 @@ void SkyboxGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& comman
             if (!property.has(interfaces::ObjectProperty::enable)) continue;
             if (!type.has(interfaces::ObjectType::Value::skybox)) continue;
 
-            utils::vkDefault::DescriptorSets descriptorSets = {
+            skybox.pipeline.bindDescriptorSets(commandBuffer, {
                 (*parameters.in.camera)->getDescriptorSet(resourceIndex),
                 object->getDescriptorSet(resourceIndex),
                 (*parameters.in.medium)->getDescriptorSet(resourceIndex)
-            };
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, skybox.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, NULL);
+            });
             vkCmdDraw(commandBuffer, 36, 1, 0, 0);
         }
     }

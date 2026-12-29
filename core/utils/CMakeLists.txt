@@ -8,7 +8,9 @@ set(INCLUDE_DIRS
 
 set(SOURCES
     attachments.cpp
+    pipeline.cpp
     pipelineNode.cpp
+    descriptorSets.cpp
     operations.cpp
     texture.cpp
     device.cpp
@@ -32,7 +34,9 @@ set(SOURCES
 
 set(HEADERS
     attachments.h
+    pipeline.h
     pipelineNode.h
+    descriptorSets.h
     operations.h
     texture.h
     device.h

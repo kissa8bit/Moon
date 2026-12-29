@@ -23,15 +23,15 @@ void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.ssao, &frame);
 }
 
-void SSAOGraphics::SSAO::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -52,8 +52,8 @@ void SSAOGraphics::SSAO::create(const workflows::ShaderNames& shadersNames, VkDe
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(SSAOPushConst);
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -72,10 +72,7 @@ void SSAOGraphics::SSAO::create(const workflows::ShaderNames& shadersNames, VkDe
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void SSAOGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -84,9 +81,9 @@ void SSAOGraphics::create(const utils::CommandPool& commandPool, utils::Attachme
         createAttachments(aDatabase);
         renderPass = utils::RenderPass::color(device, { frame.format() });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "ssao/SSAOVert.spv"},
-            {workflows::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "ssao/SSAOVert.spv"},
+            {utils::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
         };
         ssao.create(shaderNames, device, renderPass);
         created = true;
@@ -97,7 +94,7 @@ void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        auto descriptorSet = ssao.descriptorSets[i];
+        auto descriptorSet = ssao.descriptorSets.at(i);
 
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.normal, i));
@@ -116,10 +113,9 @@ void SSAOGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandB
 
     if (parameters.enable) {
         SSAOPushConst pushConst{ parameters.kernelSize, parameters.radius, parameters.aoFactor, parameters.aoPower };
-        vkCmdPushConstants(commandBuffer, ssao.pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(SSAOPushConst), &pushConst);
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, ssao.pipeline);
-        utils::vkDefault::DescriptorSets descriptorSets = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), ssao.descriptorSets[frameNumber] };
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, ssao.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
+        ssao.pipeline.pushConstants(commandBuffer, pushConst);
+        ssao.pipeline.bind(commandBuffer);
+        ssao.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(resourceIndex), ssao.descriptorSets.at(frameNumber) });
         vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 

@@ -25,10 +25,12 @@ private:
     utils::Framebuffers bufferFramebuffers;
     utils::Attachments frame;
 
-    struct Blur : public Workbody{
+    struct Blur {
         const GaussianBlurParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         Blur(const GaussianBlurParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void draw(const utils::FrameCommandBuffer& commandBuffer) const;
     };
     Blur xblur;

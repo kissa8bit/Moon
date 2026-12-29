@@ -25,11 +25,13 @@ private:
     SSLRParameters& parameters;
     utils::Attachments frame;
 
-    struct SSLR : public Workbody{
+    struct SSLR {
         const SSLRParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         SSLR(const SSLRParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     } sslr;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);

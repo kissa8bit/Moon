@@ -31,19 +31,16 @@ private:
     std::vector<utils::Attachments> frames;
     const utils::Attachments* srcAttachment{nullptr};
 
-    struct Downsample : public Workbody{
+    // from one level to the next one, by one set for each level of each frame
+    struct Resampling {
         const BloomParameters& parameters;
-        Downsample() = default;
-        Downsample(const BloomParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
-    }downsample;
-
-    struct Upsample : public Workbody{
-        const BloomParameters& parameters;
-        Upsample() = default;
-        Upsample(const BloomParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
-    }upsample;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
+        Resampling(const BloomParameters& parameters) : parameters(parameters) {};
+        void create(const utils::ShaderNames& shadersNames, VkDevice device);
+    };
+    Resampling downsample;
+    Resampling upsample;
 
     void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;
 

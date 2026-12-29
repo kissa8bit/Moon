@@ -11,27 +11,12 @@
 #include <utils/attachments.h>
 #include <utils/buffer.h>
 #include <utils/commandPool.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
 #include <utils/renderPass.h>
 #include <utils/vkdefault.h>
 
-#include <interfaces/objectShaders.h>
-
 namespace moon::workflows {
-
-using interfaces::ShaderType;
-using interfaces::ShaderNames;
-
-struct Workbody {
-    utils::vkDefault::Pipeline pipeline;
-    utils::vkDefault::PipelineLayout pipelineLayout;
-    utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-
-    utils::vkDefault::DescriptorPool descriptorPool;
-    utils::vkDefault::DescriptorSets descriptorSets;
-
-    virtual ~Workbody(){};
-    virtual void create(const ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) = 0;
-};
 
 class Workflow
 {

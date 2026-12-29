@@ -11,9 +11,9 @@ struct LightPassPushConst{
 
 Graphics::AmbientLighting::AmbientLighting(const Lighting& parent) : parent(parent) {}
 
-void Graphics::AmbientLighting::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
@@ -39,8 +39,8 @@ void Graphics::AmbientLighting::create(const workflows::ShaderNames& shadersName
         pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(LightPassPushConst);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayout = {parent.cameraDescriptorSetLayout, parent.descriptorSetLayout, parent.mediumDescriptorSetLayout};
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayout, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayout = {parent.cameraDescriptorSetLayout, parent.descriptorSets.layout(), parent.mediumDescriptorSetLayout};
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayout, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -59,21 +59,20 @@ void Graphics::AmbientLighting::create(const workflows::ShaderNames& shadersName
         pipelineInfo.back().subpass = 1;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void Graphics::AmbientLighting::render(const utils::FrameCommandBuffer& commandBuffer) const {
     const auto resourceIndex = commandBuffer.resourceIndex();
     LightPassPushConst pushConst{ parent.parameters.minAmbientFactor };
-    vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(LightPassPushConst), &pushConst);
+    pipeline.pushConstants(commandBuffer, pushConst);
 
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    const utils::vkDefault::DescriptorSets descriptors = {
+    pipeline.bind(commandBuffer);
+    pipeline.bindDescriptorSets(commandBuffer, {
         (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex),
-        parent.descriptorSets[resourceIndex.get()],
+        parent.descriptorSets.at(resourceIndex.get()),
         (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex)
-    };
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
+    });
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 

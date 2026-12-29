@@ -19,7 +19,7 @@ interfaces::ObjectLayouts BaseObject::descriptorSetLayouts() {
     };
 }
 
-interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, const interfaces::ShaderNames& drawing, const interfaces::ShaderNames& shadow) {
+interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, const utils::ShaderNames& drawing, const utils::ShaderNames& shadow) {
     interfaces::ObjectShaders shaders;
         shaders.drawing = drawing;
         shaders.shadow = shadow;

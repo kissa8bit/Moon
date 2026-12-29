@@ -48,10 +48,12 @@ private:
     LayersCombinerParameters& parameters;
     LayersCombinerAttachments frame;
 
-    struct Combiner : public workflows::Workbody {
+    struct Combiner {
         const LayersCombinerParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         Combiner(const LayersCombinerParameters& parameters) : parameters(parameters){};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     } combiner;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);

@@ -31,11 +31,13 @@ private:
     SSAOParameters& parameters;
     utils::Attachments frame;
 
-    struct SSAO : public Workbody{
+    struct SSAO {
         const SSAOParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         SSAO(const SSAOParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     } ssao;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);

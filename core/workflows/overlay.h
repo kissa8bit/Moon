@@ -6,6 +6,7 @@
 #include "workflow.h"
 
 #include <interfaces/camera.h>
+#include <interfaces/objectShaders.h>
 #include <utils/device.h>
 
 namespace moon::workflows {
@@ -43,12 +44,10 @@ protected:
     OverlayAttachments frame;
 
     utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;    // set 0
-    utils::vkDefault::DescriptorSetLayout descriptorSetLayout;          // set 1: the depth of the scene at 0, then the images of reads()
-    utils::vkDefault::DescriptorPool descriptorPool;
-    utils::vkDefault::DescriptorSets descriptorSets;
+    utils::DescriptorSets descriptorSets;                               // set 1: the depth of the scene at 0, then the images of reads()
 
     // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
-    interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders) const;
+    utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;
     // the sets 0 and 1 of the frame
     utils::vkDefault::DescriptorSets passDescriptorSets(utils::ResourceIndex resourceIndex) const;
 

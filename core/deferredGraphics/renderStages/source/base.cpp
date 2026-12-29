@@ -24,12 +24,10 @@ void Graphics::Base::createDescriptors(VkDevice device) {
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
 
     cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
-void Graphics::Base::create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+void Graphics::Base::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
     const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
     pipelines.types[type] = createPipeline(shaders, utils::vkDefault::depthStencilEnable(), device, renderPass);
 
@@ -46,7 +44,7 @@ void Graphics::Base::create(interfaces::ObjectType type, const workflows::Shader
     pipelines.types[type | interfaces::ObjectType::outlining] = createPipeline(shaders, outliningDepthStencil, device, renderPass);
 }
 
-void Graphics::Base::createCustoms(VkDevice device, VkRenderPass renderPass) {
+void Graphics::Base::createCustoms(VkDevice device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->drawing.empty() || pipelines.customs.count(shaders)) continue;
@@ -54,8 +52,8 @@ void Graphics::Base::createCustoms(VkDevice device, VkRenderPass renderPass) {
     }
 }
 
-interfaces::PipelineDesc Graphics::Base::createPipeline(const interfaces::ObjectShaders& shaders, const VkPipelineDepthStencilStateCreateInfo& depthStencil,
-                                                       VkDevice device, VkRenderPass renderPass) const {
+utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& shaders, const VkPipelineDepthStencilStateCreateInfo& depthStencil,
+                                              VkDevice device, const utils::RenderPass& renderPass) const {
 	uint32_t specializationData = static_cast<uint32_t>(layerIndex);
     std::vector<VkSpecializationMapEntry> specializationMapEntry;
     specializationMapEntry.push_back(VkSpecializationMapEntry{});
@@ -68,8 +66,8 @@ interfaces::PipelineDesc Graphics::Base::createPipeline(const interfaces::Object
         specializationInfo.dataSize = sizeof(specializationData);
         specializationInfo.pData = &specializationData;
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.drawing.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaders.drawing.at(workflows::ShaderType::Fragment), specializationInfo);
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.drawing.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaders.drawing.at(utils::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = {vertShader, fragShader};
 
     const VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -88,8 +86,7 @@ interfaces::PipelineDesc Graphics::Base::createPipeline(const interfaces::Object
     };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    interfaces::PipelineDesc pipelineDesc;
-    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSetLayout });
+    auto pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSets.layout() });
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -103,14 +100,12 @@ interfaces::PipelineDesc Graphics::Base::createPipeline(const interfaces::Object
         pipelineInfo.back().pRasterizationState = &rasterizer;
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    return pipelineDesc;
+    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void Graphics::Base::update(VkDevice device, const utils::AttachmentsDatabase& aDatabase)
@@ -147,26 +142,26 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     const interfaces::Camera* cullCam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
     const auto cullFrustum = cullCam ? std::optional<math::Frustum>(cullCam->frustum()) : std::nullopt;
 
-    VkPipeline boundPipeline = VK_NULL_HANDLE;
+    const utils::Pipeline* boundPipeline = nullptr;
     for(const auto& object: *objects){
         if(!object) continue;
 
         if (!object->objectMask().property().has(interfaces::ObjectProperty::enable)) continue;
-        const auto* pipelineDesc = pipelines.find(*object);
-        if (!pipelineDesc) continue;
+        const auto* pipeline = pipelines.find(*object);
+        if (!pipeline) continue;
 
         if (cullFrustum && !cullFrustum->isVisible(object->worldBoundingBox())) continue;
 
         // the objects of one kind mostly go one after another
-        if (boundPipeline != pipelineDesc->pipeline) {
-            boundPipeline = pipelineDesc->pipeline;
-            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, boundPipeline);
+        if (boundPipeline != pipeline) {
+            boundPipeline = pipeline;
+            pipeline->bind(commandBuffer);
         }
 
         const utils::vkDefault::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
 
         object->primitiveRange().first = primitiveCount;
-        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineDesc->pipelineLayout, descriptors, &primitiveCount);
+        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline->layout(), descriptors, &primitiveCount);
         object->primitiveRange().setLast(primitiveCount);
     }
 }

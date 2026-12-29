@@ -11,11 +11,11 @@ namespace moon::deferredGraphics {
 
 Graphics::OutliningExtension::OutliningExtension(const Graphics::Base& parent) : parent(parent) {}
 
-void Graphics::OutliningExtension::create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
+void Graphics::OutliningExtension::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
     type = type | interfaces::ObjectType::outlining;
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
@@ -47,9 +47,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const wor
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    auto& pipelineDesc = pipelines.types[type];
-
-    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { parent.cameraDescriptorSetLayout, parent.descriptorSetLayout });
+    auto pipelineLayout = shaders.createPipelineLayout(device, { parent.cameraDescriptorSetLayout, parent.descriptorSets.layout() });
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -63,12 +61,12 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const wor
         pipelineInfo.back().pRasterizationState = &rasterizer;
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    pipelines.types[type] = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& commandBuffer) const
@@ -92,11 +90,11 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
 
         const utils::vkDefault::DescriptorSets descriptorSets = { (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex), parent.descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
 
-        const auto& pipelineDesc = pipelines.types.at(type);
+        const auto& pipeline = pipelines.types.at(type);
 
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineDesc.pipeline);
+        pipeline.bind(commandBuffer);
 
-        model->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineDesc.pipelineLayout, descriptorSets);
+        model->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline.layout(), descriptorSets);
     }
 }
 

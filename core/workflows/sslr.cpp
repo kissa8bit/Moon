@@ -16,15 +16,15 @@ void SSLRGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.sslr, &frame);
 }
 
-void SSLRGraphics::SSLR::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -39,8 +39,8 @@ void SSLRGraphics::SSLR::create(const workflows::ShaderNames& shadersNames, VkDe
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -59,10 +59,7 @@ void SSLRGraphics::SSLR::create(const workflows::ShaderNames& shadersNames, VkDe
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void SSLRGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -71,9 +68,9 @@ void SSLRGraphics::create(const utils::CommandPool& commandPool, utils::Attachme
         createAttachments(aDatabase);
         renderPass = utils::RenderPass::color(device, { frame.format() });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "sslr/SSLRVert.spv"},
-            {workflows::ShaderType::Fragment, "sslr/SSLRFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "sslr/SSLRVert.spv"},
+            {utils::ShaderType::Fragment, "sslr/SSLRFrag.spv"}
         };
         sslr.create(shaderNames, device, renderPass);
         created = true;
@@ -84,7 +81,7 @@ void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     if (!created) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        auto descriptorSet = sslr.descriptorSets[i];
+        auto descriptorSet = sslr.descriptorSets.at(i);
 
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.normal, i));
@@ -102,9 +99,8 @@ void SSLRGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& commandB
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipeline);
-        utils::vkDefault::DescriptorSets descriptorSets = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), sslr.descriptorSets[frameNumber] };
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sslr.pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
+        sslr.pipeline.bind(commandBuffer);
+        sslr.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(resourceIndex), sslr.descriptorSets.at(frameNumber) });
         vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 

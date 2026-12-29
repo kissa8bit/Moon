@@ -21,10 +21,12 @@ private:
     SelectorParameters& parameters;
     utils::Cursor** cursor{ nullptr };
 
-    struct Selector : public Workbody{
+    struct Selector {
         const SelectorParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
         Selector(const SelectorParameters& parameters) : parameters(parameters) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device);
     }selector;
 
     void updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer) override;

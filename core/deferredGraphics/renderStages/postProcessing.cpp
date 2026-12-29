@@ -13,23 +13,34 @@ struct PostProcessingPushConst {
     float exposure;
 };
 
-constexpr VkShaderStageFlags pushConstStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-
 }
 
 PostProcessing::PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
-    createPipeline(device, shadersPath, window);
     createDescriptors(device, resourceCount, in, aDatabase);
+    createPipeline(device, shadersPath, window);
 }
 
-void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
+void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, resourceCount);
 
+    for (uint32_t i = 0; i < resourceCount; i++) {
+        auto descriptorSet = descriptorSets.at(i);
+
+        utils::descriptorSet::Writes writes;
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.baseColor, i));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.blur, i));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.bloom, i));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.boundingBox, i));
+        utils::descriptorSet::update(device, writes);
+    }
+}
+
+void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, shadersPath / "postProcessing/postProcessingVert.spv");
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, shadersPath / "postProcessing/postProcessingFrag.spv");
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
@@ -48,11 +59,11 @@ void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path
 
     std::vector<VkPushConstantRange> pushConstantRange;
     pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = pushConstStages;
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(PostProcessingPushConst);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -71,30 +82,14 @@ void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-}
-
-void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, resourceCount);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, resourceCount);
-
-    for (uint32_t i = 0; i < resourceCount; i++) {
-        auto descriptorSet = descriptorSets.at(i);
-
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.baseColor, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.blur, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.bloom, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.boundingBox, i));
-        utils::descriptorSet::update(device, writes);
-    }
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void PostProcessing::draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const {
     const PostProcessingPushConst pushConst{ position, static_cast<uint32_t>(parameters.toneMapping), parameters.exposure };
-    vkCmdPushConstants(commandBuffer, pipelineLayout, pushConstStages, 0, sizeof(pushConst), &pushConst);
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets.at(commandBuffer.resourceIndex().get()), 0, nullptr);
+    pipeline.pushConstants(commandBuffer, pushConst);
+    pipeline.bind(commandBuffer);
+    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 

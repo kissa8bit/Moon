@@ -21,43 +21,40 @@ void Graphics::Lighting::createDescriptors(VkDevice device) {
         bindings.push_back(utils::vkDefault::inAttachmentFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
 
     cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
     shadowDescriptorSetLayout = utils::DepthMap::createDescriptorSetLayout(device);
     mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
 }
 
-void Graphics::Lighting::create(VkDevice device, VkRenderPass renderPass) {
+void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& renderPass) {
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
-            {workflows::ShaderType::Fragment, "spotLightingPass/spotLightingCircleFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
+            {utils::ShaderType::Fragment, "spotLightingPass/spotLightingCircleFrag.spv"}
         };
         createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::simple, shaderNames, device, renderPass);
     }
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
-            {workflows::ShaderType::Fragment, "spotLightingPass/spotLightingSquareFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
+            {utils::ShaderType::Fragment, "spotLightingPass/spotLightingSquareFrag.spv"}
         };
         createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::simple, shaderNames, device, renderPass);
     }
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "pointLightingPass/pointLightingVert.spv"},
-            {workflows::ShaderType::Fragment, "pointLightingPass/pointLightingFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "pointLightingPass/pointLightingVert.spv"},
+            {utils::ShaderType::Fragment, "pointLightingPass/pointLightingFrag.spv"}
         };
         createPipeline(interfaces::LightType::pointLight, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::pointLight, interfaces::Scattering::simple, shaderNames, device, renderPass);
     }
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "directionalLightingPass/directionalLightingVert.spv"},
-            {workflows::ShaderType::Fragment, "directionalLightingPass/directionalLightingFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "directionalLightingPass/directionalLightingVert.spv"},
+            {utils::ShaderType::Fragment, "directionalLightingPass/directionalLightingFrag.spv"}
         };
         createPipeline(interfaces::LightType::directional, interfaces::Scattering::off, shaderNames, device, renderPass);
         createPipeline(interfaces::LightType::directional, interfaces::Scattering::simple, shaderNames, device, renderPass);
@@ -67,7 +64,7 @@ void Graphics::Lighting::create(VkDevice device, VkRenderPass renderPass) {
 void Graphics::Lighting::update(VkDevice device, const utils::AttachmentsDatabase& aDatabase)
 {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++){
-        auto descriptorSet = descriptorSets[i];
+        auto descriptorSet = descriptorSets.at(i);
 
         auto pref = layerPrefix(layerIndex);
 
@@ -100,7 +97,7 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
         const auto type = mask.type();
 
         const bool simple = lightSource->getScattering() == interfaces::Scattering::simple;
-        const auto& pipelineDesc = pipelineDescs.at(simple ? interfaces::Scattering::simple : interfaces::Scattering::off).at(type);
+        const auto& pipeline = pipelines.at(simple ? interfaces::Scattering::simple : interfaces::Scattering::off).at(type);
 
         const utils::vkDefault::DescriptorSets descriptors = {
             (*parameters.in.camera)->getDescriptorSet(resourceIndex),
@@ -108,7 +105,7 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
             depthMap.descriptorSets().at(frameNumber),
             (*parameters.in.medium)->getDescriptorSet(resourceIndex)
         };
-        lightSource->render(commandBuffer, descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
+        lightSource->render(commandBuffer, descriptors, pipeline.layout(), pipeline);
     }
 }
 

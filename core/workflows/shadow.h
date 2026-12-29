@@ -5,6 +5,7 @@
 
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
+#include <interfaces/objectShaders.h>
 #include <interfaces/light.h>
 
 namespace moon::workflows {
@@ -21,7 +22,7 @@ private:
     ShadowGraphicsParameters& parameters;
     std::unordered_map<const interfaces::Light*, utils::Framebuffers> framebuffersMap;   // one pass for all of them
 
-    struct Shadow : public Workbody{
+    struct Shadow {
         const ShadowGraphicsParameters& parameters;
         const interfaces::Objects* objects{ nullptr };
         interfaces::DepthMaps* depthMaps{ nullptr };
@@ -31,14 +32,13 @@ private:
 
         Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, interfaces::DepthMaps* depthMaps)
             : parameters(parameters), objects(objects), depthMaps(depthMaps) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override {};
         // the pipeline of the type and the one of its outlined objects
-        void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         // the pipelines of the kinds of the custom objects in the list, those not made yet
-        void createCustoms(VkDevice device, VkRenderPass renderPass);
+        void createCustoms(VkDevice device, const utils::RenderPass& renderPass);
 
     private:
-        interfaces::PipelineDesc createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, VkRenderPass renderPass) const;
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, const utils::RenderPass& renderPass) const;
     }shadow;
 
     void render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);

@@ -24,7 +24,7 @@ utils::vkDefault::PipelineLayout ObjectShaders::createPipelineLayout(VkDevice de
     return utils::vkDefault::PipelineLayout(device, passLayouts, pushConstantRanges);
 }
 
-const PipelineDesc* ObjectPipelines::find(const Object& object) const {
+const utils::Pipeline* ObjectPipelines::find(const Object& object) const {
     if (const auto* shaders = object.shaders()) {
         const auto found = customs.find(shaders);
         return found != customs.end() ? &found->second : nullptr;

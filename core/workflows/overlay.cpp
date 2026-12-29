@@ -19,12 +19,10 @@ void OverlayGraphics::createDescriptors() {
     for (uint32_t i = 0; i <= reads().size(); i++) {
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(i, 1));
     }
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters->imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters->imageInfo.Count);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters->imageInfo.Count);
 }
 
-interfaces::PipelineDesc OverlayGraphics::createPipeline(const interfaces::ObjectShaders& shaders) const {
+utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders& shaders) const {
     const VkViewport viewport = utils::vkDefault::viewport({ 0,0 }, parameters->imageInfo.Extent);
     const VkRect2D scissor = utils::vkDefault::scissor({ 0,0 }, parameters->imageInfo.Extent);
     const VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
@@ -43,11 +41,10 @@ interfaces::PipelineDesc OverlayGraphics::createPipeline(const interfaces::Objec
     const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = { over, over };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    interfaces::PipelineDesc pipelineDesc;
-    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSetLayout });
+    auto pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSets.layout() });
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters->shadersPath / shaders.drawing.at(ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters->shadersPath / shaders.drawing.at(ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
@@ -62,16 +59,15 @@ interfaces::PipelineDesc OverlayGraphics::createPipeline(const interfaces::Objec
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-    return pipelineDesc;
+    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::ResourceIndex resourceIndex) const {
-    return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets[resourceIndex.get()] };
+    return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(resourceIndex.get()) };
 }
 
 void OverlayGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -93,7 +89,7 @@ void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatab
         for (const auto& image : reads()) images.push_back(aDatabase.descriptorImageInfo(image, i));
 
         utils::descriptorSet::Writes writes;
-        for (const auto& image : images) utils::descriptorSet::write(writes, descriptorSets[i], image);
+        for (const auto& image : images) utils::descriptorSet::write(writes, descriptorSets.at(i), image);
         utils::descriptorSet::update(device, writes);
     }
 }

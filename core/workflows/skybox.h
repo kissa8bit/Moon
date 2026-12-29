@@ -39,15 +39,16 @@ private:
     SkyboxParameters& parameters;
     SkyboxAttachments frame;
 
-    struct Skybox : public Workbody{
+    struct Skybox {
         const SkyboxParameters& parameters;
+        utils::Pipeline pipeline;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout mediumDescriptorSetLayout;
         const interfaces::Objects* objects{nullptr};
 
         Skybox(const SkyboxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     }skybox;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);

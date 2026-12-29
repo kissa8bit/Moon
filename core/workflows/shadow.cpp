@@ -23,13 +23,13 @@ void ShadowGraphics::updateFramebuffers() {
     }
 }
 
-void ShadowGraphics::Shadow::create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
+void ShadowGraphics::Shadow::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
     const auto shaders = implementations::BaseObject::meshShaders(type, {}, shadersNames);
     pipelines.types[type] = createPipeline(shaders, VK_CULL_MODE_BACK_BIT, device, renderPass);
     pipelines.types[type | interfaces::ObjectType::outlining] = createPipeline(shaders, VK_CULL_MODE_BACK_BIT, device, renderPass);
 }
 
-void ShadowGraphics::Shadow::createCustoms(VkDevice device, VkRenderPass renderPass) {
+void ShadowGraphics::Shadow::createCustoms(VkDevice device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->shadow.empty() || pipelines.customs.count(shaders)) continue;
@@ -38,12 +38,12 @@ void ShadowGraphics::Shadow::createCustoms(VkDevice device, VkRenderPass renderP
     }
 }
 
-interfaces::PipelineDesc ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, VkRenderPass renderPass) const {
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.shadow.at(workflows::ShaderType::Vertex));
+utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, const utils::RenderPass& renderPass) const {
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.shadow.at(utils::ShaderType::Vertex));
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader };
     std::optional<utils::vkDefault::FragmentShaderModule> fragShader;
-    if (shaders.shadow.count(workflows::ShaderType::Fragment)) {
-        fragShader.emplace(device, parameters.shadersPath / shaders.shadow.at(workflows::ShaderType::Fragment));
+    if (shaders.shadow.count(utils::ShaderType::Fragment)) {
+        fragShader.emplace(device, parameters.shadersPath / shaders.shadow.at(utils::ShaderType::Fragment));
         shaderStages.push_back(*fragShader);
     }
 
@@ -62,8 +62,7 @@ interfaces::PipelineDesc ShadowGraphics::Shadow::createPipeline(const interfaces
 
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(0, nullptr);
 
-    interfaces::PipelineDesc pipelineDesc;
-    pipelineDesc.pipelineLayout = shaders.createPipelineLayout(device, { lightDescriptorSetLayout });
+    auto pipelineLayout = shaders.createPipelineLayout(device, { lightDescriptorSetLayout });
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -77,13 +76,12 @@ interfaces::PipelineDesc ShadowGraphics::Shadow::createPipeline(const interfaces
         pipelineInfo.back().pRasterizationState = &rasterizer;
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-    return pipelineDesc;
+    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void ShadowGraphics::createDescriptors() {
@@ -91,9 +89,9 @@ void ShadowGraphics::createDescriptors() {
 }
 
 void ShadowGraphics::createPipelines() {
-    shadow.create(interfaces::ObjectType::animated, {{workflows::ShaderType::Vertex, "shadow/shadowMapVert.spv"}}, device, renderPass);
-    shadow.create(interfaces::ObjectType::simple, {{workflows::ShaderType::Vertex, "shadow/shadowMapSimpleVert.spv"}}, device, renderPass);
-    shadow.create(interfaces::ObjectType::pbr, {{workflows::ShaderType::Vertex, "shadow/shadowMapPBRVert.spv"}}, device, renderPass);
+    shadow.create(interfaces::ObjectType::animated, {{utils::ShaderType::Vertex, "shadow/shadowMapVert.spv"}}, device, renderPass);
+    shadow.create(interfaces::ObjectType::simple, {{utils::ShaderType::Vertex, "shadow/shadowMapSimpleVert.spv"}}, device, renderPass);
+    shadow.create(interfaces::ObjectType::pbr, {{utils::ShaderType::Vertex, "shadow/shadowMapPBRVert.spv"}}, device, renderPass);
 }
 
 void ShadowGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase&) {
@@ -146,7 +144,7 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
     {
         const auto lightFrustum = lightSource->frustum();
 
-        VkPipeline boundPipeline = VK_NULL_HANDLE;
+        const utils::Pipeline* boundPipeline = nullptr;
         for (const auto& object : *shadow.objects) {
             if (!object) continue;
 
@@ -154,18 +152,18 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
             if (!property.has(interfaces::ObjectProperty::enable)) continue;
             if (!property.has(interfaces::ObjectProperty::enableShadow)) continue;
 
-            const auto* pipelineDesc = shadow.pipelines.find(*object);
-            if (!pipelineDesc) continue;
+            const auto* pipeline = shadow.pipelines.find(*object);
+            if (!pipeline) continue;
             if (lightFrustum && !lightFrustum->isVisible(object->worldBoundingBox())) continue;
 
             // the objects of one kind mostly go one after another
-            if (boundPipeline != pipelineDesc->pipeline) {
-                boundPipeline = pipelineDesc->pipeline;
-                vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, boundPipeline);
+            if (boundPipeline != pipeline) {
+                boundPipeline = pipeline;
+                pipeline->bind(commandBuffer);
             }
 
             utils::vkDefault::DescriptorSets descriptorSets = { lightSource->getDescriptorSet(resourceIndex), object->getDescriptorSet(resourceIndex) };
-            object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineDesc->pipelineLayout, descriptorSets);
+            object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline->layout(), descriptorSets);
         }
     }
 

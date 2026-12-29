@@ -15,15 +15,15 @@ void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
     aDatabase.addAttachmentData(parameters.out.blur, &frame);
 }
 
-void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
+void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
 
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -40,11 +40,11 @@ void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDe
 
     std::vector<VkPushConstantRange> pushConstantRange;
         pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(float);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -63,10 +63,7 @@ void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDe
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, {&descriptorSetLayout}, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void GaussianBlur::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabasep) {
@@ -76,14 +73,14 @@ void GaussianBlur::create(const utils::CommandPool& commandPool, utils::Attachme
         renderPass = utils::RenderPass::color(device, { frame.format() });
         bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const workflows::ShaderNames xShaderNames = {
-            {workflows::ShaderType::Vertex, "gaussianBlur/xBlurVert.spv"},
-            {workflows::ShaderType::Fragment, "gaussianBlur/xBlurFrag.spv"}
+        const utils::ShaderNames xShaderNames = {
+            {utils::ShaderType::Vertex, "gaussianBlur/xBlurVert.spv"},
+            {utils::ShaderType::Fragment, "gaussianBlur/xBlurFrag.spv"}
         };
         xblur.create(xShaderNames, device, renderPass);
-        const workflows::ShaderNames yShaderNames = {
-            {workflows::ShaderType::Vertex, "gaussianBlur/yBlurVert.spv"},
-            {workflows::ShaderType::Fragment, "gaussianBlur/yBlurFrag.spv"}
+        const utils::ShaderNames yShaderNames = {
+            {utils::ShaderType::Vertex, "gaussianBlur/yBlurVert.spv"},
+            {utils::ShaderType::Fragment, "gaussianBlur/yBlurFrag.spv"}
         };
         yblur.create(yShaderNames, device, renderPass);
         created = true;
@@ -109,9 +106,9 @@ void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 }
 
 void GaussianBlur::Blur::draw(const utils::FrameCommandBuffer& commandBuffer) const {
-    vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets.at(commandBuffer.resourceIndex().get()), 0, nullptr);
+    pipeline.pushConstants(commandBuffer, parameters.blurDepth);
+    pipeline.bind(commandBuffer);
+    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 

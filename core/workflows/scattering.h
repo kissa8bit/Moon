@@ -27,19 +27,13 @@ private:
     ScatteringParameters& parameters;
     utils::Attachments frame;
 
-    struct Lighting : Workbody {
+    struct Lighting {
         const ScatteringParameters& parameters;
         const interfaces::Lights* lightSources{ nullptr };
         const interfaces::DepthMaps* depthMaps{ nullptr };
 
-        struct PipelineDesc {
-            utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-            utils::vkDefault::PipelineLayout pipelineLayout;
-            utils::vkDefault::Pipeline pipeline;
-        };
-        using PipelineDescs = std::unordered_map<interfaces::LightType, PipelineDesc, interfaces::LightType::Hasher>;
-
-        PipelineDescs                             pipelineDescs;
+        std::unordered_map<interfaces::LightType, utils::Pipeline, interfaces::LightType::Hasher> pipelines;
+        utils::DescriptorSets                     descriptorSets;
         utils::vkDefault::DescriptorSetLayout     cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout     shadowDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout     mediumDescriptorSetLayout;
@@ -48,8 +42,7 @@ private:
             : parameters(parameters), lightSources(lightSources), depthMaps(depthMaps)
         {}
 
-        void createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass pRenderPass);
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override {}
+        void createPipeline(interfaces::LightType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer);
     }lighting;
 

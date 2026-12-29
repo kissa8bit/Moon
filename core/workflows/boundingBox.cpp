@@ -16,16 +16,16 @@ void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabas
     aDatabase.addAttachmentData(parameters.out.boundingBox, &frame);
 }
 
-void BoundingBoxGraphics::BoundingBox::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
+void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
 
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
     objectDescriptorSetLayout = implementations::BaseObject::createDescriptorSetLayout(device);
     skeletonDescriptorSetLayout = interfaces::Skeleton::descriptorSetLayout(device);
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -54,11 +54,11 @@ void BoundingBoxGraphics::BoundingBox::create(const workflows::ShaderNames& shad
         pushConstantRange.back().size = sizeof(math::box);
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
-        descriptorSetLayout,
+        descriptorSets.layout(),
         objectDescriptorSetLayout,
         skeletonDescriptorSetLayout
     };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
         pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -77,9 +77,7 @@ void BoundingBoxGraphics::BoundingBox::create(const workflows::ShaderNames& shad
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void BoundingBoxGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -88,9 +86,9 @@ void BoundingBoxGraphics::create(const utils::CommandPool& commandPool, utils::A
         createAttachments(aDatabase);
         renderPass = utils::RenderPass::color(device, { frame.format() });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame });
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},
-            {workflows::ShaderType::Fragment, "boundingBox/boundingBoxFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},
+            {utils::ShaderType::Fragment, "boundingBox/boundingBoxFrag.spv"}
         };
         box.create(shaderNames, device, renderPass);
         created = true;
@@ -102,7 +100,7 @@ void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aD
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, box.descriptorSets[i], aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
+        WRITE_DESCRIPTOR(writes, box.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
         utils::descriptorSet::update(device, writes);
     }
 }
@@ -125,7 +123,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    pipeline.bind(commandBuffer);
     for(const auto& object: *objects){
         if (!object) continue;
 
@@ -136,8 +134,8 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
         if (!model) continue;
 
-        utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets[frameNumber], object->getDescriptorSet(resourceIndex) };
-        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipelineLayout, descriptors);
+        utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
+        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline.layout(), descriptors);
     }
 }
 

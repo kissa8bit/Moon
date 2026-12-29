@@ -17,7 +17,7 @@ BloomGraphics::BloomGraphics(BloomParameters& parameters)
     : parameters(parameters), downsample(parameters), upsample(parameters)
 {}
 
-void BloomGraphics::Downsample::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass) {
+void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
 
@@ -29,64 +29,25 @@ void BloomGraphics::Downsample::create(const workflows::ShaderNames& shadersName
         storageBinding.pImmutableSamplers = VK_NULL_HANDLE;
     bindings.push_back(storageBinding);
 
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
+    descriptorSets = utils::DescriptorSets(device, bindings, setCount);
 
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Compute));
+    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
 
     std::vector<VkPushConstantRange> pushConstantRange;
     pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(BloomPushConst);
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
         pipelineInfo.stage = compShader;
         pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, setCount);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, setCount);
-}
-
-void BloomGraphics::Upsample::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-
-    VkDescriptorSetLayoutBinding storageBinding{};
-        storageBinding.binding = static_cast<uint32_t>(bindings.size());
-        storageBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        storageBinding.descriptorCount = 1;
-        storageBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        storageBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    bindings.push_back(storageBinding);
-
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
-
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Compute));
-
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(BloomPushConst);
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
-
-    VkComputePipelineCreateInfo pipelineInfo{};
-        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        pipelineInfo.stage = compShader;
-        pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, setCount);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, setCount);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void BloomGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -117,15 +78,15 @@ void BloomGraphics::create(const utils::CommandPool& commandPool, utils::Attachm
 
         aDatabase.addAttachmentData(parameters.out.bloom, &frames[0]);
 
-        const workflows::ShaderNames downsampleShaderNames = {
-            {workflows::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
+        const utils::ShaderNames downsampleShaderNames = {
+            {utils::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
         };
-        downsample.create(downsampleShaderNames, device, VK_NULL_HANDLE);
+        downsample.create(downsampleShaderNames, device);
 
-        const workflows::ShaderNames upsampleShaderNames = {
-            {workflows::ShaderType::Compute, "bloom/bloomUpsampleComp.spv"}
+        const utils::ShaderNames upsampleShaderNames = {
+            {utils::ShaderType::Compute, "bloom/bloomUpsampleComp.spv"}
         };
-        upsample.create(upsampleShaderNames, device, VK_NULL_HANDLE);
+        upsample.create(upsampleShaderNames, device);
 
         created = true;
     }
@@ -151,8 +112,8 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
                     dstInfo.sampler = VK_NULL_HANDLE;
 
                 utils::descriptorSet::Writes writes;
-                utils::descriptorSet::write(writes, downsample.descriptorSets[setIndex], srcInfo);
-                utils::descriptorSet::write(writes, downsample.descriptorSets[setIndex], dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+                utils::descriptorSet::write(writes, downsample.descriptorSets.at(setIndex), srcInfo);
+                utils::descriptorSet::write(writes, downsample.descriptorSets.at(setIndex), dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
                 utils::descriptorSet::update(device, writes);
             }
 
@@ -166,8 +127,8 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
                     dstInfo.sampler = VK_NULL_HANDLE;
 
                 utils::descriptorSet::Writes writes;
-                utils::descriptorSet::write(writes, upsample.descriptorSets[setIndex], srcInfo);
-                utils::descriptorSet::write(writes, upsample.descriptorSets[setIndex], dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+                utils::descriptorSet::write(writes, upsample.descriptorSets.at(setIndex), srcInfo);
+                utils::descriptorSet::write(writes, upsample.descriptorSets.at(setIndex), dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
                 utils::descriptorSet::update(device, writes);
             }
         }
@@ -221,13 +182,13 @@ void BloomGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& command
     uint32_t w = parameters.imageInfo.Extent.width;
     uint32_t h = parameters.imageInfo.Extent.height;
 
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipeline);
+    downsample.pipeline.bind(commandBuffer);
     for (uint32_t level = 0; level < mipCount - 1; level++) {
         uint32_t setIndex = level * parameters.imageInfo.Count + frameNumber;
 
         BloomPushConst pushConst{ static_cast<float>(w), static_cast<float>(h), parameters.filterRadius, parameters.strength };
-        vkCmdPushConstants(commandBuffer, downsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, downsample.pipelineLayout, 0, 1, &downsample.descriptorSets[setIndex], 0, nullptr);
+        downsample.pipeline.pushConstants(commandBuffer, pushConst);
+        downsample.pipeline.bindDescriptorSets(commandBuffer, { downsample.descriptorSets.at(setIndex) });
 
         uint32_t dstW = std::max(w / 2, 1u);
         uint32_t dstH = std::max(h / 2, 1u);
@@ -246,7 +207,7 @@ void BloomGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& command
     }
 
     // Upsample pass: frames[N-1] -> frames[N-2] -> ... -> frames[0] (additive)
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipeline);
+    upsample.pipeline.bind(commandBuffer);
     for (int32_t level = static_cast<int32_t>(mipCount) - 2; level >= 0; level--) {
         uint32_t setIndex = static_cast<uint32_t>(level) * parameters.imageInfo.Count + frameNumber;
 
@@ -260,8 +221,8 @@ void BloomGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& command
             for (uint32_t i = 0; i < mipCount; i++, weight *= parameters.strength) gain += weight;
             pushConst.scale = 1.0f / std::max(gain, 1e-3f);
         }
-        vkCmdPushConstants(commandBuffer, upsample.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BloomPushConst), &pushConst);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, upsample.pipelineLayout, 0, 1, &upsample.descriptorSets[setIndex], 0, nullptr);
+        upsample.pipeline.pushConstants(commandBuffer, pushConst);
+        upsample.pipeline.bindDescriptorSets(commandBuffer, { upsample.descriptorSets.at(setIndex) });
 
         vkCmdDispatch(commandBuffer, (dstW + 7) / 8, (dstH + 7) / 8, 1);
 

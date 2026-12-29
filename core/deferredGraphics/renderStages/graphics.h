@@ -66,26 +66,24 @@ private:
 
         interfaces::ObjectPipelines             pipelines;
         utils::vkDefault::DescriptorSetLayout   cameraDescriptorSetLayout;  // set 0
-        utils::vkDefault::DescriptorSetLayout   descriptorSetLayout;        // set 1, see shaders/base/gbuffer.glsl
-        utils::vkDefault::DescriptorPool        descriptorPool;
-        utils::vkDefault::DescriptorSets        descriptorSets;
+        utils::DescriptorSets                   descriptorSets;             // set 1, see shaders/base/gbuffer.glsl
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
         void createDescriptors(VkDevice device);
         // the pipeline of the type and the one of its outlined objects
-        void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         // the pipelines of the kinds of the custom objects in the list, those not made yet
-        void createCustoms(VkDevice device, VkRenderPass renderPass);
+        void createCustoms(VkDevice device, const utils::RenderPass& renderPass);
         void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
-        interfaces::PipelineDesc createPipeline(
+        utils::Pipeline createPipeline(
             const interfaces::ObjectShaders& shaders, 
             const VkPipelineDepthStencilStateCreateInfo& depthStencil,
             VkDevice device, 
-            VkRenderPass renderPass
+            const utils::RenderPass& renderPass
         ) const;
     } base;
 
@@ -96,7 +94,7 @@ private:
 
         OutliningExtension(const Base& parent);
 
-        void create(interfaces::ObjectType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } outlining;
 
@@ -106,27 +104,20 @@ private:
         const interfaces::Lights* lightSources{ nullptr };
         const interfaces::DepthMaps* depthMaps{ nullptr };
 
-        struct PipelineDesc {
-            utils::vkDefault::DescriptorSetLayout descriptorSetLayout;
-            utils::vkDefault::PipelineLayout pipelineLayout;
-            utils::vkDefault::Pipeline pipeline;
-        };
-        using PipelineDescs = std::unordered_map<interfaces::LightType, PipelineDesc, interfaces::LightType::Hasher>;
+        using LightPipelines = std::unordered_map<interfaces::LightType, utils::Pipeline, interfaces::LightType::Hasher>;
 
         // those of Scattering::simple light the air too; the traced one is another pass, here it is as off
-        std::unordered_map<interfaces::Scattering, PipelineDescs> pipelineDescs;
+        std::unordered_map<interfaces::Scattering, LightPipelines> pipelines;
         utils::vkDefault::DescriptorSetLayout       cameraDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout       descriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout       shadowDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout       mediumDescriptorSetLayout;
-        utils::vkDefault::DescriptorPool            descriptorPool;
-        utils::vkDefault::DescriptorSets            descriptorSets;
+        utils::DescriptorSets                       descriptorSets;
 
         Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps);
-        void createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
 
         void createDescriptors(VkDevice device);
-        void create(VkDevice device, VkRenderPass renderPass);
+        void create(VkDevice device, const utils::RenderPass& renderPass);
         void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } lighting;
@@ -134,12 +125,11 @@ private:
     struct AmbientLighting {
         const Lighting& parent;
 
-        utils::vkDefault::PipelineLayout  pipelineLayout;
-        utils::vkDefault::Pipeline        pipeline;
+        utils::Pipeline pipeline;
 
         AmbientLighting(const Lighting& parent);
 
-        void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass);
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } ambientLighting;
 

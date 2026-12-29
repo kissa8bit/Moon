@@ -67,46 +67,46 @@ void Graphics::createDescriptors() {
 }
 
 void Graphics::createPipelines() {
-    const workflows::ShaderNames baseShaderNames = {
-        {workflows::ShaderType::Vertex, "base/baseVert.spv"},
-        {workflows::ShaderType::Fragment, "base/baseFrag.spv"}
+    const utils::ShaderNames baseShaderNames = {
+        {utils::ShaderType::Vertex, "base/baseVert.spv"},
+        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
     };
     base.create(interfaces::ObjectType::animated, baseShaderNames, device, renderPass);
 
-    const workflows::ShaderNames baseSimpleShaderNames = {
-        {workflows::ShaderType::Vertex, "base/baseSimpleVert.spv"},
-        {workflows::ShaderType::Fragment, "base/baseFrag.spv"}
+    const utils::ShaderNames baseSimpleShaderNames = {
+        {utils::ShaderType::Vertex, "base/baseSimpleVert.spv"},
+        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
     };
     base.create(interfaces::ObjectType::simple, baseSimpleShaderNames, device, renderPass);
 
-    const workflows::ShaderNames basePBRShaderNames = {
-        {workflows::ShaderType::Vertex, "base/basePBRVert.spv"},
-        {workflows::ShaderType::Fragment, "base/baseFrag.spv"}
+    const utils::ShaderNames basePBRShaderNames = {
+        {utils::ShaderType::Vertex, "base/basePBRVert.spv"},
+        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
     };
     base.create(interfaces::ObjectType::pbr, basePBRShaderNames, device, renderPass);
 
-    const workflows::ShaderNames outliningShaderNames = {
-        {workflows::ShaderType::Vertex, "outlining/outliningVert.spv"},
-        {workflows::ShaderType::Fragment, "outlining/outliningFrag.spv"}
+    const utils::ShaderNames outliningShaderNames = {
+        {utils::ShaderType::Vertex, "outlining/outliningVert.spv"},
+        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
     };
     outlining.create(interfaces::ObjectType::animated, outliningShaderNames, device, renderPass);
 
-    const workflows::ShaderNames outliningSimpleShaderNames = {
-        {workflows::ShaderType::Vertex, "outlining/outliningSimpleVert.spv"},
-        {workflows::ShaderType::Fragment, "outlining/outliningFrag.spv"}
+    const utils::ShaderNames outliningSimpleShaderNames = {
+        {utils::ShaderType::Vertex, "outlining/outliningSimpleVert.spv"},
+        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
     };
     outlining.create(interfaces::ObjectType::simple, outliningSimpleShaderNames, device, renderPass);
-    const workflows::ShaderNames outliningPBRShaderNames = {
-        {workflows::ShaderType::Vertex, "outlining/outliningPBRVert.spv"},
-        {workflows::ShaderType::Fragment, "outlining/outliningFrag.spv"}
+    const utils::ShaderNames outliningPBRShaderNames = {
+        {utils::ShaderType::Vertex, "outlining/outliningPBRVert.spv"},
+        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
     };
     outlining.create(interfaces::ObjectType::pbr, outliningPBRShaderNames, device, renderPass);
 
     lighting.create(device, renderPass);
 
-    const workflows::ShaderNames ambientLightingShaderNames = {
-        {workflows::ShaderType::Vertex, "ambientLightingPass/ambientLightingVert.spv"},
-        {workflows::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
+    const utils::ShaderNames ambientLightingShaderNames = {
+        {utils::ShaderType::Vertex, "ambientLightingPass/ambientLightingVert.spv"},
+        {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
     };
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
 }

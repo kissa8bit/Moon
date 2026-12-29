@@ -7,35 +7,32 @@ namespace moon::workflows {
 
 SelectorGraphics::SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor) : parameters(parameters), selector(parameters), cursor(cursor) {}
 
-void SelectorGraphics::Selector::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass) {
+void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::bufferComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Compute));
+    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
         pipelineInfo.stage = compShader;
         pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void SelectorGraphics::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
     commandBuffers = commandPool.allocate();
     if(parameters.enable && !created){
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Compute, "selector/selectorComp.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Compute, "selector/selectorComp.spv"}
         };
-        selector.create(shaderNames, device, VK_NULL_HANDLE);
+        selector.create(shaderNames, device);
         created = true;
     }
 }
@@ -58,8 +55,8 @@ void SelectorGraphics::updateCommandBuffer(const utils::FrameCommandBuffer& comm
     const auto frameNumber = commandBuffer.resourceIndex().get();
     if (!parameters.enable) return;
 
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, selector.pipelineLayout, 0, 1, &selector.descriptorSets[frameNumber], 0, nullptr);
+    selector.pipeline.bind(commandBuffer);
+    selector.pipeline.bindDescriptorSets(commandBuffer, { selector.descriptorSets.at(frameNumber) });
     vkCmdDispatch(commandBuffer, 1, 1, 1);
 }
 

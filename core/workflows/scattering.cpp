@@ -20,9 +20,9 @@ void Scattering::createAttachments(utils::AttachmentsDatabase& aDatabase){
     aDatabase.addAttachmentData(parameters.out.scattering, &frame);
 }
 
-void Scattering::Lighting::createPipeline(interfaces::LightType type, const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) {
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment));
+void Scattering::Lighting::createPipeline(interfaces::LightType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -45,21 +45,20 @@ void Scattering::Lighting::createPipeline(interfaces::LightType type, const work
         colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_MIN;
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(1, &colorBlendAttachment);
 
-    auto& pipelineDesc = pipelineDescs[type];
-
     std::vector<VkPushConstantRange> pushConstantRange;
     pushConstantRange.push_back(VkPushConstantRange{});
         pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(ScatteringPushConst);
+    const auto lightDescriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device);
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
-        descriptorSetLayout,
+        descriptorSets.layout(),
         shadowDescriptorSetLayout,
         mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device),
-        pipelineDesc.descriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device)
+        lightDescriptorSetLayout
     };
-    pipelineDesc.pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -73,12 +72,12 @@ void Scattering::Lighting::createPipeline(interfaces::LightType type, const work
         pipelineInfo.back().pRasterizationState = &rasterizer;
         pipelineInfo.back().pMultisampleState = &multisampling;
         pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineDesc.pipelineLayout;
+        pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipelineDesc.pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
+    pipelines[type] = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void Scattering::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -91,26 +90,23 @@ void Scattering::create(const utils::CommandPool& commandPool, utils::Attachment
 
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    lighting.descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    lighting.descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
     lighting.shadowDescriptorSetLayout = utils::DepthMap::createDescriptorSetLayout(device);
 
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "scattering/scatteringSpotVert.spv"},
-            {workflows::ShaderType::Fragment, "scattering/scatteringSpotCircleFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "scattering/scatteringSpotVert.spv"},
+            {utils::ShaderType::Fragment, "scattering/scatteringSpotCircleFrag.spv"}
         };
         lighting.createPipeline(interfaces::LightType::spotCircle, shaderNames, device, renderPass);
     }
     {
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "scattering/scatteringSpotVert.spv"},
-            {workflows::ShaderType::Fragment, "scattering/scatteringSpotSquareFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "scattering/scatteringSpotVert.spv"},
+            {utils::ShaderType::Fragment, "scattering/scatteringSpotSquareFrag.spv"}
         };
         lighting.createPipeline(interfaces::LightType::spotSquare, shaderNames, device, renderPass);
     }
-
-    lighting.descriptorPool = utils::vkDefault::DescriptorPool(device, { &lighting.descriptorSetLayout }, parameters.imageInfo.Count);
-    lighting.descriptorSets = lighting.descriptorPool.allocateDescriptorSets(lighting.descriptorSetLayout, parameters.imageInfo.Count);
 
     created = true;
 }
@@ -120,7 +116,7 @@ void Scattering::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) 
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
     {
-        auto descriptorSet = lighting.descriptorSets[i];
+        auto descriptorSet = lighting.descriptorSets.at(i);
 
         utils::descriptorSet::Writes writes;
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.depth, i));
@@ -144,14 +140,14 @@ void Scattering::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuf
             const auto type = mask.type();
 
             if(lightSource->getScattering() != interfaces::Scattering::traced) continue;
-            if(lighting.pipelineDescs.find(type) == lighting.pipelineDescs.end()) continue;
+            if(lighting.pipelines.find(type) == lighting.pipelines.end()) continue;
             if (lighting.depthMaps->find(lightSource) == lighting.depthMaps->end()) continue;
 
-            const auto& pipelineDesc = lighting.pipelineDescs.at(type);
+            const auto& pipeline = lighting.pipelines.at(type);
             const auto& depthMap = lighting.depthMaps->at(lightSource);
 
             ScatteringPushConst pushConst{ parameters.steps };
-            vkCmdPushConstants(commandBuffer, pipelineDesc.pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(ScatteringPushConst), &pushConst);
+            pipeline.pushConstants(commandBuffer, pushConst);
 
             const utils::vkDefault::DescriptorSets descriptors = {
                 (*parameters.in.camera)->getDescriptorSet(resourceIndex),
@@ -159,7 +155,7 @@ void Scattering::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuf
                 depthMap.descriptorSets().at(frameNumber),
                 (*parameters.in.medium)->getDescriptorSet(resourceIndex)
             };
-            lightSource->render(commandBuffer, descriptors, pipelineDesc.pipelineLayout, pipelineDesc.pipeline);
+            lightSource->render(commandBuffer, descriptors, pipeline.layout(), pipeline);
         }
     }
 

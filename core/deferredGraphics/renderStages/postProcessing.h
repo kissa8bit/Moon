@@ -4,7 +4,8 @@
 #include <filesystem>
 
 #include <utils/attachments.h>
-#include <utils/vkdefault.h>
+#include <utils/descriptorSets.h>
+#include <utils/pipeline.h>
 
 #include <graphicsManager/graphicsInterface.h>
 
@@ -37,15 +38,11 @@ public:
     };
 
 private:
-    utils::vkDefault::PipelineLayout        pipelineLayout;
-    utils::vkDefault::Pipeline              pipeline;
-    utils::vkDefault::DescriptorSetLayout   descriptorSetLayout;
+    utils::DescriptorSets descriptorSets;   // before the pipeline
+    utils::Pipeline pipeline;
 
-    utils::vkDefault::DescriptorPool        descriptorPool;
-    utils::vkDefault::DescriptorSets        descriptorSets;
-
-    void createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window);
     void createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
+    void createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window);
 
 public:
     PostProcessing() = default;

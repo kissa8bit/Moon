@@ -20,7 +20,7 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
 
-void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass)
+void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass)
 {
 	const uint32_t layersCount = parameters.layersCount.get();
     std::vector<VkDescriptorSetLayoutBinding> bindings;
@@ -34,7 +34,7 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const uint32_t specializationData = layersCount;
     std::vector<VkSpecializationMapEntry> specializationMapEntry;
@@ -48,8 +48,8 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
         specializationInfo.dataSize = sizeof(specializationData);
         specializationInfo.pData = &specializationData;
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(workflows::ShaderType::Fragment), specializationInfo);
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -66,12 +66,12 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
 
     std::vector<VkPushConstantRange> pushConstantRange;
     pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(float);
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSetLayout };
-    pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -90,10 +90,7 @@ void LayersCombiner::Combiner::create(const workflows::ShaderNames& shadersNames
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
-
-    descriptorPool = utils::vkDefault::DescriptorPool(device, {&descriptorSetLayout}, parameters.imageInfo.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.imageInfo.Count);
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void LayersCombiner::create(const utils::CommandPool& commandPool, utils::AttachmentsDatabase& aDatabase) {
@@ -102,9 +99,9 @@ void LayersCombiner::create(const utils::CommandPool& commandPool, utils::Attach
         createAttachments(aDatabase);
         renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
         framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
-        const workflows::ShaderNames shaderNames = {
-            {workflows::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
-            {workflows::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
+        const utils::ShaderNames shaderNames = {
+            {utils::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
+            {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
         };
         combiner.create(shaderNames, device, renderPass);
         created = true;
@@ -152,9 +149,9 @@ void LayersCombiner::updateCommandBuffer(const utils::FrameCommandBuffer& comman
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipeline);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, combiner.pipelineLayout, 0, 1, &combiner.descriptorSets.at(frameNumber), 0, nullptr);
-        vkCmdPushConstants(commandBuffer, combiner.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.bloomThreshold);
+        combiner.pipeline.bind(commandBuffer);
+        combiner.pipeline.bindDescriptorSets(commandBuffer, { combiner.descriptorSets.at(frameNumber) });
+        combiner.pipeline.pushConstants(commandBuffer, parameters.bloomThreshold);
         vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
 
