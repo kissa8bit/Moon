@@ -5,39 +5,22 @@
 
 namespace moon::workflows {
 
-GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(parameters), xblur(parameters, 0), yblur(parameters, 2) {}
+GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(parameters), xblur(parameters), yblur(parameters) {}
 
 void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
 {
     const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, VK_SAMPLE_COUNT_1_BIT };
-    bufferAttachment = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+    bufferAttachment = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
     frame = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
     aDatabase.addAttachmentData(parameters.out.blur, &frame);
 }
 
 void GaussianBlur::createRenderPass(){
     utils::vkDefault::RenderPass::AttachmentDescriptions attachments = {
-        utils::Attachments::imageDescription(bufferAttachment.format()),
         utils::Attachments::imageDescription(frame.format())
     };
 
-    utils::vkDefault::SubpassInfos subpassInfos;
-    auto& xblur = subpassInfos.emplace_back();
-    xblur.out = {
-        VkAttachmentReference{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-        VkAttachmentReference{1, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}
-    };
-    auto& imageLayoutTransition = subpassInfos.emplace_back();
-    imageLayoutTransition.out = {
-        VkAttachmentReference{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}
-    };
-    imageLayoutTransition.in = {
-        VkAttachmentReference{1,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}
-    };
-    auto& yblur = subpassInfos.emplace_back();
-    yblur.out = {
-        VkAttachmentReference{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}
-    };
+    utils::vkDefault::SubpassInfos subpassInfos = utils::vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size()));
 
     utils::vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});
@@ -47,16 +30,10 @@ void GaussianBlur::createRenderPass(){
         dependencies.back().srcAccessMask = 0;
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    // the pass along y reads the image of the one along x, both are in one command buffer
     dependencies.push_back(VkSubpassDependency{});
         dependencies.back().srcSubpass = 0;
-        dependencies.back().dstSubpass = 1;
-        dependencies.back().srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        dependencies.back().dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    dependencies.push_back(VkSubpassDependency{});
-        dependencies.back().srcSubpass = 1;
-        dependencies.back().dstSubpass = 2;
+        dependencies.back().dstSubpass = VK_SUBPASS_EXTERNAL;
         dependencies.back().srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
@@ -66,7 +43,8 @@ void GaussianBlur::createRenderPass(){
 }
 
 void GaussianBlur::createFramebuffers(){
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame, &bufferAttachment });
+    bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
+    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
 }
 
 void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass){
@@ -90,9 +68,6 @@ void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDe
     VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
 
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
-    if(subpassNumber == 0){
-        colorBlendAttachment.push_back(utils::vkDefault::colorBlendAttachmentState(VK_FALSE));
-    }
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
     std::vector<VkPushConstantRange> pushConstantRange;
@@ -117,7 +92,7 @@ void GaussianBlur::Blur::create(const workflows::ShaderNames& shadersNames, VkDe
         pipelineInfo.back().pColorBlendState = &colorBlending;
         pipelineInfo.back().layout = pipelineLayout;
         pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = subpassNumber;
+        pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
     pipeline = utils::vkDefault::Pipeline(device, pipelineInfo);
@@ -164,30 +139,25 @@ void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
     }
 }
 
+void GaussianBlur::Blur::draw(const utils::FrameCommandBuffer& commandBuffer) const {
+    vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets.at(commandBuffer.resourceIndex().get()), 0, nullptr);
+    vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+}
+
 void GaussianBlur::updateCommandBuffer(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
+    if (parameters.enable) {
+        renderPass.begin(commandBuffer, bufferFramebuffers, frameNumber);
+        xblur.draw(commandBuffer);
+        renderPass.end(commandBuffer);
+    }
+
+    // cleared anyway: the frame shows no blur when it is off
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
-
-    if (parameters.enable) {
-        vkCmdPushConstants(commandBuffer, xblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
-
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipeline);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, xblur.pipelineLayout, 0, 1, &xblur.descriptorSets[frameNumber], 0, nullptr);
-        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
-    }
-
-    renderPass.nextSubpass(commandBuffer);
-    renderPass.nextSubpass(commandBuffer);
-
-    if (parameters.enable) {
-        vkCmdPushConstants(commandBuffer, yblur.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float), &parameters.blurDepth);
-
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipeline);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, yblur.pipelineLayout, 0, 1, &yblur.descriptorSets[frameNumber], 0, nullptr);
-        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
-    }
-
+    if (parameters.enable) yblur.draw(commandBuffer);
     renderPass.end(commandBuffer);
 }
 

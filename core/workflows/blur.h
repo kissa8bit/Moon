@@ -16,18 +16,20 @@ struct GaussianBlurParameters : workflows::Parameters {
     float blurDepth{ 1.0f };
 };
 
+// Along x and then along y: two passes into two images, both of one kind.
 class GaussianBlur : public Workflow
 {
 private:
     GaussianBlurParameters& parameters;
-    utils::Attachments bufferAttachment;
+    utils::Attachments bufferAttachment;        // blurred along x, the pass along y reads it
+    utils::Framebuffers bufferFramebuffers;
     utils::Attachments frame;
 
     struct Blur : public Workbody{
-        uint32_t subpassNumber{ 0 };
         const GaussianBlurParameters& parameters;
-        Blur(const GaussianBlurParameters& parameters, uint32_t subpassNumber) : parameters(parameters), subpassNumber(subpassNumber) {};
+        Blur(const GaussianBlurParameters& parameters) : parameters(parameters) {};
         void create(const workflows::ShaderNames& shadersNames, VkDevice device, VkRenderPass renderPass) override;
+        void draw(const utils::FrameCommandBuffer& commandBuffer) const;
     };
     Blur xblur;
     Blur yblur;
