@@ -13,6 +13,10 @@ struct BloomParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName bloom;
     }inOut;
+    struct{
+        // nobody reads them from this workflow on: its own images are made in their memory, as many as fit there
+        std::vector<utils::AttachmentName> spent;
+    }in;
     uint32_t attachmentsCount{ 8 };     // with that image, each next one is half as large
     float filterRadius{ 1.0f };
     // each level of the blurred emission is added weaker by it: the wider the glow

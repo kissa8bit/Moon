@@ -12,6 +12,8 @@ struct GaussianBlurParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName color;
         utils::AttachmentName depth;
+        // nobody reads them from this workflow on: its own images are made in their memory, as many as fit there
+        std::vector<utils::AttachmentName> spent;
     }in;
     struct{
         utils::AttachmentName blur;

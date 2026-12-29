@@ -55,12 +55,13 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
 }
 
 void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+    auto spare = aDatabase.memoryOf(parameters.in.spent);
     smaller.clear();
     for (uint32_t i = 1; i < parameters.attachmentsCount; i++) {
         utils::vkDefault::ImageInfo info = parameters.imageInfo;
             info.Format = VK_FORMAT_R16G16B16A16_SFLOAT;
             info.Extent = { std::max(info.Extent.width >> i, 1u), std::max(info.Extent.height >> i, 1u) };
-        smaller.emplace_back(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::edgeSampler());
+        smaller.emplace_back(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::edgeSampler(), &spare);
     }
 
     const utils::ShaderNames downsampleShaderNames = {
@@ -131,10 +132,21 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
 
     const uint32_t mipCount = parameters.attachmentsCount;
 
+    // the smaller levels wait as well: their memory may be that of the images read by the passes before
+    std::vector<VkImageMemoryBarrier> barriers;
     for (uint32_t i = 0; i < mipCount; i++) {
-        utils::texture::transitionLayout(commandBuffer, level(i).image(frameNumber),
-            i == 0 ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        barriers.push_back(VkImageMemoryBarrier{});
+            barriers.back().sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+            barriers.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+            barriers.back().oldLayout = i == 0 ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
+            barriers.back().newLayout = VK_IMAGE_LAYOUT_GENERAL;
+            barriers.back().srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            barriers.back().dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            barriers.back().image = level(i).image(frameNumber);
+            barriers.back().subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
     }
+    vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+        0, 0, nullptr, 0, nullptr, static_cast<uint32_t>(barriers.size()), barriers.data());
 
     // Downsample pass: the image -> level 1 -> ... -> level N-1
     uint32_t w = parameters.imageInfo.Extent.width;

@@ -8,6 +8,7 @@
 #include <map>
 #include <limits>
 
+#include "memory.h"
 #include "operations.h"
 #include "queueFamily.h"
 
@@ -331,7 +332,8 @@ public:
 
 class Image {
 private:
-	VkDeviceMemory memory{ VK_NULL_HANDLE };
+	MemoryRoom room;
+	bool owner{ false };	// of the memory, otherwise it is that of another image
 	VKDEFAULT_INIT_DESCRIPTOR(Image, VkImage)
 
 public:
@@ -346,8 +348,10 @@ public:
 		VkFormat                        format,
 		VkImageLayout                   layout,
 		VkImageUsageFlags               usage,
-		VkMemoryPropertyFlags           properties);
+		VkMemoryPropertyFlags           properties,
+		SpareMemory*                    spare = nullptr);	// the image takes a room there, if there is one for it
 
+	const MemoryRoom& getRoom() const;
 	operator const VkDeviceMemory& () const;
 	operator const VkDeviceMemory* () const;
 };

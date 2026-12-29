@@ -8,6 +8,24 @@
 
 namespace moon::utils {
 
+void SpareMemory::add(const MemoryRoom& room) {
+    rooms.push_back(room);
+}
+
+std::optional<MemoryRoom> SpareMemory::take(const VkMemoryRequirements& requirements, uint32_t type) {
+    for (auto& room : rooms) {
+        const VkDeviceSize offset = (room.offset + requirements.alignment - 1) / requirements.alignment * requirements.alignment;
+        const VkDeviceSize end = room.offset + room.size;
+        if (room.type != type || offset + requirements.size > end) continue;
+
+        const MemoryRoom taken{ room.memory, offset, requirements.size, type };
+        room.offset = offset + requirements.size;
+        room.size = end - room.offset;
+        return taken;
+    }
+    return std::nullopt;
+}
+
 Memory::~Memory() {
 #ifndef DEBUG_PRINT_DISABLE
     status();

@@ -31,6 +31,8 @@ struct LayersCombinerParameters : interfaces::WorkflowParameters {
         // the frame they cover. See workflows::OverlayGraphics.
         utils::AttachmentName overlayColor;
         utils::AttachmentName overlayBloom;
+        // nobody reads them from this workflow on: its own images are made in their memory, as many as fit there
+        std::vector<utils::AttachmentName> spent;
     }in;
     struct{
         utils::AttachmentName color;

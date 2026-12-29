@@ -26,13 +26,13 @@ void Attachment::swap(Attachment& other) noexcept {
     std::swap(layout, other.layout);
 }
 
-Attachment::Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage)
+Attachment::Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, SpareMemory* spare)
     : imageInfo(imageInfo)
 {
     const auto depthFormats = image::depthFormats();
     const bool isDepth = std::any_of(depthFormats.begin(), depthFormats.end(), [&imageInfo](const VkFormat& format) {return imageInfo.Format == format; });
     const VkImageAspectFlagBits imageAspectFlagBits = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
-    image = utils::vkDefault::Image(physicalDevice, device, 0, { imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1, 1, VK_SAMPLE_COUNT_1_BIT, imageInfo.Format, VK_IMAGE_LAYOUT_UNDEFINED, usage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    image = utils::vkDefault::Image(physicalDevice, device, 0, { imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1, 1, VK_SAMPLE_COUNT_1_BIT, imageInfo.Format, VK_IMAGE_LAYOUT_UNDEFINED, usage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, spare);
     imageView = utils::vkDefault::ImageView(device, image, VK_IMAGE_VIEW_TYPE_2D, imageInfo.Format, imageAspectFlagBits, 1, 0, 1);
 }
 
@@ -137,7 +137,7 @@ void Attachments::swap(Attachments& other) noexcept {
     std::swap(imageClearValue, other.imageClearValue);
 }
 
-Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, const VkClearValue& clear, VkSamplerCreateInfo samplerInfo)
+Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, const VkClearValue& clear, VkSamplerCreateInfo samplerInfo, std::vector<SpareMemory>* spare)
     : imageInfo(imageInfo), imageClearValue(clear)
 {
     // Phones often can't filter float32 and depth formats: sampling them LINEAR is undefined there.
@@ -150,9 +150,9 @@ Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const
     }
 
     instances.resize(imageInfo.Count);
-    for(auto& instance : instances){
-        instance = Attachment(physicalDevice, device, imageInfo, usage);
-        Memory::instance().nameMemory(instance.image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", attachments::create, instance " + std::to_string(&instance - &instances[0]));
+    for(size_t i = 0; i < instances.size(); i++){
+        instances[i] = Attachment(physicalDevice, device, imageInfo, usage, spare && i < spare->size() ? &spare->at(i) : nullptr);
+        Memory::instance().nameMemory(instances[i].image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", attachments::create, instance " + std::to_string(i));
     }
     imageSampler = utils::vkDefault::Sampler(device, samplerInfo);
 }
@@ -201,6 +201,18 @@ bool AttachmentsDatabase::addAttachmentData(const utils::AttachmentName& id, con
 const Attachments* AttachmentsDatabase::get(const utils::AttachmentName& id) const{
     auto it = attachmentsMap.find(id);
     return it != attachmentsMap.end() ? it->second : nullptr;
+}
+
+std::vector<SpareMemory> AttachmentsDatabase::memoryOf(const std::vector<utils::AttachmentName>& ids) const {
+    std::vector<SpareMemory> memory;
+    for (const auto& id : ids) {
+        const auto images = get(id);
+        if (!CHECK_M(images, "[ AttachmentsDatabase::memoryOf ] there are no images " + id.get())) continue;
+
+        memory.resize(std::max<size_t>(memory.size(), images->count()));
+        for (size_t i = 0; i < images->count(); i++) memory[i].add(images->attachment(i).image.getRoom());
+    }
+    return memory;
 }
 
 const Texture* AttachmentsDatabase::getEmpty(const utils::ImageName& id) const {

@@ -26,7 +26,7 @@ struct Attachment {
     Attachment& operator=(Attachment&& other) noexcept;
     void swap(Attachment& other) noexcept;
 
-    Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage);
+    Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, SpareMemory* spare = nullptr);
 
     void transitionLayout(VkCommandBuffer commandBuffer, VkImageLayout newLayout);
     void copyFrom(VkCommandBuffer commandBuffer, Attachment& dst);
@@ -60,7 +60,8 @@ public:
         const utils::vkDefault::ImageInfo&  imageInfo, 
         VkImageUsageFlags                   usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 
         const VkClearValue&                 clear = {{0.0f, 0.0f, 0.0f, 0.0f}}, 
-        VkSamplerCreateInfo                 samplerInfo = utils::vkDefault::sampler());
+        VkSamplerCreateInfo                 samplerInfo = utils::vkDefault::sampler(),
+        std::vector<SpareMemory>*           spare = nullptr);   // of each frame, see AttachmentsDatabase::memoryOf
 
     std::vector<VkImage> getImages() const;
 
@@ -106,6 +107,8 @@ struct AttachmentsDatabase {
     bool addEmptyTexture(const utils::ImageName& id, Texture* emptyTexture);
     bool addAttachmentData(const utils::AttachmentName& id, const Attachments* pImages);
     const Attachments* get(const utils::AttachmentName& id) const;
+    // For the images that are drawn after the last reading of these ones, of each frame.
+    std::vector<SpareMemory> memoryOf(const std::vector<utils::AttachmentName>& ids) const;
     const Texture* getEmpty(const utils::ImageName& id = utils::ImageName("")) const;
     VkImageView imageView(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
     VkSampler sampler(const utils::AttachmentName& id, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;

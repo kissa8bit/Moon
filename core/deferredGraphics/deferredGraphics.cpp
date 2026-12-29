@@ -185,6 +185,20 @@ void DeferredGraphics::createGraphicsPasses()
     overlayParams.shadersPath = params.workflowsShadersPath;
     overlayParams.imageInfo = imageInfo;
 
+    // Whose memory is taken by the images that are drawn later. Nobody reads the lit images after LayersCombiner, and the
+    // normals are read there only by the selector, of layer 0. A workflow that reads them later must be added here, or it
+    // reads what is spoiled. An image goes to one workflow only: those after LayersCombiner do not wait for each other.
+    layersCombinerParams.in.spent.clear();
+    bloomParams.in.spent.clear();
+    blurParams.in.spent.clear();
+    for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
+        const auto layer = layerPrefix(i);
+        const bool first = i == LayerIndex(0);
+        if (!first || !allocated({ Names::Selector::name })) layersCombinerParams.in.spent.push_back(layer + Names::MainGraphics::GBuffer::normal);
+        (first ? bloomParams.in.spent : blurParams.in.spent).push_back(layer + Names::MainGraphics::bloom);
+        blurParams.in.spent.push_back(layer + Names::MainGraphics::image);
+    }
+
     shadowGraphicsParameters.imageInfo = shadowsInfo;
     shadowGraphicsParameters.shadersPath = params.workflowsShadersPath;
     shadowGraphicsParameters.in.cullingCamera = &params.cullingCamera;
@@ -192,8 +206,13 @@ void DeferredGraphics::createGraphicsPasses()
     workflows.clear();
     commands.clear();
 
+    // one is created after those whose memory it takes
     const auto add = [&](const WorkflowName& name, std::shared_ptr<interfaces::Workflow> workflow) {
-        if (allocated({ name })) workflows[name] = std::move(workflow);
+        if (!allocated({ name })) return;
+        commands[name] = utils::RecordedCommands(commandPool);
+        workflow->setDeviceProp(*link.device, link.device->device());
+        workflow->create(aDatabase);
+        workflows[name] = std::move(workflow);
     };
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
@@ -208,12 +227,6 @@ void DeferredGraphics::createGraphicsPasses()
     add(Names::BoundingBox::name, std::make_shared<workflows::BoundingBoxGraphics>(bbParams, &objects));
     add(Names::Selector::name, std::make_shared<workflows::SelectorGraphics>(selectorParams, &params.cursor));
     if (overlay) add(Names::Overlay::name, overlay);
-
-    for (auto& [name, workflow] : workflows) {
-        commands[name] = utils::RecordedCommands(commandPool);
-        workflow->setDeviceProp(*link.device, link.device->device());
-        workflow->create(aDatabase);
-    }
 
     for (auto& [_, workflow] : workflows) {
         workflow->updateDescriptors(aDatabase);

@@ -720,20 +720,43 @@ vkDefault::Image::Image(
     VkFormat                        format,
     VkImageLayout                   layout,
     VkImageUsageFlags               usage,
-    VkMemoryPropertyFlags           properties) : device(device) {
-    CHECK(utils::texture::create(physicalDevice, device, flags, extent, arrayLayers, mipLevels, numSamples, format, layout, usage, properties, &descriptor, &memory));
+    VkMemoryPropertyFlags           properties,
+    SpareMemory*                    spare) : device(device) {
+    CHECK(utils::texture::create(device, flags, extent, arrayLayers, mipLevels, numSamples, format, layout, usage, &descriptor));
+
+    VkMemoryRequirements requirements;
+    vkGetImageMemoryRequirements(device, descriptor, &requirements);
+    const uint32_t type = utils::physicalDevice::findMemoryTypeIndex(physicalDevice, requirements.memoryTypeBits, properties);
+
+    if (const auto found = spare ? spare->take(requirements, type) : std::nullopt) {
+        room = *found;
+    } else {
+        owner = true;
+        room.size = requirements.size;
+        room.type = type;
+        CHECK(Memory::instance().allocate(physicalDevice, device, requirements, properties, &room.memory));
+    }
+    CHECK(vkBindImageMemory(device, descriptor, room.memory, room.offset));
 }
 
 vkDefault::Image::~Image() {
-    utils::texture::destroy(device, descriptor, memory);
+    if (descriptor) vkDestroyImage(device, release(descriptor), nullptr);
+    if (owner && room.memory) {
+        Memory::instance().free(room.memory);
+        vkFreeMemory(device, release(room.memory), nullptr);
+    }
+}
+
+const MemoryRoom& vkDefault::Image::getRoom() const {
+    return room;
 }
 
 vkDefault::Image::operator const VkDeviceMemory& () const {
-    return memory;
+    return room.memory;
 }
 
 vkDefault::Image::operator const VkDeviceMemory* () const {
-    return &memory;
+    return &room.memory;
 }
 
 VKDEFAULT_MAKE_SWAP(Image)

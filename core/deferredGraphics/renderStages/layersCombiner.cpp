@@ -14,9 +14,12 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
     const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, VK_SAMPLE_COUNT_1_BIT };
     const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 
-    frame.color = utils::Attachments(physicalDevice, device, f32Info, usage);
+    const VkClearValue clear{ {0.0f, 0.0f, 0.0f, 0.0f} };
+    auto spare = aDatabase.memoryOf(parameters.in.spent);
+
+    frame.color = utils::Attachments(physicalDevice, device, f32Info, usage, clear, utils::vkDefault::sampler(), &spare);
     // the light is spread in the image itself, by a compute shader
-    frame.bloom = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, { {0.0f, 0.0f, 0.0f, 0.0f} }, utils::vkDefault::edgeSampler());
+    frame.bloom = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, clear, utils::vkDefault::edgeSampler(), &spare);
     aDatabase.addAttachmentData(parameters.out.color, &frame.color);
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }

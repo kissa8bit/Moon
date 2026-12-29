@@ -8,8 +8,29 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 namespace moon::utils {
+
+// The piece of memory an image lives in.
+struct MemoryRoom {
+    VkDeviceMemory memory{ VK_NULL_HANDLE };
+    VkDeviceSize offset{ 0 };
+    VkDeviceSize size{ 0 };
+    uint32_t type{ 0 };
+};
+
+// The rooms of the images nobody reads any more in the frame: others are made in them. The first of such writes spoils what
+// was there, so it waits for the last reading, and the new images begin from scratch.
+class SpareMemory {
+private:
+    std::vector<MemoryRoom> rooms;
+
+public:
+    void add(const MemoryRoom& room);
+    // none if it fits in no room
+    std::optional<MemoryRoom> take(const VkMemoryRequirements& requirements, uint32_t type);
+};
 
 class Memory {
 private:

@@ -368,9 +368,7 @@ void texture::copy(VkCommandBuffer commandBuffer, VkImage srcImage, VkBuffer dst
     vkCmdCopyImageToBuffer(commandBuffer, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstBuffer, 1, &region);
 }
 
-VkResult texture::create(VkPhysicalDevice physicalDevice, VkDevice device, VkImageCreateFlags flags, VkExtent3D extent, uint32_t arrayLayers, uint32_t mipLevels, VkSampleCountFlagBits numSamples, VkFormat format, VkImageLayout layout, VkImageUsageFlags usage, VkMemoryPropertyFlags properties, VkImage* image, VkDeviceMemory* imageMemory){
-    VkResult result = VK_SUCCESS;
-
+VkResult texture::create(VkDevice device, VkImageCreateFlags flags, VkExtent3D extent, uint32_t arrayLayers, uint32_t mipLevels, VkSampleCountFlagBits numSamples, VkFormat format, VkImageLayout layout, VkImageUsageFlags usage, VkImage* image){
     VkImageCreateInfo imageInfo{};
         imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
         imageInfo.flags = flags;
@@ -384,27 +382,7 @@ VkResult texture::create(VkPhysicalDevice physicalDevice, VkDevice device, VkIma
         imageInfo.usage = usage;
         imageInfo.samples = numSamples;
         imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    CHECK(result = vkCreateImage(device, &imageInfo, nullptr, image));
-
-    VkMemoryRequirements memRequirements;
-    vkGetImageMemoryRequirements(device, *image, &memRequirements);
-
-    CHECK(result = Memory::instance().allocate(physicalDevice, device, memRequirements, properties, imageMemory));
-    CHECK(result = vkBindImageMemory(device, *image, *imageMemory, 0));
-
-    return result;
-}
-
-void texture::destroy(VkDevice device, VkImage& image, VkDeviceMemory& memory) {
-    if(image) {
-        vkDestroyImage(device, image, nullptr);
-        image = VK_NULL_HANDLE;
-    }
-    if(memory) {
-        Memory::instance().free(memory);
-        vkFreeMemory(device, memory, nullptr);
-        memory = VK_NULL_HANDLE;
-    }
+    return vkCreateImage(device, &imageInfo, nullptr, image);
 }
 
 VkResult texture::createView(VkDevice device, VkImageViewType type, VkFormat format, VkImageAspectFlags aspectFlags, uint32_t mipLevels, uint32_t baseArrayLayer, uint32_t layerCount, VkImage image, VkImageView* imageView) {

@@ -136,8 +136,8 @@ namespace texture {
             VkExtent3D                      extent,
             uint32_t                        layerCount);
 
+    // without the memory
     VkResult create(
-            VkPhysicalDevice                physicalDevice,
             VkDevice                        device,
             VkImageCreateFlags              flags,
             VkExtent3D                      extent,
@@ -147,14 +147,7 @@ namespace texture {
             VkFormat                        format,
             VkImageLayout                   layout,
             VkImageUsageFlags               usage,
-            VkMemoryPropertyFlags           properties,
-            VkImage*                        image,
-            VkDeviceMemory*                 imageMemory);
-
-    void destroy(
-            VkDevice                        device,
-            VkImage&                        image,
-            VkDeviceMemory&                 memory);
+            VkImage*                        image);
 
     VkResult createView(
             VkDevice                        device,
