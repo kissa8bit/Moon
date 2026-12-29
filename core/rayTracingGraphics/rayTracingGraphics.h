@@ -45,6 +45,7 @@ private:
 
     ImageResource color;
     ImageResource bloom;
+    moon::utils::Attachments spreadBloom;   // a float copy of it, BloomGraphics works in it
 
     cuda::rayTracing::RayTracing rayTracer;
     BoundingBoxGraphics bbGraphics;
@@ -68,6 +69,7 @@ private:
 
     RayTracingLink linkMember;
 
+    void copyBloom(const utils::FrameCommandBuffer& commandBuffer);
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
     void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
 

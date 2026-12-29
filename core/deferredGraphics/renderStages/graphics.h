@@ -36,7 +36,6 @@ struct GraphicsParameters : interfaces::WorkflowParameters {
         utils::AttachmentName air;
         utils::AttachmentName normal;
         utils::AttachmentName color;
-        utils::AttachmentName emission;
         utils::AttachmentName depth;
     }out;
 
@@ -54,7 +53,6 @@ struct GraphicsParameters : interfaces::WorkflowParameters {
     struct {
         bool normal{ true };
         bool color{ true };
-        bool emission{ true };
         bool depth{ true };
     } readAfterPass;
     uint32_t layersCount{ 1 };

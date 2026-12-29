@@ -67,7 +67,6 @@ struct Names {
             static inline const utils::AttachmentName prefix{ MainGraphics::prefix + "GBuffer." };
             static inline const utils::AttachmentName normal{ prefix + "normal" };
             static inline const utils::AttachmentName color{ prefix + "color" };
-            static inline const utils::AttachmentName emission{ prefix + "emission" };
             static inline const utils::AttachmentName depth{ prefix + "depth" };
         };
     };
@@ -83,8 +82,6 @@ struct Names {
     struct Bloom {
         static inline const WorkflowName name{ "Bloom" };
         static inline const ParameterName param{ "Bloom" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName output{ prefix + "output" };
     };
 
     struct Blur {

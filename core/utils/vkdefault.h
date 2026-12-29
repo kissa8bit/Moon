@@ -37,6 +37,8 @@ void raiseFlags(Buffers& buffers) {
 
 VkSamplerCreateInfo sampler();
 VkSamplerCreateInfo depthSampler();
+// as sampler(), but beyond the edge there is the edge itself
+VkSamplerCreateInfo edgeSampler();
 VkPipelineVertexInputStateCreateInfo vertexInputState();
 VkViewport viewport(VkOffset2D offset, VkExtent2D extent);
 VkRect2D scissor(VkOffset2D offset, VkExtent2D extent);

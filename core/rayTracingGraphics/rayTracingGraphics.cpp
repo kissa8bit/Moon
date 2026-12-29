@@ -87,11 +87,14 @@ void RayTracingGraphics::reset()
     bloom = ImageResource("bloom", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(bloom.id), &bloom.device);
 
-    bloomParams.in.bloom = utils::AttachmentName(bloom.id);
-    bloomParams.out.bloom = utils::AttachmentName("finalBloom");
+    auto spreadInfo = imageInfo;
+        spreadInfo.Format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    spreadBloom = utils::Attachments(*link.device, link.device->device(), spreadInfo, moon::workflows::BloomGraphics::usage, { {0.0f, 0.0f, 0.0f, 0.0f} }, utils::vkDefault::edgeSampler());
+
+    bloomParams.inOut.bloom = utils::AttachmentName("spreadBloom");
+    aDatabase.addAttachmentData(bloomParams.inOut.bloom, &spreadBloom);
     bloomParams.enable = bloomEnable;
     bloomParams.attachmentsCount = 8;
-    bloomParams.inputImageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     bloomParams.imageInfo = imageInfo;
     bloomParams.shadersPath = workflowsShadersPath;
 
@@ -107,7 +110,7 @@ void RayTracingGraphics::reset()
 
     RayTracingLinkParameters linkParams;
     linkParams.in.color = utils::AttachmentName(color.id);
-    linkParams.in.bloom = bloomParams.out.bloom;
+    linkParams.in.bloom = bloomParams.inOut.bloom;
     linkParams.in.boundingBox = utils::AttachmentName(bbId);
     linkParams.shadersPath = shadersPath;
     linkParams.resourceCount = link.resourceCount;
@@ -115,6 +118,22 @@ void RayTracingGraphics::reset()
     linkMember = RayTracingLink(link.device->device(), linkParams, link.window, aDatabase);
 
     rayTracer.create();
+}
+
+void RayTracingGraphics::copyBloom(const utils::FrameCommandBuffer& commandBuffer) {
+    const auto frame = commandBuffer.resourceIndex().get();
+    const auto& from = bloom.device.image(frame);
+    const auto& to = spreadBloom.image(frame);
+
+    utils::texture::transitionLayout(commandBuffer, from, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1, 0, 1);
+    utils::texture::transitionLayout(commandBuffer, to, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, 0, 1);
+    VkImageBlit region{};
+        region.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+        region.srcOffsets[1] = { static_cast<int32_t>(extent.width), static_cast<int32_t>(extent.height), 1 };
+        region.dstSubresource = region.srcSubresource;
+        region.dstOffsets[1] = region.srcOffsets[1];
+    vkCmdBlitImage(commandBuffer, from, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
+    utils::texture::transitionLayout(commandBuffer, to, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1, 0, 1);
 }
 
 utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores)
@@ -132,6 +151,7 @@ utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex
     color.copyToDevice(commandBuffer, extent);
     bloom.copyToDevice(commandBuffer, extent);
     bbGraphics.render(commandBuffer);
+    copyBloom(commandBuffer);
     bloomGraph->record(commandBuffer);
     commandBuffer.end();
 

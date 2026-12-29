@@ -32,9 +32,16 @@ void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, V
     VkPipelineColorBlendAttachmentState colorBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
         colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
 
+    // the air dims what the geometry has emitted
+    VkPipelineColorBlendAttachmentState bloomBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
+        bloomBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+        bloomBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR;
+        bloomBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+        bloomBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments = {
         colorBlendAttachment,
-        utils::vkDefault::colorBlendAttachmentState(VK_TRUE)
+        bloomBlendAttachment
     };
     if (separateAir) colorBlendAttachments.push_back(colorBlendAttachment);
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());

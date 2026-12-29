@@ -28,12 +28,11 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
 
     deferredAttachments.image = utils::Attachments(physicalDevice, device, f16Info, usage);
-    deferredAttachments.bloom = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+    // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
+    deferredAttachments.bloom = utils::Attachments(physicalDevice, device, f16Info, usage);
     if (lighting.separateAir()) deferredAttachments.air = utils::Attachments(physicalDevice, device, f16Info, usage);
     deferredAttachments.normal = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
     deferredAttachments.color = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-    // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
-    deferredAttachments.emission = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
 
     const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent, parameters.imageInfo.Samples };
     deferredAttachments.depth = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
@@ -44,7 +43,6 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     if (lighting.separateAir()) aDatabase.addAttachmentData(pref + parameters.out.air, &deferredAttachments.air);
     aDatabase.addAttachmentData(pref + parameters.out.normal, &deferredAttachments.normal);
     aDatabase.addAttachmentData(pref + parameters.out.color, &deferredAttachments.color);
-    aDatabase.addAttachmentData(pref + parameters.out.emission, &deferredAttachments.emission);
     aDatabase.addAttachmentData(pref + parameters.out.depth, &deferredAttachments.depth);
 }
 
@@ -53,14 +51,13 @@ void Graphics::createRenderPass()
     // what nobody reads after the pass is not written out of it
     const bool first = layerIndex == LayerIndex(0);
     const bool beforeNext = layerIndex.get() + 1 < parameters.layersCount;
-    std::vector<VkFormat> lit;
-    for (const auto* image : deferredAttachments.lit()) lit.push_back(image->format());
+    std::vector<utils::RenderPass::LitImage> lit;
+    for (const auto* image : deferredAttachments.lit()) lit.push_back({ image->format(), image == &deferredAttachments.bloom });
     renderPass = utils::RenderPass::deferred(device,
         lit,
         {
             { deferredAttachments.normal.format(), first && parameters.readAfterPass.normal },
-            { deferredAttachments.color.format(), (first && parameters.readAfterPass.color) || beforeNext },
-            { deferredAttachments.emission.format(), first && parameters.readAfterPass.emission }
+            { deferredAttachments.color.format(), (first && parameters.readAfterPass.color) || beforeNext }
         },
         { deferredAttachments.depth.format(), (first && parameters.readAfterPass.depth) || beforeNext });
 }

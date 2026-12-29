@@ -58,10 +58,16 @@ public:
     static RenderPass window(VkDevice device, VkFormat image);
     // only the depth, for the shadows
     static RenderPass depth(VkDevice device, VkFormat image);
+    // An image the light is gathered in.
+    struct LitImage {
+        VkFormat format{ VK_FORMAT_UNDEFINED };
+        bool emitted{ false };  // the geometry begins it by the light it emits itself
+    };
     // Of two subpasses: the geometry goes into the G-buffer and the depth, then the light reads them, each pixel only its
-    // own ones, and goes into the lit images. The order of the images: lit, gBuffer, depth. The shaders of the light have
-    // the G-buffer and the depth after it as their input attachments.
-    static RenderPass deferred(VkDevice device, const std::vector<VkFormat>& lit, const std::vector<Image>& gBuffer, const Image& depth);
+    // own ones, and goes into the lit images. The order of the images: lit, gBuffer, depth. The shaders of the geometry
+    // write the G-buffer and after it the emitted images, those of the light have the G-buffer and the depth after it as
+    // their input attachments.
+    static RenderPass deferred(VkDevice device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth);
 
     RenderPass() = default;
 

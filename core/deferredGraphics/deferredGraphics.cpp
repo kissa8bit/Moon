@@ -94,7 +94,6 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.out.air = Names::MainGraphics::air;
     graphicsParams.out.normal = Names::MainGraphics::GBuffer::normal;
     graphicsParams.out.color = Names::MainGraphics::GBuffer::color;
-    graphicsParams.out.emission = Names::MainGraphics::GBuffer::emission;
     graphicsParams.out.depth = Names::MainGraphics::GBuffer::depth;
     graphicsParams.shadersPath = params.shadersPath;
     graphicsParams.imageInfo = imageInfo;
@@ -116,7 +115,6 @@ void DeferredGraphics::createGraphicsPasses()
     };
     graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal);
     graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name }) || overlayReads(Names::MainGraphics::GBuffer::color);
-    graphicsParams.readAfterPass.emission = overlayReads(Names::MainGraphics::GBuffer::emission);
     graphicsParams.readAfterPass.depth = allocated({ Names::Overlay::name,
         Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
@@ -155,8 +153,7 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.shadersPath = params.shadersPath;
     layersCombinerParams.imageInfo = imageInfo;
 
-    bloomParams.in.bloom = Names::LayersCombiner::bloom;
-    bloomParams.out.bloom = Names::Bloom::output;
+    bloomParams.inOut.bloom = Names::LayersCombiner::bloom;
     bloomParams.shadersPath = params.workflowsShadersPath;
     bloomParams.imageInfo = imageInfo;
 
@@ -226,7 +223,8 @@ void DeferredGraphics::createGraphicsPasses()
     PostProcessing::Inputs postProcessingInputs;
     postProcessingInputs.baseColor = Names::LayersCombiner::color;
     postProcessingInputs.blur = Names::Blur::output;
-    postProcessingInputs.bloom = Names::Bloom::output;
+    // without the bloom what glows is not shown
+    if (allocated({ Names::Bloom::name })) postProcessingInputs.bloom = Names::LayersCombiner::bloom;
     postProcessingInputs.boundingBox = Names::BoundingBox::output;
     postProcessing = PostProcessing(link.device->device(), params.shadersPath, link.window, link.resourceCount, postProcessingInputs, aDatabase);
 }

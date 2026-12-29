@@ -8,13 +8,12 @@
 namespace moon::workflows {
 
 struct BloomParameters : interfaces::WorkflowParameters {
+    // What glows, its light is spread in the image itself. It is of rgba16f and has BloomGraphics::usage, its sampler
+    // stays at the edge.
     struct{
         utils::AttachmentName bloom;
-    }in;
-    struct{
-        utils::AttachmentName bloom;
-    }out;
-    uint32_t attachmentsCount{ 8 };
+    }inOut;
+    uint32_t attachmentsCount{ 8 };     // with that image, each next one is half as large
     float filterRadius{ 1.0f };
     // each level of the blurred emission is added weaker by it: the wider the glow
     float strength{ 0.8f };
@@ -22,7 +21,6 @@ struct BloomParameters : interfaces::WorkflowParameters {
     // scaled back by that: the bloom only spreads the light, an even glow stays as bright as it was emitted, and a
     // bright small one gives its halo some of its light. How much it glows is then only how bright it is.
     bool keepLight{ false };
-    VkImageLayout inputImageLayout{ VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 };
 
 class BloomGraphics : public interfaces::Workflow
@@ -30,8 +28,10 @@ class BloomGraphics : public interfaces::Workflow
 private:
     BloomParameters& parameters;
 
-    std::vector<utils::Attachments> frames;
-    const utils::Attachments* srcAttachment{nullptr};
+    const utils::Attachments* image{ nullptr };
+    std::vector<utils::Attachments> smaller;
+    // 0 is the image
+    const utils::Attachments& level(uint32_t index) const;
 
     // from one level to the next one, by one set for each level of each frame
     struct Resampling {
@@ -45,6 +45,8 @@ private:
     Resampling upsample;
 
 public:
+    static constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+
     BloomGraphics() = default;
     BloomGraphics(BloomParameters& parameters);
 

@@ -113,19 +113,22 @@ RenderPass RenderPass::depth(VkDevice device, VkFormat image) {
     return RenderPass(vkDefault::RenderPass(device, { description(image) }, subpasses, {}));
 }
 
-RenderPass RenderPass::deferred(VkDevice device, const std::vector<VkFormat>& lit, const std::vector<Image>& gBuffer, const Image& depth) {
+RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth) {
     vkDefault::RenderPass::AttachmentDescriptions attachments;
     vkDefault::SubpassInfo geometry, light;
 
-    for (const auto& format : lit) {
+    for (const auto& image : lit) {
         light.out.push_back({ static_cast<uint32_t>(attachments.size()), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
-        attachments.push_back(description(format));
+        attachments.push_back(description(image.format));
     }
     for (const auto& image : gBuffer) {
         const auto index = static_cast<uint32_t>(attachments.size());
         geometry.out.push_back({ index, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
         light.in.push_back({ index, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
         attachments.push_back(description(image.format, image.stored));
+    }
+    for (size_t i = 0; i < lit.size(); i++) {
+        if (lit[i].emitted) geometry.out.push_back(light.out[i]);
     }
     const auto depthIndex = static_cast<uint32_t>(attachments.size());
     geometry.depth = { { depthIndex, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL } };
@@ -161,6 +164,7 @@ RenderPass RenderPass::deferred(VkDevice device, const std::vector<VkFormat>& li
         dependencies.back().dstStageMask =  VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT|
                                             VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT|
+                                            VK_ACCESS_COLOR_ATTACHMENT_READ_BIT|
                                             VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|
                                             VK_ACCESS_UNIFORM_READ_BIT;
     // the next pass of this kind may read the color and the depth of this one, both are sent to the queue at once

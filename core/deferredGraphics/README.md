@@ -1,7 +1,7 @@
 # Deferred Graphics
 
 This is a deferred graphics modul. Render consists of two parts: 
-* first subpass - render geomerty and save information in position (f32), normal (f32), albedo (u8) and emission (u8) maps with all necessary information about fragment material (according to PBR) in position's and normal's alpha channals.
+* first subpass - render geomerty and save information in normal (f32), albedo (u8) and depth maps with all necessary information about fragment material (according to PBR) in the other channels of the normal. The emission goes right into the bloom of the second subpass, the light only dims it by the air.
 * second subpass - render a screen space, and lighting every fragment according to geometry information from maps about this point.
 In addition to the main render pipeline contains low cost abient lighting, and outlighting extension of base render. 
 

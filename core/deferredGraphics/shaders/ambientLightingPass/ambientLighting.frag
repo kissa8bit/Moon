@@ -19,8 +19,7 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormalTexture;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColorTexture;
-layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inEmissiveTexture;
-layout(set = 1, input_attachment_index = 3, binding = 3) uniform subpassInput inDepthTexture;
+layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inDepthTexture;
 layout(set = 2, binding = 0) uniform MediumBufferObject {
     Medium medium;
 };
@@ -31,8 +30,6 @@ void main() {
     const vec4 normal = subpassLoad(inNormalTexture);
     const vec4 baseColorTexture = subpassLoad(inBaseColorTexture);
     const float ao = pc.minAmbientFactor * decodeParameter(0x00ff0000, 16, normal.b) / 255.0f;
-
-    const vec4 emissive = subpassLoad(inEmissiveTexture);
 
     const float depth = subpassLoad(inDepthTexture).x;
     const vec3 eye = viewPosition(global.view);
@@ -46,5 +43,6 @@ void main() {
     const bool airAlone = depth == 1.0 && through < 1.0;
 
     writeLight(vec4(through * ao * baseColorTexture.rgb, airAlone ? 1.0 : baseColorTexture.a), air);
-    outBloom = vec4(through * emissive.rgb, emissive.a);
+    // what is emitted is there already, it is multiplied by this
+    outBloom = vec4(vec3(through), 1.0);
 }

@@ -17,6 +17,10 @@ BloomGraphics::BloomGraphics(BloomParameters& parameters)
     : parameters(parameters), downsample(parameters), upsample(parameters)
 {}
 
+const utils::Attachments& BloomGraphics::level(uint32_t index) const {
+    return index == 0 ? *image : smaller.at(index - 1);
+}
+
 void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -51,30 +55,13 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
 }
 
 void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
-    frames.resize(parameters.attachmentsCount);
-
-    VkSamplerCreateInfo bloomSampler = utils::vkDefault::sampler();
-    bloomSampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    bloomSampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    bloomSampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-
-    uint32_t w = parameters.imageInfo.Extent.width;
-    uint32_t h = parameters.imageInfo.Extent.height;
-    for (uint32_t i = 0; i < parameters.attachmentsCount; i++) {
-        const utils::vkDefault::ImageInfo mipInfo = {
-            parameters.imageInfo.Count,
-            VK_FORMAT_R16G16B16A16_SFLOAT,
-            { std::max(w, 1u), std::max(h, 1u) },
-            parameters.imageInfo.Samples
-        };
-        frames[i] = utils::Attachments(physicalDevice, device, mipInfo,
-            VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-            {{0.0f, 0.0f, 0.0f, 0.0f}}, bloomSampler);
-        w /= 2;
-        h /= 2;
+    smaller.clear();
+    for (uint32_t i = 1; i < parameters.attachmentsCount; i++) {
+        utils::vkDefault::ImageInfo info = parameters.imageInfo;
+            info.Format = VK_FORMAT_R16G16B16A16_SFLOAT;
+            info.Extent = { std::max(info.Extent.width >> i, 1u), std::max(info.Extent.height >> i, 1u) };
+        smaller.emplace_back(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::edgeSampler());
     }
-
-    aDatabase.addAttachmentData(parameters.out.bloom, &frames[0]);
 
     const utils::ShaderNames downsampleShaderNames = {
         {utils::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
@@ -89,19 +76,19 @@ void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
 
 void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase)
 {
-    srcAttachment = aDatabase.get(parameters.in.bloom);
+    image = aDatabase.get(parameters.inOut.bloom);
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        for (uint32_t level = 0; level < parameters.attachmentsCount - 1; level++) {
-            uint32_t setIndex = level * parameters.imageInfo.Count + i;
+        for (uint32_t l = 0; l < parameters.attachmentsCount - 1; l++) {
+            uint32_t setIndex = l * parameters.imageInfo.Count + i;
 
-            // Downsample: read frames[level], write frames[level+1]
+            // Downsample: read a level, write the next one
             {
-                auto srcInfo = frames[level].descriptorImageInfo(i);
+                auto srcInfo = level(l).descriptorImageInfo(i);
                 srcInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
                 VkDescriptorImageInfo dstInfo{};
                     dstInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                    dstInfo.imageView = frames[level + 1].imageView(i);
+                    dstInfo.imageView = level(l + 1).imageView(i);
                     dstInfo.sampler = VK_NULL_HANDLE;
 
                 utils::descriptorSet::Writes writes;
@@ -110,13 +97,13 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
                 utils::descriptorSet::update(device, writes);
             }
 
-            // Upsample: read frames[level+1], write frames[level]
+            // Upsample: read the next level, write this one
             {
-                auto srcInfo = frames[level + 1].descriptorImageInfo(i);
+                auto srcInfo = level(l + 1).descriptorImageInfo(i);
                 srcInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
                 VkDescriptorImageInfo dstInfo{};
                     dstInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                    dstInfo.imageView = frames[level].imageView(i);
+                    dstInfo.imageView = level(l).imageView(i);
                     dstInfo.sampler = VK_NULL_HANDLE;
 
                 utils::descriptorSet::Writes writes;
@@ -132,46 +119,24 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if(!parameters.enable) {
-        utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
         VkClearColorValue clearColor{};
         VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, 1 };
-        vkCmdClearColorImage(commandBuffer, frames[0].image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
-        utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
+        vkCmdClearColorImage(commandBuffer, image->image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
+        utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
         return;
     }
 
     const uint32_t mipCount = parameters.attachmentsCount;
 
-    // Copy src into frames[0]
-    utils::texture::transitionLayout(commandBuffer, srcAttachment->image(frameNumber),
-        parameters.inputImageLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
-        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-
-    VkImageBlit blitRegion{};
-    blitRegion.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    blitRegion.srcOffsets[1] = {static_cast<int32_t>(parameters.imageInfo.Extent.width), static_cast<int32_t>(parameters.imageInfo.Extent.height), 1};
-    blitRegion.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    blitRegion.dstOffsets[1] = {static_cast<int32_t>(parameters.imageInfo.Extent.width), static_cast<int32_t>(parameters.imageInfo.Extent.height), 1};
-    vkCmdBlitImage(commandBuffer,
-        srcAttachment->image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        frames[0].image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        1, &blitRegion, VK_FILTER_NEAREST);
-
-    utils::texture::transitionLayout(commandBuffer, srcAttachment->image(frameNumber),
-        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, parameters.inputImageLayout, VK_REMAINING_MIP_LEVELS, 0, 1);
-
-    // Transition frames[0] to GENERAL for compute, rest to GENERAL
-    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-    for (uint32_t i = 1; i < mipCount; i++) {
-        utils::texture::transitionLayout(commandBuffer, frames[i].image(frameNumber),
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+    for (uint32_t i = 0; i < mipCount; i++) {
+        utils::texture::transitionLayout(commandBuffer, level(i).image(frameNumber),
+            i == 0 ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_REMAINING_MIP_LEVELS, 0, 1);
     }
 
-    // Downsample pass: frames[0] -> frames[1] -> ... -> frames[N-1]
+    // Downsample pass: the image -> level 1 -> ... -> level N-1
     uint32_t w = parameters.imageInfo.Extent.width;
     uint32_t h = parameters.imageInfo.Extent.height;
 
@@ -199,7 +164,7 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
         h = dstH;
     }
 
-    // Upsample pass: frames[N-1] -> frames[N-2] -> ... -> frames[0] (additive)
+    // Upsample pass: level N-1 -> level N-2 -> ... -> the image (additive)
     upsample.pipeline.bind(commandBuffer);
     for (int32_t level = static_cast<int32_t>(mipCount) - 2; level >= 0; level--) {
         uint32_t setIndex = static_cast<uint32_t>(level) * parameters.imageInfo.Count + frameNumber;
@@ -228,8 +193,8 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
             0, 1, &barrier, 0, nullptr, 0, nullptr);
     }
 
-    // Transition frames[0] to SHADER_READ_ONLY for downstream consumers
-    utils::texture::transitionLayout(commandBuffer, frames[0].image(frameNumber),
+    // for those who read it next
+    utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
         VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
 }
 

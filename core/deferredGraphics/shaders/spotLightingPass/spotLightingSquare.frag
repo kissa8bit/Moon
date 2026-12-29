@@ -11,7 +11,7 @@ layout(location = 0) in vec4 eyePosition;
 
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormalTexture;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColorTexture;
-layout(set = 1, input_attachment_index = 3, binding = 3) uniform subpassInput inDepthTexture;
+layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inDepthTexture;
 layout(set = 3, binding = 0) uniform MediumBufferObject {
     Medium medium;
 };

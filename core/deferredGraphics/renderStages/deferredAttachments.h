@@ -8,18 +8,17 @@ namespace moon::deferredGraphics {
 struct DeferredAttachments {
     // lit
     utils::Attachments image;
-    utils::Attachments bloom;
+    utils::Attachments bloom;   // the geometry writes here what it emits, the light only dims it by the air
     utils::Attachments air;     // before the surfaces, only when it is separate
     // the G-buffer
     utils::Attachments normal;
     utils::Attachments color;
-    utils::Attachments emission;
     utils::Attachments depth;
 
     // in the order of utils::RenderPass::deferred
     std::vector<const utils::Attachments*> images() const {
         std::vector<const utils::Attachments*> res = lit();
-        res.insert(res.end(), { &normal, &color, &emission, &depth });
+        res.insert(res.end(), { &normal, &color, &depth });
         return res;
     }
 

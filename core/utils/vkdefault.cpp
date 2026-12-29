@@ -33,6 +33,14 @@ VkSamplerCreateInfo vkDefault::sampler(){
     return SamplerInfo;
 }
 
+VkSamplerCreateInfo vkDefault::edgeSampler(){
+    VkSamplerCreateInfo s = sampler();
+        s.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        s.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        s.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    return s;
+}
+
 VkSamplerCreateInfo vkDefault::depthSampler(){
     VkSamplerCreateInfo s{};
         s.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
