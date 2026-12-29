@@ -1,7 +1,7 @@
 #version 450
 
-#include "../__methods__/defines.glsl"
-#include "../__methods__/geometricFunctions.glsl"
+#include "../../../workflows/shaders/__methods__/defines.glsl"
+#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
 
 layout (set = 0, binding = 0) uniform UniformBuffer
 {

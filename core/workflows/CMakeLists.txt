@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.14)
 set(SOURCES
     blur.cpp
     shadow.cpp
-    skybox.cpp
     bloom.cpp
     ssao.cpp
     sslr.cpp
@@ -16,7 +15,6 @@ set(SOURCES
 set(HEADERS
     blur.h
     shadow.h
-    skybox.h
     bloom.h
     ssao.h
     sslr.h

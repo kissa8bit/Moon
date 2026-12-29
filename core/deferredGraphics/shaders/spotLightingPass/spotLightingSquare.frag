@@ -4,6 +4,7 @@
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/medium.glsl"
 
+#include "../__methods__/lightOutput.glsl"
 #include "spotLightingBase.glsl"
 
 layout(location = 0) in vec4 eyePosition;
@@ -25,8 +26,6 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 layout(set = 2, binding = 0) uniform sampler2D shadowMap;
 layout(set = 4, binding = 1) uniform sampler2D lightTexture;
 
-layout(location = 0) out vec4 outColor;
-
 layout(constant_id = 0) const bool lightsAir = false;
 
 void main() {
@@ -36,7 +35,7 @@ void main() {
 
     bool outlining = uint((0xff000000 & floatBitsToUint(normal.b)) >> 24) == 1;
     if(outlining) {
-        outColor = color;
+        writeLight(color, vec3(0.0));
         return;
     }
 
@@ -44,13 +43,12 @@ void main() {
     vec3 worldPos = reconstructPosition(global.invViewProj, screenUV, depth);
     vec3 decodedNormal = decodeSphericalNormal(normal.xy);
 
-    outColor = calcLight(worldPos, decodedNormal, normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
+    vec4 surface = calcLight(worldPos, decodedNormal, normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
 
     const vec3 eye = eyePosition.xyz;
     const vec3 ray = viewRay(global.invViewProj, screenUV, eye);
     const float way = mediumWay(depth, length(worldPos - eye));
-    outColor.rgb *= throughMedium(medium, eye, ray, way);
-    if (lightsAir) {
-        outColor.rgb += calcLightAir(medium, eye, ray, way, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
-    }
+    surface.rgb *= throughMedium(medium, eye, ray, way);
+    const vec3 air = lightsAir ? calcLightAir(medium, eye, ray, way, lightTexture, SPOT_LIGHTING_TYPE_SQUARE) : vec3(0.0);
+    writeLight(surface, air);
 }

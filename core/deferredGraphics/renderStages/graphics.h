@@ -33,6 +33,7 @@ struct GraphicsParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName image;
         utils::AttachmentName bloom;
+        utils::AttachmentName air;
         utils::AttachmentName normal;
         utils::AttachmentName color;
         utils::AttachmentName emission;
@@ -41,6 +42,10 @@ struct GraphicsParameters : interfaces::WorkflowParameters {
 
     float minAmbientFactor{ 0.1f };
     bool disableFaceCulling{ false };
+
+    // The light of the air goes into an image of its own, of layer 0 only, and the lit one has the surfaces alone: for what
+    // is laid over the surfaces or reflects them. Otherwise it is added right to the lit image, which costs nothing.
+    bool separateAir{ false };
 
     // Which images of the G-buffer of layer 0 other workflows read after its render pass, see
     // DeferredGraphics::createGraphicsPasses. A layer also keeps its depth and colour for the next one.
@@ -118,6 +123,9 @@ private:
         utils::DescriptorSets                       descriptorSets;
 
         Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps);
+        bool separateAir() const;
+        // of the passes which only add the light: not the bloom, see lightingPipelines.cpp
+        std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments() const;
         void createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
 
         void createDescriptors(VkDevice device);
@@ -136,6 +144,20 @@ private:
         void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } ambientLighting;
+
+    // The objects of the sky, one over another: their light is added where nothing is drawn.
+    struct Skybox {
+        const Lighting& parent;
+        const interfaces::Objects* objects{ nullptr };
+
+        utils::Pipeline pipeline;
+        utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
+
+        Skybox(const Lighting& parent, const interfaces::Objects* objects);
+
+        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void render(const utils::FrameCommandBuffer& commandBuffer) const;
+    } skybox;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();

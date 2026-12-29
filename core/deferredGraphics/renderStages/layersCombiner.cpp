@@ -26,8 +26,6 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -110,14 +108,12 @@ void LayersCombiner::updateDescriptors(
     {
         std::vector<VkDescriptorImageInfo> colorLayersImageInfos(parameters.layersCount.get());
         std::vector<VkDescriptorImageInfo> bloomLayersImageInfos(parameters.layersCount.get());
-        std::vector<VkDescriptorImageInfo> depthLayersImageInfos(parameters.layersCount.get());
 
         for (LayerIndex index{ 0 }; index < parameters.layersCount; index++) {
             auto pref = layerPrefix(index);
 
             colorLayersImageInfos.at(index.get()) = aDatabase.descriptorImageInfo(pref + parameters.in.color, i);
             bloomLayersImageInfos.at(index.get()) = aDatabase.descriptorImageInfo(pref + parameters.in.bloom, i);
-            depthLayersImageInfos.at(index.get()) = aDatabase.descriptorImageInfo(pref + parameters.in.depth, i, parameters.in.defaultDepthTexture);
         }
 
         auto descriptorSet = combiner.descriptorSets.at(i);
@@ -125,15 +121,13 @@ void LayersCombiner::updateDescriptors(
         utils::descriptorSet::Writes writes;
         utils::descriptorSet::write(writes, descriptorSet, colorLayersImageInfos);
         utils::descriptorSet::write(writes, descriptorSet, bloomLayersImageInfos);
-        utils::descriptorSet::write(writes, descriptorSet, depthLayersImageInfos);
         // added to the frame: without them nothing is added, not even alpha
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.skyboxColor, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.skyboxBloom, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.scattering, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.sslr, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.ssao, i, parameters.in.whiteTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayColor, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayBloom, i, parameters.in.transparentTexture));
+        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(layerPrefix(LayerIndex(0)) + parameters.in.air, i, parameters.in.transparentTexture));
         utils::descriptorSet::update(device, writes);
     }
 }

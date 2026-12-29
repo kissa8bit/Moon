@@ -15,7 +15,8 @@ Graphics::Graphics(
         base(parameters, layerIndex, object),
         outlining(base),
         lighting(parameters, layerIndex, lightSources, depthMaps),
-        ambientLighting(lighting)
+        ambientLighting(lighting),
+        skybox(lighting, object)
 {}
 
 void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
@@ -28,6 +29,7 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
 
     deferredAttachments.image = utils::Attachments(physicalDevice, device, f16Info, usage);
     deferredAttachments.bloom = utils::Attachments(physicalDevice, device, f16Info, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+    if (lighting.separateAir()) deferredAttachments.air = utils::Attachments(physicalDevice, device, f16Info, usage);
     deferredAttachments.normal = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
     deferredAttachments.color = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
     // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
@@ -39,6 +41,7 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     const auto pref = layerPrefix(layerIndex);
     aDatabase.addAttachmentData(pref + parameters.out.image, &deferredAttachments.image);
     aDatabase.addAttachmentData(pref + parameters.out.bloom, &deferredAttachments.bloom);
+    if (lighting.separateAir()) aDatabase.addAttachmentData(pref + parameters.out.air, &deferredAttachments.air);
     aDatabase.addAttachmentData(pref + parameters.out.normal, &deferredAttachments.normal);
     aDatabase.addAttachmentData(pref + parameters.out.color, &deferredAttachments.color);
     aDatabase.addAttachmentData(pref + parameters.out.emission, &deferredAttachments.emission);
@@ -50,8 +53,10 @@ void Graphics::createRenderPass()
     // what nobody reads after the pass is not written out of it
     const bool first = layerIndex == LayerIndex(0);
     const bool beforeNext = layerIndex.get() + 1 < parameters.layersCount;
+    std::vector<VkFormat> lit;
+    for (const auto* image : deferredAttachments.lit()) lit.push_back(image->format());
     renderPass = utils::RenderPass::deferred(device,
-        { deferredAttachments.image.format(), deferredAttachments.bloom.format() },
+        lit,
         {
             { deferredAttachments.normal.format(), first && parameters.readAfterPass.normal },
             { deferredAttachments.color.format(), (first && parameters.readAfterPass.color) || beforeNext },
@@ -109,6 +114,12 @@ void Graphics::createPipelines() {
         {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
     };
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
+
+    const utils::ShaderNames skyboxShaderNames = {
+        {utils::ShaderType::Vertex, "skybox/skyboxVert.spv"},
+        {utils::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
+    };
+    skybox.create(skyboxShaderNames, device, renderPass);
 }
 
 void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
@@ -142,6 +153,7 @@ void Graphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (parameters.enable) {
         lighting.render(commandBuffer);
         ambientLighting.render(commandBuffer);
+        skybox.render(commandBuffer);
     }
 
     renderPass.end(commandBuffer);

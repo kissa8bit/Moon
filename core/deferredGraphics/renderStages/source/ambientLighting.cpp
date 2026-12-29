@@ -12,8 +12,12 @@ struct LightPassPushConst{
 Graphics::AmbientLighting::AmbientLighting(const Lighting& parent) : parent(parent) {}
 
 void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+    const VkBool32 separateAir = parent.separateAir();
+    const VkSpecializationMapEntry specializationMapEntry{ 1, 0, sizeof(separateAir) };
+    const VkSpecializationInfo specializationInfo{ 1, &specializationMapEntry, sizeof(separateAir), &separateAir };
+
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
@@ -32,6 +36,7 @@ void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, V
         colorBlendAttachment,
         utils::vkDefault::colorBlendAttachmentState(VK_TRUE)
     };
+    if (separateAir) colorBlendAttachments.push_back(colorBlendAttachment);
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());
 
     std::vector<VkPushConstantRange> pushConstantRange;

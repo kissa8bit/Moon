@@ -6,10 +6,25 @@
 
 namespace moon::deferredGraphics {
 
+std::vector<VkPipelineColorBlendAttachmentState> Graphics::Lighting::colorBlendAttachments() const {
+    // Emission does not depend on the lights: the ambient pass writes it once per pixel. The light passes
+    // leave the bloom attachment untouched, otherwise the glow grows with the number of lights.
+    VkPipelineColorBlendAttachmentState bloomBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
+        bloomBlendAttachment.colorWriteMask = 0;
+
+    std::vector<VkPipelineColorBlendAttachmentState> attachments = {
+        utils::vkDefault::colorBlendAttachmentState(VK_TRUE),
+        bloomBlendAttachment
+    };
+    if (separateAir()) attachments.push_back(utils::vkDefault::colorBlendAttachmentState(VK_TRUE));
+    return attachments;
+}
+
 void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
     const VkBool32 lightsAir = scattering == interfaces::Scattering::simple;
-    const VkSpecializationMapEntry specializationMapEntry{ 0, 0, sizeof(lightsAir) };
-    const VkSpecializationInfo specializationInfo{ 1, &specializationMapEntry, sizeof(lightsAir), &lightsAir };
+    const VkBool32 constants[] = { lightsAir, separateAir() };
+    const VkSpecializationMapEntry specializationMapEntries[] = { { 0, 0, sizeof(VkBool32) }, { 1, sizeof(VkBool32), sizeof(VkBool32) } };
+    const VkSpecializationInfo specializationInfo{ 2, specializationMapEntries, sizeof(constants), constants };
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
@@ -28,16 +43,8 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
     depthStencil.depthWriteEnable = VK_FALSE;
     depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER;
 
-    // Emission does not depend on the lights: the ambient pass writes it once per pixel. The light passes
-    // leave the bloom attachment untouched, otherwise the glow grows with the number of lights.
-    VkPipelineColorBlendAttachmentState bloomBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
-        bloomBlendAttachment.colorWriteMask = 0;
-
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments = {
-        utils::vkDefault::colorBlendAttachmentState(VK_TRUE),
-        bloomBlendAttachment
-    };
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());
+    const auto blendAttachments = colorBlendAttachments();
+    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
     const auto lightDescriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device);
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {

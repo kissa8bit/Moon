@@ -7,6 +7,7 @@
 #include "../../../workflows/shaders/__methods__/pbr.glsl"
 #include "../../../workflows/shaders/__methods__/shadow.glsl"
 #include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
+#include "../__methods__/lightOutput.glsl"
 
 layout(location = 0) in vec4 eyePosition;
 
@@ -32,8 +33,6 @@ layout(set = 4, binding = 0) uniform LightBufferObject {
     vec4 color;
     vec4 prop;
 } light;
-
-layout(location = 0) out vec4 outColor;
 
 layout(constant_id = 0) const bool lightsAir = false;
 
@@ -73,7 +72,7 @@ void main() {
 
     const bool outlining = uint((0xff000000 & floatBitsToUint(normal.b)) >> 24) == 1;
     if (outlining) {
-        outColor = color;
+        writeLight(color, vec3(0.0));
         return;
     }
 
@@ -87,14 +86,16 @@ void main() {
     const vec3 lightDir = -getNDirection(light.view);
 
     const bool drawn = depth < 1.0;
-    outColor = drawn ? lightSurface(worldPos, lightDir, normal, color) : vec4(0.0);
-    outColor.rgb *= through;
+    vec4 surface = drawn ? lightSurface(worldPos, lightDir, normal, color) : vec4(0.0);
+    surface.rgb *= through;
 
+    vec3 air = vec3(0.0);
     if (lightsAir) {
         // the air is lit everywhere, as if nothing cast shadows in it, as brightly as at the eye
         const float power = powerAt(light.view * eyePosition);
-        outColor.rgb += power * light.color.rgb * medium.color.rgb * MEDIUM_PHASE * (1.0 - through);
+        air = power * light.color.rgb * medium.color.rgb * MEDIUM_PHASE * (1.0 - through);
         // where nothing is drawn the air alone is seen
-        if (!drawn && through < 1.0) outColor.a = 1.0;
+        if (!drawn && through < 1.0) surface.a = 1.0;
     }
+    writeLight(surface, air);
 }

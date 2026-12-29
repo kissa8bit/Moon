@@ -22,13 +22,10 @@ struct LayersCombinerParameters : interfaces::WorkflowParameters {
     struct{
         utils::AttachmentName color;
         utils::AttachmentName bloom;
-        utils::AttachmentName depth;
-        utils::AttachmentName skyboxColor;
-        utils::AttachmentName skyboxBloom;
+        utils::AttachmentName air;      // of the first layer, missing if it is in the colour already
         utils::AttachmentName scattering;
         utils::AttachmentName sslr;
         utils::AttachmentName ssao;
-        utils::ImageName defaultDepthTexture;
         utils::ImageName whiteTexture;
         utils::ImageName transparentTexture;
         // Laid over the frame before the bloom, transparent if missing: premultiplied colours, the alpha is how much of

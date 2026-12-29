@@ -17,7 +17,6 @@
 #include <interfaces/model.h>
 #include <implementations/medium.h>
 
-#include <workflows/skybox.h>
 #include <workflows/scattering.h>
 #include <workflows/sslr.h>
 #include <workflows/bloom.h>
@@ -64,6 +63,7 @@ struct Names {
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName image{ prefix + "image" };
         static inline const utils::AttachmentName bloom{ prefix + "bloom" };
+        static inline const utils::AttachmentName air{ prefix + "air" };
         struct GBuffer {
             static inline const utils::AttachmentName prefix{ MainGraphics::prefix + "GBuffer." };
             static inline const utils::AttachmentName normal{ prefix + "normal" };
@@ -93,14 +93,6 @@ struct Names {
         static inline const ParameterName param{ "Blur" };
         static inline const utils::AttachmentName prefix{ name + "." };
         static inline const utils::AttachmentName output{ prefix + "output" };
-    };
-
-    struct Skybox {
-        static inline const WorkflowName name{ "Skybox" };
-        static inline const ParameterName param{ "Skybox" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName color{ prefix + "color" };
-        static inline const utils::AttachmentName bloom{ prefix + "bloom" };
     };
 
     struct SSLR {
@@ -204,7 +196,6 @@ private:
 
     GraphicsParameters graphicsParams;
     LayersCombinerParameters layersCombinerParams;
-    workflows::SkyboxParameters skyboxParams;
     workflows::ScatteringParameters scatteringParams;
     workflows::SSLRParameters SSLRParams;
     workflows::BloomParameters bloomParams;
@@ -223,7 +214,6 @@ private:
     void createGraphicsPasses();
     void createStages();
     void updateParameters();
-    void warnOfSSAOInMedium() const;
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
     void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
@@ -250,7 +240,6 @@ public:
     void bind(interfaces::Camera* cameraObject);
     bool remove(interfaces::Camera* cameraObject);
 
-    // With Names::SSAO, which goes over the light of the medium too, it is darker than it should be.
     void bind(interfaces::Medium* mediumObject);
     bool remove(interfaces::Medium* mediumObject);
 

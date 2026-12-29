@@ -13,6 +13,10 @@ Graphics::Lighting::Lighting(const GraphicsParameters& parameters, LayerIndex la
     : parameters(parameters), layerIndex(layerIndex), lightSources(lightSources), depthMaps(depthMaps)
 {}
 
+bool Graphics::Lighting::separateAir() const {
+    return parameters.separateAir && layerIndex == LayerIndex(0);
+}
+
 void Graphics::Lighting::createDescriptors(VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::inAttachmentFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));

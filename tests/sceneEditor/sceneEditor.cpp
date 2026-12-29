@@ -212,7 +212,6 @@ void sceneEditor::create() {
     params.workflowsToAllocate  = {
         moon::deferredGraphics::Names::Bloom::name,
         moon::deferredGraphics::Names::Blur::name,
-        moon::deferredGraphics::Names::Skybox::name,
         moon::deferredGraphics::Names::SSLR::name,
         moon::deferredGraphics::Names::SSAO::name,
         moon::deferredGraphics::Names::Shadow::name,
@@ -230,8 +229,7 @@ void sceneEditor::create() {
     graphics["base"]->bind(&medium);
     graphics["base"]->bind(mouse);
     graphics["base"]
-        ->setEnable(moon::deferredGraphics::Names::Skybox::param,     true)
-        .setEnable(moon::deferredGraphics::Names::Blur::param,        true)
+        ->setEnable(moon::deferredGraphics::Names::Blur::param,       true)
         .setEnable(moon::deferredGraphics::Names::Bloom::param,       true)
         .setEnable(moon::deferredGraphics::Names::SSAO::param,        true)
         .setEnable(moon::deferredGraphics::Names::SSLR::param,        true)

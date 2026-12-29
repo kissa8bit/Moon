@@ -4,6 +4,7 @@
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/medium.glsl"
 #include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
+#include "../__methods__/lightOutput.glsl"
 
 layout(push_constant) uniform PC {
     float minAmbientFactor;
@@ -24,7 +25,6 @@ layout(set = 2, binding = 0) uniform MediumBufferObject {
     Medium medium;
 };
 
-layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outBloom;
 
 void main() {
@@ -45,6 +45,6 @@ void main() {
     // where nothing is drawn the air alone is seen
     const bool airAlone = depth == 1.0 && through < 1.0;
 
-    outColor = vec4(through * ao * baseColorTexture.rgb + air, airAlone ? 1.0 : baseColorTexture.a);
+    writeLight(vec4(through * ao * baseColorTexture.rgb, airAlone ? 1.0 : baseColorTexture.a), air);
     outBloom = vec4(through * emissive.rgb, emissive.a);
 }

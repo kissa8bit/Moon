@@ -49,7 +49,6 @@ inline void switcher(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> g
 inline void switchers(std::shared_ptr<moon::deferredGraphics::DeferredGraphics> graphics) {
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Bloom::param,       moon::deferredGraphics::Names::Bloom::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Blur::param,        moon::deferredGraphics::Names::Blur::name);
-    moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Skybox::param,      moon::deferredGraphics::Names::Skybox::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::SSLR::param,        moon::deferredGraphics::Names::SSLR::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::SSAO::param,        moon::deferredGraphics::Names::SSAO::name);
     moon::tests::gui::switcher(graphics, moon::deferredGraphics::Names::Shadow::param,      moon::deferredGraphics::Names::Shadow::name);

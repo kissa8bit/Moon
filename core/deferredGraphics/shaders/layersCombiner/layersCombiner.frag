@@ -4,14 +4,12 @@ layout(constant_id = 0) const int layersCount = 1;
 
 layout(set = 0, binding = 0) uniform sampler2D colorMap[layersCount];
 layout(set = 0, binding = 1) uniform sampler2D bloomMap[layersCount];
-layout(set = 0, binding = 2) uniform sampler2D depthMap[layersCount];   // only the first is read
-layout(set = 0, binding = 3) uniform sampler2D skyboxMap;
-layout(set = 0, binding = 4) uniform sampler2D skyboxBloomMap;
-layout(set = 0, binding = 5) uniform sampler2D scatteringMap;
-layout(set = 0, binding = 6) uniform sampler2D sslrMap;
-layout(set = 0, binding = 7) uniform sampler2D ssaoMap;
-layout(set = 0, binding = 8) uniform sampler2D overlayMap;
-layout(set = 0, binding = 9) uniform sampler2D overlayBloomMap;
+layout(set = 0, binding = 2) uniform sampler2D scatteringMap;
+layout(set = 0, binding = 3) uniform sampler2D sslrMap;
+layout(set = 0, binding = 4) uniform sampler2D ssaoMap;
+layout(set = 0, binding = 5) uniform sampler2D overlayMap;
+layout(set = 0, binding = 6) uniform sampler2D overlayBloomMap;
+layout(set = 0, binding = 7) uniform sampler2D airMap;
 
 layout(push_constant) uniform PC {
     float bloomThreshold;
@@ -23,25 +21,24 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outBloom;
 
 void main() {
+    // Both are of the first layer: the occlusion darkens its surface, not the air before it. The others have their air in
+    // their colour already, the first one too if nothing asks for the surface alone.
+    const float ao = texture(ssaoMap, fragTexCoord).r;
+    const vec3 air = texture(airMap, fragTexCoord).rgb;
+
     // Layers back to front, each over the ones behind it. Written out, not as a function taking
     // the sampler array: Adreno 830 refused to link the shader that did (arrays sized by a
     // specialization constant).
     outColor = vec4(0.0);
     outBloom = vec4(0.0);
     for (int i = layersCount - 1; i >= 0; --i) {
-        const vec4 color = texture(colorMap[i], fragTexCoord);
+        vec4 color = texture(colorMap[i], fragTexCoord);
+        if (i == 0) color.rgb = color.rgb * ao + air;
         const vec4 bloom = texture(bloomMap[i], fragTexCoord);
         outColor = vec4(color.rgb * color.a + outColor.rgb * (1.0 - color.a), color.a + outColor.a * (1.0 - color.a));
         outBloom = vec4(bloom.rgb * bloom.a + outBloom.rgb * (1.0 - bloom.a), bloom.a + outBloom.a * (1.0 - bloom.a));
     }
 
-    const float ao = texture(ssaoMap, fragTexCoord).r;
-    outColor *= ao;
-
-    if(texture(depthMap[0], fragTexCoord).r == 1.0) {
-        outColor += texture(skyboxMap, fragTexCoord);
-        outBloom += texture(skyboxBloomMap, fragTexCoord);
-    }
     outColor += vec4(texture(sslrMap, fragTexCoord.xy).xyz, 0.0);
     outColor += vec4(texture(scatteringMap, fragTexCoord.xy).xyz, 0.0);
 

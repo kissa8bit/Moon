@@ -9,6 +9,7 @@ struct DeferredAttachments {
     // lit
     utils::Attachments image;
     utils::Attachments bloom;
+    utils::Attachments air;     // before the surfaces, only when it is separate
     // the G-buffer
     utils::Attachments normal;
     utils::Attachments color;
@@ -16,7 +17,16 @@ struct DeferredAttachments {
     utils::Attachments depth;
 
     // in the order of utils::RenderPass::deferred
-    std::vector<const utils::Attachments*> images() const { return { &image, &bloom, &normal, &color, &emission, &depth }; }
+    std::vector<const utils::Attachments*> images() const {
+        std::vector<const utils::Attachments*> res = lit();
+        res.insert(res.end(), { &normal, &color, &emission, &depth });
+        return res;
+    }
+
+    std::vector<const utils::Attachments*> lit() const {
+        if (air.count() == 0) return { &image, &bloom };
+        return { &image, &bloom, &air };
+    }
 };
 
 } // moon::deferredGraphics

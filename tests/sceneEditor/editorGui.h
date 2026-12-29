@@ -58,7 +58,7 @@ inline void applyNodeVisibility(sceneEditor& se, const HierarchyNode& node, bool
                 dynamic_cast<moon::transformational::Object*>(node.ptr)))
             sky->object()->objectMask().set(moon::interfaces::ObjectProperty::enable, visible);
         if (auto* g = se.baseGraphics())
-            g->requestUpdate(moon::deferredGraphics::Names::Skybox::name);
+            g->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
     }
 }
 
@@ -946,7 +946,6 @@ inline void drawInspector(sceneEditor& se) {
         // -- Other toggles --
         if (ImGui::CollapsingHeader("Other")) {
             ImGui::PushID("sec_other");
-            moon::tests::gui::switcher(sp, N::Skybox::param,      N::Skybox::name);
             moon::tests::gui::switcher(sp, N::SSLR::param,        N::SSLR::name);
             moon::tests::gui::switcher(sp, N::Shadow::param,      N::Shadow::name);
             moon::tests::gui::switcher(sp, N::BoundingBox::param, N::BoundingBox::name);

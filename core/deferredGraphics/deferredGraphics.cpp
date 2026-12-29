@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstring>
 #include <initializer_list>
-#include <iostream>
 
 #include <utils/types.h>
 #include <utils/operations.h>
@@ -18,7 +17,6 @@ DeferredGraphics::DeferredGraphics(const Parameters& parameters)
     (workflowsParameters[Names::LayersCombiner::param] = &layersCombinerParams)->enable = true;
     (workflowsParameters[Names::Bloom::param] = &bloomParams)->enable = false;
     (workflowsParameters[Names::Blur::param] = &blurParams)->enable = false;
-    (workflowsParameters[Names::Skybox::param] = &skyboxParams)->enable = false;
     (workflowsParameters[Names::SSLR::param] = &SSLRParams)->enable = false;
     (workflowsParameters[Names::SSAO::param] = &SSAOParams)->enable = false;
     (workflowsParameters[Names::Shadow::param] = &shadowGraphicsParameters)->enable = false;
@@ -94,6 +92,7 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.in.emptyCubeTexture = Names::blackCubeTexture;
     graphicsParams.out.image = Names::MainGraphics::image;
     graphicsParams.out.bloom = Names::MainGraphics::bloom;
+    graphicsParams.out.air = Names::MainGraphics::air;
     graphicsParams.out.normal = Names::MainGraphics::GBuffer::normal;
     graphicsParams.out.color = Names::MainGraphics::GBuffer::color;
     graphicsParams.out.emission = Names::MainGraphics::GBuffer::emission;
@@ -119,15 +118,11 @@ void DeferredGraphics::createGraphicsPasses()
     graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal);
     graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name }) || overlayReads(Names::MainGraphics::GBuffer::color);
     graphicsParams.readAfterPass.emission = overlayReads(Names::MainGraphics::GBuffer::emission);
-    graphicsParams.readAfterPass.depth = allocated({ Names::LayersCombiner::name, Names::Overlay::name, Names::Scattering::name,
+    graphicsParams.readAfterPass.depth = allocated({ Names::Overlay::name, Names::Scattering::name,
         Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
-    skyboxParams.in.camera = &params.cameraObject;
-    skyboxParams.in.medium = &params.mediumObject;
-    skyboxParams.out.baseColor = Names::Skybox::color;
-    skyboxParams.out.bloom = Names::Skybox::bloom;
-    skyboxParams.shadersPath = params.workflowsShadersPath;
-    skyboxParams.imageInfo = imageInfo;
+    // the first is laid over the surfaces, the second reflects them
+    graphicsParams.separateAir = allocated({ Names::SSAO::name, Names::SSLR::name });
 
     scatteringParams.in.camera = &params.cameraObject;
     scatteringParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
@@ -155,13 +150,10 @@ void DeferredGraphics::createGraphicsPasses()
 
     layersCombinerParams.in.color = Names::MainGraphics::image;
     layersCombinerParams.in.bloom = Names::MainGraphics::bloom;
-    layersCombinerParams.in.depth = Names::MainGraphics::GBuffer::depth;
-    layersCombinerParams.in.skyboxColor = Names::Skybox::color;
-    layersCombinerParams.in.skyboxBloom = Names::Skybox::bloom;
+    layersCombinerParams.in.air = Names::MainGraphics::air;
     layersCombinerParams.in.scattering = Names::Scattering::output;
     layersCombinerParams.in.sslr = Names::SSLR::output;
     layersCombinerParams.in.ssao = Names::SSAO::output;
-    layersCombinerParams.in.defaultDepthTexture = Names::whiteTexture;
     layersCombinerParams.in.whiteTexture = Names::whiteTexture;
     layersCombinerParams.in.transparentTexture = Names::transparentTexture;
     layersCombinerParams.in.overlayColor = Names::Overlay::color;
@@ -222,7 +214,6 @@ void DeferredGraphics::createGraphicsPasses()
     add(Names::LayersCombiner::name, std::make_shared<LayersCombiner>(layersCombinerParams));
     add(Names::Blur::name, std::make_shared<workflows::GaussianBlur>(blurParams));
     add(Names::Bloom::name, std::make_shared<workflows::BloomGraphics>(bloomParams));
-    add(Names::Skybox::name, std::make_shared<workflows::SkyboxGraphics>(skyboxParams, &objects));
     add(Names::SSLR::name, std::make_shared<workflows::SSLRGraphics>(SSLRParams));
     add(Names::SSAO::name, std::make_shared<workflows::SSAOGraphics>(SSAOParams));
     add(Names::Shadow::name, std::make_shared<workflows::ShadowGraphics>(shadowGraphicsParameters, &objects, &depthMaps));
@@ -317,7 +308,6 @@ void DeferredGraphics::createStages()
 
     utils::PipelineStages prepareStages;
     push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queue));
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Skybox::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queue));
     addNode(std::move(prepareStages));
 
     utils::PipelineStages copyStages;
@@ -341,14 +331,6 @@ void DeferredGraphics::updateParameters() {
         graphicsParams.minAmbientFactor = ao;
         requestUpdate(Names::MainGraphics::name);
     }
-}
-
-void DeferredGraphics::warnOfSSAOInMedium() const {
-    static bool warned = false;
-    if (warned || !SSAOParams.enable || params.workflowsToAllocate.count(Names::SSAO::name) == 0) return;
-    if (!params.mediumObject || params.mediumObject == &emptyMedium) return;
-    std::cerr << "[ DeferredGraphics ] the ambient occlusion darkens the light of the medium too, do not use them together yet" << std::endl;
-    warned = true;
 }
 
 utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) {
@@ -440,10 +422,8 @@ void DeferredGraphics::bind(interfaces::Medium* mediumObject){
 
     params.mediumObject = mediumObject;
     mediumObject->create(*link.device, link.resourceCount);
-    warnOfSSAOInMedium();
 
     requestUpdate(Names::MainGraphics::name);
-    requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Scattering::name);
 }
 
@@ -514,7 +494,6 @@ void DeferredGraphics::bind(interfaces::Object* object){
     object->create(*link.device, commandPool, link.resourceCount);
     objects.push_back(object);
 
-    requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
     requestUpdate(Names::MainGraphics::name);
@@ -528,7 +507,6 @@ bool DeferredGraphics::remove(interfaces::Object* object){
     size_t size = objects.size();
     objects.erase(std::remove(objects.begin(), objects.end(), object), objects.end());
 
-    requestUpdate(Names::Skybox::name);
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
     requestUpdate(Names::MainGraphics::name);
@@ -602,7 +580,6 @@ DeferredGraphics& DeferredGraphics::setEnable(const ParameterName& name, bool en
     if (auto& workflowsParameter = workflowsParameters[name]; workflowsParameter) {
         workflowsParameter->enable = enable;
     }
-    warnOfSSAOInMedium();
     return *this;
 }
 
