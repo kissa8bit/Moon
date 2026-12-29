@@ -6,6 +6,7 @@ utils::vkDefault::DescriptorSetLayout SkyboxObject::createDescriptorSetLayout(Vk
     std::vector<VkDescriptorSetLayoutBinding> binding;
     binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
     binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
+    binding.back().stageFlags |= VK_SHADER_STAGE_VERTEX_BIT;    // its mean colour is taken there
     return utils::vkDefault::DescriptorSetLayout(device, binding);
 }
 

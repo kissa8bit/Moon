@@ -145,7 +145,7 @@ private:
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } ambientLighting;
 
-    // The objects of the sky, one over another: their light is added where nothing is drawn.
+    // The objects of the sky, one over another: each is seen where nothing is drawn and lights the air everywhere.
     struct Skybox {
         const Lighting& parent;
         const interfaces::Objects* objects{ nullptr };

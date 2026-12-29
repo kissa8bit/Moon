@@ -17,10 +17,7 @@ void Graphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice d
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
-    // the sky is at the very end of the depth, and only what has nothing drawn is there too
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
-        viewport.minDepth = 1.0f;
-        viewport.maxDepth = 1.0f;
     VkRect2D scissor = utils::vkDefault::scissor({0,0}, parent.parameters.imageInfo.Extent);
     VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
     VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
@@ -28,15 +25,12 @@ void Graphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice d
     VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState();
     VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
     VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-        depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthCompareOp = VK_COMPARE_OP_EQUAL;
 
     const auto blendAttachments = parent.colorBlendAttachments();
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
     objectDescriptorSetLayout = implementations::SkyboxObject::createDescriptorSetLayout(device);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { parent.cameraDescriptorSetLayout, objectDescriptorSetLayout, parent.mediumDescriptorSetLayout };
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { parent.cameraDescriptorSetLayout, parent.descriptorSets.layout(), parent.mediumDescriptorSetLayout, objectDescriptorSetLayout };
     auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
@@ -73,8 +67,9 @@ void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) co
 
         pipeline.bindDescriptorSets(commandBuffer, {
             (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex),
-            object->getDescriptorSet(resourceIndex),
-            (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex)
+            parent.descriptorSets.at(resourceIndex.get()),
+            (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex),
+            object->getDescriptorSet(resourceIndex)
         });
         vkCmdDraw(commandBuffer, 36, 1, 0, 0);
     }
