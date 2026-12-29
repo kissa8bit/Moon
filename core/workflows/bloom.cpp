@@ -13,25 +13,68 @@ struct BloomPushConst{
     alignas(4) float scale{ 1.0f };     // of the sum, the upsampling only
 };
 
+namespace {
+
+VkDescriptorSetLayoutBinding storageImageBinding(uint32_t binding) {
+    VkDescriptorSetLayoutBinding storageBinding{};
+        storageBinding.binding = binding;
+        storageBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+        storageBinding.descriptorCount = 1;
+        storageBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        storageBinding.pImmutableSamplers = VK_NULL_HANDLE;
+    return storageBinding;
+}
+
+// what the shader writes is there for the next one
+void dispatch(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height) {
+    vkCmdDispatch(commandBuffer, (width + 7) / 8, (height + 7) / 8, 1);
+
+    VkMemoryBarrier barrier{};
+        barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+    vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+        0, 1, &barrier, 0, nullptr, 0, nullptr);
+}
+
+}
+
 BloomGraphics::BloomGraphics(BloomParameters& parameters)
-    : parameters(parameters), downsample(parameters), upsample(parameters)
+    : parameters(parameters), threshold(parameters), downsample(parameters), upsample(parameters)
 {}
 
 const utils::Attachments& BloomGraphics::level(uint32_t index) const {
     return index == 0 ? *image : smaller.at(index - 1);
 }
 
+void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, VkDevice device) {
+    std::vector<VkDescriptorSetLayoutBinding> bindings;
+    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
+    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
+    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+
+    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
+
+    std::vector<VkPushConstantRange> pushConstantRange;
+    pushConstantRange.push_back(VkPushConstantRange{});
+        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
+        pushConstantRange.back().offset = 0;
+        pushConstantRange.back().size = sizeof(float);
+
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+
+    VkComputePipelineCreateInfo pipelineInfo{};
+        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+        pipelineInfo.stage = compShader;
+        pipelineInfo.layout = pipelineLayout;
+    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+}
+
 void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-
-    VkDescriptorSetLayoutBinding storageBinding{};
-        storageBinding.binding = static_cast<uint32_t>(bindings.size());
-        storageBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        storageBinding.descriptorCount = 1;
-        storageBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        storageBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    bindings.push_back(storageBinding);
+    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
 
     const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
     descriptorSets = utils::DescriptorSets(device, bindings, setCount);
@@ -64,6 +107,11 @@ void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
         smaller.emplace_back(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::edgeSampler(), &spare);
     }
 
+    const utils::ShaderNames thresholdShaderNames = {
+        {utils::ShaderType::Compute, "bloom/bloomThresholdComp.spv"}
+    };
+    threshold.create(thresholdShaderNames, device);
+
     const utils::ShaderNames downsampleShaderNames = {
         {utils::ShaderType::Compute, "bloom/bloomDownsampleComp.spv"}
     };
@@ -78,6 +126,21 @@ void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
 void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase)
 {
     image = aDatabase.get(parameters.inOut.bloom);
+    color = aDatabase.get(parameters.inOut.color);
+
+    for (uint32_t i = 0; color && i < parameters.imageInfo.Count; i++) {
+        VkDescriptorImageInfo colorInfo{};
+            colorInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+            colorInfo.imageView = color->imageView(i);
+        VkDescriptorImageInfo bloomInfo{};
+            bloomInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+            bloomInfo.imageView = image->imageView(i);
+
+        utils::descriptorSet::Writes writes;
+        utils::descriptorSet::write(writes, threshold.descriptorSets.at(i), colorInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+        utils::descriptorSet::write(writes, threshold.descriptorSets.at(i), bloomInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+        utils::descriptorSet::update(device, writes);
+    }
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         for (uint32_t l = 0; l < parameters.attachmentsCount - 1; l++) {
@@ -134,19 +197,31 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
 
     // the smaller levels wait as well: their memory may be that of the images read by the passes before
     std::vector<VkImageMemoryBarrier> barriers;
-    for (uint32_t i = 0; i < mipCount; i++) {
+    const auto begin = [&barriers](const VkImage& begun, VkImageLayout layout) {
         barriers.push_back(VkImageMemoryBarrier{});
             barriers.back().sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
             barriers.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-            barriers.back().oldLayout = i == 0 ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
+            barriers.back().oldLayout = layout;
             barriers.back().newLayout = VK_IMAGE_LAYOUT_GENERAL;
             barriers.back().srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barriers.back().dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            barriers.back().image = level(i).image(frameNumber);
+            barriers.back().image = begun;
             barriers.back().subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-    }
+    };
+    if (color) begin(color->image(frameNumber), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    begin(image->image(frameNumber), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    for (const auto& next : smaller) begin(next.image(frameNumber), VK_IMAGE_LAYOUT_UNDEFINED);
     vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
         0, 0, nullptr, 0, nullptr, static_cast<uint32_t>(barriers.size()), barriers.data());
+
+    if (color) {
+        threshold.pipeline.bind(commandBuffer);
+        threshold.pipeline.pushConstants(commandBuffer, parameters.threshold);
+        threshold.pipeline.bindDescriptorSets(commandBuffer, { threshold.descriptorSets.at(frameNumber) });
+        dispatch(commandBuffer, parameters.imageInfo.Extent.width, parameters.imageInfo.Extent.height);
+        utils::texture::transitionLayout(commandBuffer, color->image(frameNumber),
+            VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+    }
 
     // Downsample pass: the image -> level 1 -> ... -> level N-1
     uint32_t w = parameters.imageInfo.Extent.width;
@@ -162,15 +237,7 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
 
         uint32_t dstW = std::max(w / 2, 1u);
         uint32_t dstH = std::max(h / 2, 1u);
-        vkCmdDispatch(commandBuffer, (dstW + 7) / 8, (dstH + 7) / 8, 1);
-
-        VkMemoryBarrier barrier{};
-            barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        vkCmdPipelineBarrier(commandBuffer,
-            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-            0, 1, &barrier, 0, nullptr, 0, nullptr);
+        dispatch(commandBuffer, dstW, dstH);
 
         w = dstW;
         h = dstH;
@@ -194,15 +261,7 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
         upsample.pipeline.pushConstants(commandBuffer, pushConst);
         upsample.pipeline.bindDescriptorSets(commandBuffer, { upsample.descriptorSets.at(setIndex) });
 
-        vkCmdDispatch(commandBuffer, (dstW + 7) / 8, (dstH + 7) / 8, 1);
-
-        VkMemoryBarrier barrier{};
-            barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-        vkCmdPipelineBarrier(commandBuffer,
-            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-            0, 1, &barrier, 0, nullptr, 0, nullptr);
+        dispatch(commandBuffer, dstW, dstH);
     }
 
     // for those who read it next

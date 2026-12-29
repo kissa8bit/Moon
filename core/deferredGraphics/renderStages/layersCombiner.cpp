@@ -14,11 +14,11 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
     const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, VK_SAMPLE_COUNT_1_BIT };
     const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 
+    // the bloom works in these images, by compute shaders
     const VkClearValue clear{ {0.0f, 0.0f, 0.0f, 0.0f} };
     auto spare = aDatabase.memoryOf(parameters.in.spent);
 
-    frame.color = utils::Attachments(physicalDevice, device, f32Info, usage, clear, utils::vkDefault::sampler(), &spare);
-    // the light is spread in the image itself, by a compute shader
+    frame.color = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT, clear, utils::vkDefault::sampler(), &spare);
     frame.bloom = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, clear, utils::vkDefault::edgeSampler(), &spare);
     aDatabase.addAttachmentData(parameters.out.color, &frame.color);
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
@@ -30,8 +30,6 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
     std::vector<VkDescriptorSetLayoutBinding> bindings;
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
         bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
@@ -65,14 +63,8 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment(LayersCombinerAttachments::size(), utils::vkDefault::colorBlendAttachmentState(VK_FALSE));
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(float);
-
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -103,10 +95,13 @@ void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
         {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
     };
     combiner.create(shaderNames, device, renderPass);
+    if (parameters.overlay) parameters.overlay->create(device, renderPass);
 }
 
 void LayersCombiner::updateDescriptors(
     const utils::AttachmentsDatabase& aDatabase) {
+    if (parameters.overlay) parameters.overlay->updateDescriptors(aDatabase);
+
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
     {
         std::vector<VkDescriptorImageInfo> colorLayersImageInfos(parameters.layersCount.get());
@@ -127,8 +122,6 @@ void LayersCombiner::updateDescriptors(
         // added to the frame: without them nothing is added, not even alpha
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.sslr, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.ssao, i, parameters.in.whiteTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayColor, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.overlayBloom, i, parameters.in.transparentTexture));
         WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(layerPrefix(LayerIndex(0)) + parameters.in.air, i, parameters.in.transparentTexture));
         utils::descriptorSet::update(device, writes);
     }
@@ -136,14 +129,17 @@ void LayersCombiner::updateDescriptors(
 
 void LayersCombiner::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
+    const bool overlaid = parameters.enable && parameters.overlay && parameters.overlay->isShown();
+    if (overlaid) parameters.overlay->prepare(commandBuffer);
+
     renderPass.begin(commandBuffer, framebuffers, frameNumber);
 
     if (parameters.enable) {
         combiner.pipeline.bind(commandBuffer);
         combiner.pipeline.bindDescriptorSets(commandBuffer, { combiner.descriptorSets.at(frameNumber) });
-        combiner.pipeline.pushConstants(commandBuffer, parameters.bloomThreshold);
         vkCmdDraw(commandBuffer, 6, 1, 0, 0);
     }
+    if (overlaid) parameters.overlay->draw(commandBuffer);
 
     renderPass.end(commandBuffer);
 }

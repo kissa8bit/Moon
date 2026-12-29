@@ -1,0 +1,27 @@
+#version 450
+
+// The light over the threshold goes into the bloom, out of the colour: none is counted twice, and at the threshold there
+// is no step, which would draw an edge round what is lit brightly.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, rgba16f) uniform image2D colorImage;
+layout(set = 0, binding = 1, rgba16f) uniform image2D bloomImage;
+
+layout(push_constant) uniform PC {
+    float threshold;
+} pc;
+
+void main() {
+    const ivec2 coord = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(coord, imageSize(colorImage)))) return;
+
+    const vec4 color = imageLoad(colorImage, coord);
+    const float brightness = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
+    if (brightness <= pc.threshold) return;
+
+    const vec3 excess = color.rgb * ((brightness - pc.threshold) / max(brightness, 1e-4));
+    const vec4 bloom = imageLoad(bloomImage, coord);
+    imageStore(bloomImage, coord, vec4(bloom.rgb + excess, bloom.a));
+    imageStore(colorImage, coord, vec4(color.rgb - excess, color.a));
+}

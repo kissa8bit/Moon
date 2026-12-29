@@ -119,11 +119,7 @@ struct Names {
 
     // the overlay of the application, see DeferredGraphics::bind
     struct Overlay {
-        static inline const WorkflowName name{ "Overlay" };
         static inline const ParameterName param{ "Overlay" };
-        static inline const utils::AttachmentName prefix{ name + "." };
-        static inline const utils::AttachmentName color{ prefix + "color" };
-        static inline const utils::AttachmentName bloom{ prefix + "bloom" };
     };
 
     struct Selector {

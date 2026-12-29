@@ -115,8 +115,7 @@ void DeferredGraphics::createGraphicsPasses()
     };
     graphicsParams.readAfterPass.normal = allocated({ Names::SSAO::name, Names::SSLR::name, Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal);
     graphicsParams.readAfterPass.color = allocated({ Names::SSAO::name }) || overlayReads(Names::MainGraphics::GBuffer::color);
-    graphicsParams.readAfterPass.depth = allocated({ Names::Overlay::name,
-        Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
+    graphicsParams.readAfterPass.depth = overlay || allocated({ Names::SSLR::name, Names::SSAO::name, Names::Blur::name, Names::BoundingBox::name, Names::Selector::name });
 
     // the first is laid over the surfaces, the second reflects them
     graphicsParams.separateAir = allocated({ Names::SSAO::name, Names::SSLR::name });
@@ -145,15 +144,15 @@ void DeferredGraphics::createGraphicsPasses()
     layersCombinerParams.in.ssao = Names::SSAO::output;
     layersCombinerParams.in.whiteTexture = Names::whiteTexture;
     layersCombinerParams.in.transparentTexture = Names::transparentTexture;
-    layersCombinerParams.in.overlayColor = Names::Overlay::color;
-    layersCombinerParams.in.overlayBloom = Names::Overlay::bloom;
     layersCombinerParams.out.color = Names::LayersCombiner::color;
     layersCombinerParams.out.bloom = Names::LayersCombiner::bloom;
     layersCombinerParams.layersCount = LayerIndex(params.layersCount);
+    layersCombinerParams.overlay = overlay;
     layersCombinerParams.shadersPath = params.shadersPath;
     layersCombinerParams.imageInfo = imageInfo;
 
     bloomParams.inOut.bloom = Names::LayersCombiner::bloom;
+    bloomParams.inOut.color = Names::LayersCombiner::color;
     bloomParams.shadersPath = params.workflowsShadersPath;
     bloomParams.imageInfo = imageInfo;
 
@@ -180,21 +179,21 @@ void DeferredGraphics::createGraphicsPasses()
     overlayParams.in.camera = &params.cameraObject;
     overlayParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
     overlayParams.in.defaultDepthTexture = Names::whiteTexture;
-    overlayParams.out.color = Names::Overlay::color;
-    overlayParams.out.bloom = Names::Overlay::bloom;
     overlayParams.shadersPath = params.workflowsShadersPath;
     overlayParams.imageInfo = imageInfo;
 
     // Whose memory is taken by the images that are drawn later. Nobody reads the lit images after LayersCombiner, and the
-    // normals are read there only by the selector, of layer 0. A workflow that reads them later must be added here, or it
-    // reads what is spoiled. An image goes to one workflow only: those after LayersCombiner do not wait for each other.
+    // normals are read there only by the selector, of layer 0. The overlay may read them as well, it is drawn while the images
+    // of LayersCombiner are written. A workflow that reads them later must be added here, or it reads what is spoiled. An
+    // image goes to one workflow only: those after LayersCombiner do not wait for each other.
     layersCombinerParams.in.spent.clear();
     bloomParams.in.spent.clear();
     blurParams.in.spent.clear();
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto layer = layerPrefix(i);
         const bool first = i == LayerIndex(0);
-        if (!first || !allocated({ Names::Selector::name })) layersCombinerParams.in.spent.push_back(layer + Names::MainGraphics::GBuffer::normal);
+        const bool normalRead = first && (allocated({ Names::Selector::name }) || overlayReads(Names::MainGraphics::GBuffer::normal));
+        if (!normalRead) layersCombinerParams.in.spent.push_back(layer + Names::MainGraphics::GBuffer::normal);
         (first ? bloomParams.in.spent : blurParams.in.spent).push_back(layer + Names::MainGraphics::bloom);
         blurParams.in.spent.push_back(layer + Names::MainGraphics::image);
     }
@@ -226,7 +225,6 @@ void DeferredGraphics::createGraphicsPasses()
     add(Names::Shadow::name, std::make_shared<workflows::ShadowGraphics>(shadowGraphicsParameters, &objects, &depthMaps));
     add(Names::BoundingBox::name, std::make_shared<workflows::BoundingBoxGraphics>(bbParams, &objects));
     add(Names::Selector::name, std::make_shared<workflows::SelectorGraphics>(selectorParams, &params.cursor));
-    if (overlay) add(Names::Overlay::name, overlay);
 
     for (auto& [_, workflow] : workflows) {
         workflow->updateDescriptors(aDatabase);
@@ -278,6 +276,7 @@ void DeferredGraphics::createStages()
     };
 
     utils::PipelineStages postCombinedStages;
+    // the blur goes after the bloom, that takes the bright light out of the colour
     push(postCombinedStages,
         utils::PipelineStage(
             getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name }),
@@ -294,7 +293,6 @@ void DeferredGraphics::createStages()
     utils::PipelineStages preCombinedStages;
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::Overlay::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
     addNode(std::move(preCombinedStages));
 
     std::vector<WorkflowName> deferredStagesNames;
@@ -323,8 +321,8 @@ void DeferredGraphics::updateParameters() {
     }
     if (params.bloomThreshold().isDirty()) {
         const auto bloomThreshold = params.bloomThreshold().consume();
-        layersCombinerParams.bloomThreshold = bloomThreshold;
-        requestUpdate(Names::LayersCombiner::name);
+        bloomParams.threshold = bloomThreshold;
+        requestUpdate(Names::Bloom::name);
     }
     if (params.minAmbientFactor().isDirty()) {
         const auto ao = params.minAmbientFactor().consume();
@@ -376,7 +374,7 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
     copying.end();
 
     // the application draws there what it wants, and it copies its buffers as it is recorded
-    requestUpdate(Names::Overlay::name);
+    if (overlay) requestUpdate(Names::LayersCombiner::name);
     for (auto& [name, workflow] : workflows) {
         commands.at(name).update(resourceIndex, [&workflow = *workflow](const utils::FrameCommandBuffer& commandBuffer) {
             workflow.record(commandBuffer);
@@ -516,12 +514,7 @@ bool DeferredGraphics::remove(interfaces::Object* object){
 
 void DeferredGraphics::bind(std::shared_ptr<workflows::OverlayGraphics> newOverlay) {
     overlay = std::move(newOverlay);
-    if (overlay) {
-        overlay->setParameters(&overlayParams);
-        params.workflowsToAllocate.insert(Names::Overlay::name);
-    } else {
-        params.workflowsToAllocate.erase(Names::Overlay::name);
-    }
+    if (overlay) overlay->setParameters(&overlayParams);
 }
 
 void DeferredGraphics::bind(utils::Cursor* cursor) {

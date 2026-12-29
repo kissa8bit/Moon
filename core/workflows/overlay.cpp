@@ -5,13 +5,6 @@
 
 namespace moon::workflows {
 
-void OverlayGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
-    const utils::vkDefault::ImageInfo info = { parameters->imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters->imageInfo.Extent, parameters->imageInfo.Samples };
-    utils::createAttachments(physicalDevice, device, info, frame.size(), &frame, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
-    aDatabase.addAttachmentData(parameters->out.color, &frame.color);
-    aDatabase.addAttachmentData(parameters->out.bloom, &frame.bloom);
-}
-
 void OverlayGraphics::createDescriptors() {
     cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
 
@@ -60,7 +53,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
         pipelineInfo.back().pColorBlendState = &colorBlending;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
         pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
+        pipelineInfo.back().renderPass = *renderPass;
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
@@ -70,11 +63,10 @@ utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::Reso
     return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(resourceIndex.get()) };
 }
 
-void OverlayGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+void OverlayGraphics::create(VkDevice newDevice, const utils::RenderPass& newRenderPass) {
     // the overlay of the application outlives the reset of the graphics: all is made anew, the frame may have another size
-    createAttachments(aDatabase);
-    renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
+    device = newDevice;
+    renderPass = &newRenderPass;
     createDescriptors();
     createPipelines();
 }
@@ -91,18 +83,8 @@ void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatab
     }
 }
 
-void OverlayGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
-    const auto frameNumber = commandBuffer.resourceIndex().get();
-
-    const bool drawn = parameters->enable && parameters->in.camera && *parameters->in.camera;
-    if (drawn) prepare(commandBuffer);
-
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
-
-    // cleared anyway: the frame shows no overlay of the frames before
-    if (drawn) draw(commandBuffer);
-
-    renderPass.end(commandBuffer);
+bool OverlayGraphics::isShown() const {
+    return parameters->enable && parameters->in.camera && *parameters->in.camera;
 }
 
 } // moon::workflows

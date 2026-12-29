@@ -10,14 +10,18 @@ namespace moon::workflows {
 struct BloomParameters : interfaces::WorkflowParameters {
     // What glows, its light is spread in the image itself. It is of rgba16f and has BloomGraphics::usage, its sampler
     // stays at the edge.
+    // The colour of the frame gives there its light over the threshold, it is of the same kind. Without it only what is in
+    // the image is spread.
     struct{
         utils::AttachmentName bloom;
+        utils::AttachmentName color;
     }inOut;
     struct{
         // nobody reads them from this workflow on: its own images are made in their memory, as many as fit there
         std::vector<utils::AttachmentName> spent;
     }in;
     uint32_t attachmentsCount{ 8 };     // with that image, each next one is half as large
+    float threshold{ 1.0f };            // of the brightness of the colour
     float filterRadius{ 1.0f };
     // each level of the blurred emission is added weaker by it: the wider the glow
     float strength{ 0.8f };
@@ -33,9 +37,19 @@ private:
     BloomParameters& parameters;
 
     const utils::Attachments* image{ nullptr };
+    const utils::Attachments* color{ nullptr };
     std::vector<utils::Attachments> smaller;
     // 0 is the image
     const utils::Attachments& level(uint32_t index) const;
+
+    // moves the bright light from the colour to the image
+    struct Threshold {
+        const BloomParameters& parameters;
+        utils::Pipeline pipeline;
+        utils::DescriptorSets descriptorSets;
+        Threshold(const BloomParameters& parameters) : parameters(parameters) {};
+        void create(const utils::ShaderNames& shadersNames, VkDevice device);
+    } threshold;
 
     // from one level to the next one, by one set for each level of each frame
     struct Resampling {

@@ -1,10 +1,13 @@
 #ifndef MOON_DEFERRED_GRAPHICS_RENDER_STAGES_LAYERSCOMBINER_H
 #define MOON_DEFERRED_GRAPHICS_RENDER_STAGES_LAYERSCOMBINER_H
 
+#include <memory>
+
 #include <interfaces/workflow.h>
 #include <utils/descriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
+#include <workflows/overlay.h>
 
 #include "layerIndex.h"
 
@@ -27,10 +30,6 @@ struct LayersCombinerParameters : interfaces::WorkflowParameters {
         utils::AttachmentName ssao;
         utils::ImageName whiteTexture;
         utils::ImageName transparentTexture;
-        // Laid over the frame before the bloom, transparent if missing: premultiplied colours, the alpha is how much of
-        // the frame they cover. See workflows::OverlayGraphics.
-        utils::AttachmentName overlayColor;
-        utils::AttachmentName overlayBloom;
         // nobody reads them from this workflow on: its own images are made in their memory, as many as fit there
         std::vector<utils::AttachmentName> spent;
     }in;
@@ -40,7 +39,7 @@ struct LayersCombinerParameters : interfaces::WorkflowParameters {
     }out;
 
     LayerIndex layersCount{ 1 };
-    float bloomThreshold{ 1.0f };
+    std::shared_ptr<workflows::OverlayGraphics> overlay;    // drawn over the layers, if there is one
 };
 
 class LayersCombiner : public interfaces::Workflow
