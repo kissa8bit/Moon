@@ -14,9 +14,6 @@
 
 namespace moon::interfaces {
 
-// what makes the layouts of the sets of an object, in their order
-using ObjectLayouts = std::vector<utils::vkDefault::DescriptorSetLayout (*)(VkDevice)>;
-
 // How the objects of one kind are drawn: their shaders and what these take. An object is drawn in the passes it has
 // shaders for. The names of the shaders are paths: absolute, or from the folder of the shaders of the pass.
 // The sets a shader gets: 0 - the camera, 1 - of the pass, from 2 on - of the object. In the shadow pass: 0 - the
@@ -27,7 +24,7 @@ struct ObjectShaders {
 
     // The sets of the object, in order. The first one is Object::getDescriptorSet, the rest the object binds itself as
     // it is rendered.
-    ObjectLayouts objectLayouts{};
+    std::vector<utils::Bindings> objectBindings{};
     uint32_t pushConstantSize{ 0 };
 
     utils::VertexLayout vertexLayout{};

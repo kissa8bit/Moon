@@ -245,27 +245,13 @@ VkSampler AttachmentsDatabase::sampler(const utils::AttachmentName& id, const st
     return VK_NULL_HANDLE;
 }
 
-VkDescriptorImageInfo AttachmentsDatabase::descriptorImageInfo(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId) const{
-    VkDescriptorImageInfo res{};
-    res.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    res.imageView = imageView(id, imageIndex, emptyTextureId);
-    res.sampler = sampler(id, emptyTextureId);
-    return res;
+ShaderResource AttachmentsDatabase::resource(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId) const {
+    return { imageView(id, imageIndex, emptyTextureId), sampler(id, emptyTextureId) };
 }
 
-VkDescriptorImageInfo AttachmentsDatabase::descriptorEmptyInfo(const utils::ImageName& id) const {
-    VkDescriptorImageInfo res{};
+ShaderResource AttachmentsDatabase::emptyResource(const utils::ImageName& id) const {
     const Texture* empty = getEmpty(id);
-    if (empty) {
-        res.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        res.imageView = empty->imageView();
-        res.sampler = empty->sampler();
-    } else {
-        res.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-        res.imageView = VK_NULL_HANDLE;
-        res.sampler = VK_NULL_HANDLE;
-    }
-    return res;
+    return empty ? ShaderResource(*empty) : ShaderResource(VK_NULL_HANDLE, VK_NULL_HANDLE);
 }
 
 }

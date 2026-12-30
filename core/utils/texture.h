@@ -100,7 +100,6 @@ public:
 
     VkImageView imageView() const;
     VkSampler sampler() const;
-    VkDescriptorImageInfo descriptorImageInfo() const;
 
     enum class EmptyType {
         Black,

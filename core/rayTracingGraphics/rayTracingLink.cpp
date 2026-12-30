@@ -12,10 +12,7 @@ RayTracingLink::RayTracingLink(VkDevice device, const RayTracingLinkParameters& 
 };
 
 void RayTracingLink::createPipeline(VkDevice device, const utils::RenderTarget& window) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(moon::utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(moon::utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(moon::utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings(3, { utils::Binding::texture, utils::Binding::fragment });
     descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / "linkable/linkableVert.spv");
@@ -67,16 +64,11 @@ void RayTracingLink::createDescriptors(VkDevice device, const moon::utils::Attac
     descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, parameters.resourceCount);
 
     for (size_t i = 0; i < parameters.resourceCount; i++) {
-        auto descriptorSet = descriptorSets[i];
-        const auto imageInfo = aDatabase.descriptorImageInfo(parameters.in.color, i);
-        const auto bloomImageInfo = aDatabase.descriptorImageInfo(parameters.in.bloom, i);
-        const auto bbImageInfo = aDatabase.descriptorImageInfo(parameters.in.boundingBox, i);
-
-        utils::descriptorSet::Writes writes;
-        utils::descriptorSet::write(writes, descriptorSet, imageInfo);
-        utils::descriptorSet::write(writes, descriptorSet, bloomImageInfo);
-        utils::descriptorSet::write(writes, descriptorSet, bbImageInfo);
-        utils::descriptorSet::update(device, writes);
+        descriptorSetLayout.write(descriptorSets[i], {
+            aDatabase.resource(parameters.in.color, i),
+            aDatabase.resource(parameters.in.bloom, i),
+            aDatabase.resource(parameters.in.boundingBox, i)
+        });
     }
 }
 

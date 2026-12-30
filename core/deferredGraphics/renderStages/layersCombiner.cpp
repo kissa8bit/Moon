@@ -27,12 +27,13 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
 void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass)
 {
 	const uint32_t layersCount = parameters.layersCount.get();
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), layersCount));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::texture, utils::Binding::fragment, layersCount },
+        { utils::Binding::texture, utils::Binding::fragment, layersCount },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment }
+    };
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const uint32_t specializationData = layersCount;
@@ -104,26 +105,19 @@ void LayersCombiner::updateDescriptors(
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
     {
-        std::vector<VkDescriptorImageInfo> colorLayersImageInfos(parameters.layersCount.get());
-        std::vector<VkDescriptorImageInfo> bloomLayersImageInfos(parameters.layersCount.get());
-
+        utils::ShaderResources colors, blooms;
         for (LayerIndex index{ 0 }; index < parameters.layersCount; index++) {
-            auto pref = layerPrefix(index);
-
-            colorLayersImageInfos.at(index.get()) = aDatabase.descriptorImageInfo(pref + parameters.in.color, i);
-            bloomLayersImageInfos.at(index.get()) = aDatabase.descriptorImageInfo(pref + parameters.in.bloom, i);
+            colors.push_back(aDatabase.resource(layerPrefix(index) + parameters.in.color, i));
+            blooms.push_back(aDatabase.resource(layerPrefix(index) + parameters.in.bloom, i));
         }
-
-        auto descriptorSet = combiner.descriptorSets.at(i);
-
-        utils::descriptorSet::Writes writes;
-        utils::descriptorSet::write(writes, descriptorSet, colorLayersImageInfos);
-        utils::descriptorSet::write(writes, descriptorSet, bloomLayersImageInfos);
-        // added to the frame: without them nothing is added, not even alpha
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.sslr, i, parameters.in.transparentTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.ssao, i, parameters.in.whiteTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(layerPrefix(LayerIndex(0)) + parameters.in.air, i, parameters.in.transparentTexture));
-        utils::descriptorSet::update(device, writes);
+        combiner.descriptorSets.write(i, {
+            utils::ShaderResource(colors),
+            utils::ShaderResource(blooms),
+            // added to the frame: without them nothing is added, not even alpha
+            aDatabase.resource(parameters.in.sslr, i, parameters.in.transparentTexture),
+            aDatabase.resource(parameters.in.ssao, i, parameters.in.whiteTexture),
+            aDatabase.resource(layerPrefix(LayerIndex(0)) + parameters.in.air, i, parameters.in.transparentTexture)
+        });
     }
 }
 

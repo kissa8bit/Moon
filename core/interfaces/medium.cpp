@@ -6,8 +6,8 @@ const VkDescriptorSet& Medium::getDescriptorSet(utils::ResourceIndex resourceInd
     return descriptorSets.at(resourceIndex.get());
 }
 
-utils::vkDefault::DescriptorSetLayout Medium::createDescriptorSetLayout(VkDevice device) {
-    return utils::vkDefault::DescriptorSetLayout(device, { utils::vkDefault::bufferFragmentLayoutBinding(0, 1) });
+utils::Bindings Medium::bindings() {
+    return { { utils::Binding::uniformBuffer, utils::Binding::fragment } };
 }
 
 } // moon::interfaces

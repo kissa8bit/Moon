@@ -209,76 +209,6 @@ VkPipelineVertexInputStateCreateInfo vkDefault::vertexInputState(){
     return vertexInputInfo;
 }
 
-VkDescriptorSetLayoutBinding vkDefault::bufferVertexLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::bufferFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::imageFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::inAttachmentFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::imageComputeLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::bufferComputeLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
-VkDescriptorSetLayoutBinding vkDefault::storageBufferVertexLayoutBinding(const uint32_t& binding, const uint32_t& count){
-    VkDescriptorSetLayoutBinding layoutBinding{};
-        layoutBinding.binding = binding;
-        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        layoutBinding.descriptorCount = count;
-        layoutBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-        layoutBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return layoutBinding;
-}
-
 #define VKDEFAULT_MAKE_DESCRIPTOR(Name, BaseDescriptor)                                 \
 	vkDefault::Name::Name(vkDefault::Name&& other) noexcept {                           \
         swap(other);                                                                    \
@@ -400,11 +330,12 @@ vkDefault::PipelineLayout::~PipelineLayout() {
 VKDEFAULT_MAKE_SWAP(PipelineLayout)
 VKDEFAULT_MAKE_DESCRIPTOR(PipelineLayout, VkPipelineLayout)
 
-vkDefault::DescriptorSetLayout::DescriptorSetLayout(VkDevice device, const std::vector<VkDescriptorSetLayoutBinding>& bindings) : bindings(bindings), device(device){
+vkDefault::DescriptorSetLayout::DescriptorSetLayout(VkDevice device, const Bindings& bindings) : bindings(bindings), device(device){
+    const auto layoutBindings = utils::layoutBindings(bindings);
     VkDescriptorSetLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
-        layoutInfo.pBindings = bindings.data();
+        layoutInfo.bindingCount = static_cast<uint32_t>(layoutBindings.size());
+        layoutInfo.pBindings = layoutBindings.data();
     CHECK(vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &descriptor));
 }
 
@@ -417,6 +348,13 @@ void vkDefault::DescriptorSetLayout::swap(DescriptorSetLayout& other) noexcept {
     std::swap(bindings, other.bindings);
     std::swap(descriptor, other.descriptor);
     std::swap(device, other.device);
+}
+
+void vkDefault::DescriptorSetLayout::write(VkDescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding) const {
+    CHECK_M(firstBinding + resources.size() <= bindings.size(), std::string("[ DescriptorSetLayout::write ] more resources than bindings"));
+    for (uint32_t i = 0; i < resources.size(); i++) {
+        resources[i].write(device, descriptorSet, firstBinding + i, bindings.at(firstBinding + i));
+    }
 }
 
 VKDEFAULT_MAKE_DESCRIPTOR(DescriptorSetLayout, VkDescriptorSetLayout)
@@ -637,8 +575,8 @@ vkDefault::DescriptorPool::DescriptorPool(const VkDevice& device, const VkDescri
 vkDefault::DescriptorPool::DescriptorPool(const VkDevice& device, const std::vector<const vkDefault::DescriptorSetLayout*>& descriptorSetLayouts, const uint32_t descriptorsCount) : device(device) {
     std::unordered_map<VkDescriptorType, uint32_t> aggregated;
     for (const vkDefault::DescriptorSetLayout* descriptorSetLayout : descriptorSetLayouts) {
-        for (const VkDescriptorSetLayoutBinding& binding : descriptorSetLayout->bindings) {
-            aggregated[binding.descriptorType] += static_cast<uint32_t>(binding.descriptorCount) * descriptorsCount;
+        for (const Binding& binding : descriptorSetLayout->bindings) {
+            aggregated[descriptorType(binding.type)] += binding.count * descriptorsCount;
         }
     }
 
@@ -850,10 +788,6 @@ vkDefault::Buffer::operator const VkDeviceMemory* () const {
     return &memory;
 }
 
-
-VkDescriptorBufferInfo vkDefault::Buffer::descriptorBufferInfo() const {
-    return VkDescriptorBufferInfo{ descriptor, 0, size() };
-}
 
 VKDEFAULT_MAKE_SWAP(Buffer)
 VKDEFAULT_MAKE_DESCRIPTOR(Buffer, VkBuffer)

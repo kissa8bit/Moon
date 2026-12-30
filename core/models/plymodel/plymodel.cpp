@@ -139,16 +139,16 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, const u
 }
 
 void PlyModel::createDescriptors(VkDevice device) {
-    skeletonDescriptorSetLayout = interfaces::Skeleton::descriptorSetLayout(device);
-    materialDescriptorSetLayout = interfaces::Material::descriptorSetLayout(device);
-    morphWeightsDescriptorSetLayout = interfaces::MorphWeights::descriptorSetLayout(device);
-    morphDeltasDescriptorSetLayout = interfaces::MorphDeltas::descriptorSetLayout(device);
+    skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Skeleton::bindings());
+    materialDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Material::bindings());
+    morphWeightsDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::MorphWeights::bindings());
+    morphDeltasDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::MorphDeltas::bindings());
     descriptorPool = utils::vkDefault::DescriptorPool(device, { &materialDescriptorSetLayout, &skeletonDescriptorSetLayout, &morphWeightsDescriptorSetLayout, &morphDeltasDescriptorSetLayout }, 1);
 
-    dummy.skeleton.createDescriptorSet(device, descriptorPool, skeletonDescriptorSetLayout);
-    dummy.morphWeights.createDescriptorSet(device, descriptorPool, morphWeightsDescriptorSetLayout);
-    material().createDescriptorSet(device, descriptorPool, materialDescriptorSetLayout);
-    mesh.primitives.back().morphDeltas.createDescriptorSet(device, descriptorPool, morphDeltasDescriptorSetLayout);
+    dummy.skeleton.createDescriptorSet(descriptorPool, skeletonDescriptorSetLayout);
+    dummy.morphWeights.createDescriptorSet(descriptorPool, morphWeightsDescriptorSetLayout);
+    material().createDescriptorSet(descriptorPool, materialDescriptorSetLayout);
+    mesh.primitives.back().morphDeltas.createDescriptorSet(descriptorPool, morphDeltasDescriptorSetLayout);
 }
 
 void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool)

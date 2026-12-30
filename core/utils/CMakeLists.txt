@@ -8,6 +8,7 @@ set(INCLUDE_DIRS
 
 set(SOURCES
     attachments.cpp
+    bindings.cpp
     pipeline.cpp
     vertexLayout.cpp
     pipelineNode.cpp
@@ -36,6 +37,7 @@ set(SOURCES
 
 set(HEADERS
     attachments.h
+    bindings.h
     pipeline.h
     vertexLayout.h
     pipelineNode.h

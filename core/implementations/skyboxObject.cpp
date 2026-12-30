@@ -2,12 +2,11 @@
 
 namespace moon::implementations {
 
-utils::vkDefault::DescriptorSetLayout SkyboxObject::createDescriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.back().stageFlags |= VK_SHADER_STAGE_VERTEX_BIT;    // its mean colour is taken there
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings SkyboxObject::bindings() {
+    return {
+        { utils::Binding::uniformBuffer, utils::Binding::vertex },
+        { utils::Binding::texture, utils::Binding::vertex | utils::Binding::fragment },     // its mean colour is taken in the vertex shader
+    };
 }
 
 SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths) : 
@@ -17,13 +16,10 @@ SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths) :
 {}
 
 void SkyboxObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptors = device.device().descriptorPool(utils::DescriptorPoolType::Objects).allocate(&createDescriptorSetLayout, imageCount);
+    descriptors = device.device().descriptorPool(utils::DescriptorPoolType::Objects).allocate(bindings(), imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
-        utils::descriptorSet::Writes writes;
-		WRITE_DESCRIPTOR(writes, descriptors.at(i), uniformBuffer.device.at(i).descriptorBufferInfo());
-        WRITE_DESCRIPTOR(writes, descriptors.at(i), texture.descriptorImageInfo());
-        utils::descriptorSet::update(device.device(), writes);
+        descriptors.write(i, { uniformBuffer.device.at(i), texture });
     }
 }
 

@@ -83,7 +83,7 @@ private:
         void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         // the pipelines of the kinds of the custom objects in the list, those not made yet
         void createCustoms(VkDevice device, const utils::RenderPass& renderPass);
-        void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
+        void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
@@ -128,7 +128,7 @@ private:
 
         void createDescriptors(VkDevice device);
         void create(VkDevice device, const utils::RenderPass& renderPass);
-        void update(VkDevice device, const utils::AttachmentsDatabase& aDatabase);
+        void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } lighting;
 

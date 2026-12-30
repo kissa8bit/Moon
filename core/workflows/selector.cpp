@@ -8,10 +8,11 @@ namespace moon::workflows {
 SelectorGraphics::SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor) : parameters(parameters), selector(parameters), cursor(cursor) {}
 
 void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-        bindings.push_back(utils::vkDefault::bufferComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::storageBuffer, utils::Binding::compute },
+        { utils::Binding::texture, utils::Binding::compute },
+        { utils::Binding::texture, utils::Binding::compute }
+    };
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
@@ -37,13 +38,11 @@ void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aData
     if (!cursor || !*cursor) return;
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        auto descriptorSet = selector.descriptorSets.at(i);
-
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR_T(writes, descriptorSet, (*cursor)->descriptorBufferInfo(), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.normal, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
-        utils::descriptorSet::update(device, writes);
+        selector.descriptorSets.write(i, {
+            (*cursor)->resource(),
+            aDatabase.resource(parameters.in.normal, i),
+            aDatabase.resource(parameters.in.depth, i, parameters.in.defaultDepthTexture)
+        });
     }
 }
 

@@ -85,7 +85,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
 }
 
 void ShadowGraphics::createDescriptors() {
-    shadow.lightDescriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device);
+    shadow.lightDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Light::bindings());
 }
 
 void ShadowGraphics::createPipelines() {

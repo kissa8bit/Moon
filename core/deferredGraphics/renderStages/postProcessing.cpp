@@ -21,22 +21,21 @@ PostProcessing::PostProcessing(VkDevice device, const std::filesystem::path& sha
 }
 
 void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment }
+    };
     descriptorSets = utils::DescriptorSets(device, bindings, resourceCount);
 
     for (uint32_t i = 0; i < resourceCount; i++) {
-        auto descriptorSet = descriptorSets.at(i);
-
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.baseColor, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.blur, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.bloom, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(in.boundingBox, i));
-        utils::descriptorSet::update(device, writes);
+        descriptorSets.write(i, {
+            aDatabase.resource(in.baseColor, i),
+            aDatabase.resource(in.blur, i),
+            aDatabase.resource(in.bloom, i),
+            aDatabase.resource(in.boundingBox, i)
+        });
     }
 }
 

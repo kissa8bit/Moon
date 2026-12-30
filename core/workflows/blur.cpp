@@ -18,9 +18,10 @@ void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
 }
 
 void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment }
+    };
 
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
@@ -87,17 +88,17 @@ void GaussianBlur::create(utils::AttachmentsDatabase& aDatabasep) {
 
 void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, xblur.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.color, i));
-        WRITE_DESCRIPTOR(writes, xblur.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.depth, i));
-        utils::descriptorSet::update(device, writes);
+        xblur.descriptorSets.write(i, {
+            aDatabase.resource(parameters.in.color, i),
+            aDatabase.resource(parameters.in.depth, i)
+        });
     }
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, yblur.descriptorSets.at(i), bufferAttachment.descriptorImageInfo(i));
-        WRITE_DESCRIPTOR(writes, yblur.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.depth, i));
-        utils::descriptorSet::update(device, writes);
+        yblur.descriptorSets.write(i, {
+            bufferAttachment.resource(i),
+            aDatabase.resource(parameters.in.depth, i)
+        });
     }
 }
 

@@ -12,13 +12,12 @@ DepthMap::Map::Map(const PhysicalDevice& device, const utils::vkDefault::ImageIn
         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         { {1.0,0} },
         utils::vkDefault::depthSampler())),
-    descriptorSets(device.device().descriptorPool(DescriptorPoolType::DepthMaps).allocate(&DepthMap::createDescriptorSetLayout, imageInfo.Count))
+    descriptorSets(device.device().descriptorPool(DescriptorPoolType::DepthMaps).allocate(bindings(), imageInfo.Count))
 {}
 
 DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo) :
     map(device, imageInfo),
-    imageInfo(imageInfo),
-    device(device.device())
+    imageInfo(imageInfo)
 {
     const VkClearDepthStencilValue clearValue{ 1.0f, 0 };
     const VkImageSubresourceRange range{ VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
@@ -46,9 +45,7 @@ void DepthMap::update(){
     CHECK_M(map.attachments.count() == imageInfo.Count, std::string("[ DepthMap::update ] attachments.count() mismatch with imageInfo.Count"));
 
     for (uint32_t i = 0; i < imageInfo.Count; i++) {
-        utils::descriptorSet::Writes writes;
-        utils::descriptorSet::write(writes, map.descriptorSets.at(i), map.attachments.descriptorImageInfo(i));
-        utils::descriptorSet::update(device, writes);
+        map.descriptorSets.write(i, { map.attachments.resource(i) });
     }
 }
 
@@ -56,10 +53,8 @@ const Attachments& DepthMap::attachments() const {
     return map.attachments;
 }
 
-moon::utils::vkDefault::DescriptorSetLayout DepthMap::createDescriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+Bindings DepthMap::bindings() {
+    return { { Binding::texture, Binding::fragment } };
 }
 
 }

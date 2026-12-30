@@ -31,13 +31,10 @@ void DirectionalLight::update(const utils::FrameCommandBuffer& commandBuffer) {
 }
 
 void DirectionalLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(&interfaces::Light::createDescriptorSetLayout, imageCount);
+    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(interfaces::Light::bindings(), imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSets.at(i), uniformBuffer.device.at(i).descriptorBufferInfo());
-        WRITE_DESCRIPTOR(writes, descriptorSets.at(i), texture.descriptorImageInfo());
-        utils::descriptorSet::update(device.device(), writes);
+        descriptorSets.write(i, { uniformBuffer.device.at(i), texture });
     }
 }
 

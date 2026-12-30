@@ -181,14 +181,6 @@ Texture::Texture(
 VkImageView Texture::imageView() const {return image.imageView;}
 VkSampler Texture::sampler() const {return image.sampler;}
 
-VkDescriptorImageInfo Texture::descriptorImageInfo() const {
-    VkDescriptorImageInfo imageInfo{};
-    imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    imageInfo.imageView = imageView();
-    imageInfo.sampler = sampler();
-    return imageInfo;
-}
-
 CubeTexture::CubeTexture(Texture&& texture) : Texture(std::move(texture)){}
 
 CubeTexture::CubeTexture(

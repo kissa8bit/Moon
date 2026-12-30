@@ -17,12 +17,11 @@ void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabas
 }
 
 void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = { { utils::Binding::texture, utils::Binding::fragment } };
 
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
-    objectDescriptorSetLayout = implementations::BaseObject::createDescriptorSetLayout(device);
-    skeletonDescriptorSetLayout = interfaces::Skeleton::descriptorSetLayout(device);
+    objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::BaseObject::bindings());
+    skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Skeleton::bindings());
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
@@ -53,7 +52,7 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
         pushConstantRange.back().offset = 0;
         pushConstantRange.back().size = sizeof(math::box);
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
-        cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device),
+        cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()),
         descriptorSets.layout(),
         objectDescriptorSetLayout,
         skeletonDescriptorSetLayout
@@ -93,9 +92,7 @@ void BoundingBoxGraphics::create(utils::AttachmentsDatabase& aDatabase) {
 
 void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, box.descriptorSets.at(i), aDatabase.descriptorImageInfo(parameters.in.depth, i, parameters.in.defaultDepthTexture));
-        utils::descriptorSet::update(device, writes);
+        box.descriptorSets.write(i, { aDatabase.resource(parameters.in.depth, i, parameters.in.defaultDepthTexture) });
     }
 }
 

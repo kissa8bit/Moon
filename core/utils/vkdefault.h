@@ -8,6 +8,7 @@
 #include <map>
 #include <limits>
 
+#include "bindings.h"
 #include "memory.h"
 #include "operations.h"
 #include "queueFamily.h"
@@ -53,13 +54,6 @@ VkPipelineDepthStencilStateCreateInfo depthStencilEnable();
 VkPipelineColorBlendAttachmentState colorBlendAttachmentState(VkBool32 enable, VkBlendOp blendOp = VK_BLEND_OP_ADD);
 VkPipelineColorBlendStateCreateInfo colorBlendState(uint32_t attachmentCount, const VkPipelineColorBlendAttachmentState* pAttachments);
 SubpassInfos subpassInfos(uint32_t attachmentCount = 1);
-VkDescriptorSetLayoutBinding bufferVertexLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding bufferFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding imageFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding inAttachmentFragmentLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding imageComputeLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding bufferComputeLayoutBinding(const uint32_t& binding, const uint32_t& count);
-VkDescriptorSetLayoutBinding storageBufferVertexLayoutBinding(const uint32_t& binding, const uint32_t& count);
 
 #define VKDEFAULT_INIT_DESCRIPTOR(Name, BaseDescriptor)	\
 private:												\
@@ -109,12 +103,13 @@ class DescriptorSetLayout {
 	VKDEFAULT_INIT_DESCRIPTOR(DescriptorSetLayout, VkDescriptorSetLayout)
 
 public:
-	std::vector<VkDescriptorSetLayoutBinding> bindings;
+	Bindings bindings;
 
-	DescriptorSetLayout(VkDevice device, const std::vector<VkDescriptorSetLayoutBinding>& bindings);
+	DescriptorSetLayout(VkDevice device, const Bindings& bindings);
+
+	// what lies in a set of this layout, from the binding of the given number on
+	void write(VkDescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding = 0) const;
 };
-
-using DescriptorSetLayoutMap = std::unordered_map<MaskType, utils::vkDefault::DescriptorSetLayout>;
 
 class ShaderModule {
 protected:
@@ -382,8 +377,6 @@ public:
 	void* &map();
 	void raiseFlag();
 	bool dropFlag();
-
-	VkDescriptorBufferInfo descriptorBufferInfo() const;
 
 	operator const VkDeviceMemory& () const;
 	operator const VkDeviceMemory* () const;

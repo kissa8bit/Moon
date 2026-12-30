@@ -18,12 +18,10 @@ void Medium::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
 }
 
 void Medium::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Mediums).allocate(&interfaces::Medium::createDescriptorSetLayout, imageCount);
+    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Mediums).allocate(interfaces::Medium::bindings(), imageCount);
 
     for (size_t i = 0; i < imageCount; i++) {
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSets.at(i), uniformBuffer.device.at(i).descriptorBufferInfo());
-        utils::descriptorSet::update(device.device(), writes);
+        descriptorSets.write(i, { uniformBuffer.device.at(i) });
     }
 }
 

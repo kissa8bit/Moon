@@ -20,11 +20,12 @@ private:
 
 public:
     DescriptorSets() = default;
-    DescriptorSets(VkDevice device, const std::vector<VkDescriptorSetLayoutBinding>& bindings, uint32_t count);
+    DescriptorSets(VkDevice device, const Bindings& bindings, uint32_t count);
 
     // the pipelines are made for it
     const vkDefault::DescriptorSetLayout& layout() const;
     const VkDescriptorSet& at(uint32_t index) const;
+    void write(uint32_t index, const ShaderResources& resources) const;
 };
 
 } // moon::utils

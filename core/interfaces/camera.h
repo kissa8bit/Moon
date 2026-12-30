@@ -50,7 +50,7 @@ public:
     virtual math::Frustum frustum() const = 0;
     virtual math::mat4 viewProj() const = 0;
 
-    static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 };
 
 } // moon::interfaces

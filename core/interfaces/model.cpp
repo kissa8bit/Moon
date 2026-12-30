@@ -4,46 +4,33 @@
 
 namespace moon::interfaces {
 
-void MorphWeights::createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
+void MorphWeights::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
     descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-    utils::descriptorSet::Writes writes;
-    utils::descriptorSet::write(writes, descriptorSet, deviceBuffer.descriptorBufferInfo());
-    utils::descriptorSet::update(device, writes);
+    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
 }
 
-utils::vkDefault::DescriptorSetLayout MorphWeights::descriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings MorphWeights::bindings() {
+    return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
 }
 
-void MorphDeltas::createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
+void MorphDeltas::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
     descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-    utils::descriptorSet::Writes writes;
-    WRITE_DESCRIPTOR_T(writes, descriptorSet, deviceBuffer.descriptorBufferInfo(), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
-    utils::descriptorSet::update(device, writes);
+    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
 }
 
-utils::vkDefault::DescriptorSetLayout MorphDeltas::descriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::storageBufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings MorphDeltas::bindings() {
+    return { { utils::Binding::storageBuffer, utils::Binding::vertex } };
 }
 
-void Skeleton::createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
+void Skeleton::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
     if (!CHECK_M(VkBuffer(deviceBuffer) != VK_NULL_HANDLE, "[ Skeleton::createDescriptorSet ] deviceBuffer is VK_NULL_HANDLE")) return;
 
     descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-
-    utils::descriptorSet::Writes writes;
-    utils::descriptorSet::write(writes, descriptorSet, deviceBuffer.descriptorBufferInfo());
-    utils::descriptorSet::update(device, writes);
+    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
 }
 
-utils::vkDefault::DescriptorSetLayout Skeleton::descriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings Skeleton::bindings() {
+    return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
 }
 
 void Mesh::renderBB(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const {
@@ -118,57 +105,21 @@ Material::Material(const utils::Texture* emptyTexture) {
     extensions.diffuse = emptyTexture;
 }
 
-void Material::createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
+void Material::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
     descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-
-    auto getDescriptorImageInfo = [](const utils::Texture* tex) {
-        VkDescriptorImageInfo descriptorImageInfo{};
-        descriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        descriptorImageInfo.imageView = tex->imageView();
-        descriptorImageInfo.sampler = tex->sampler();
-        return descriptorImageInfo;
-    };
-
-    VkDescriptorImageInfo baseColorTextureInfo{};
-    VkDescriptorImageInfo metallicRoughnessTextureInfo{};
-
-    switch (pbrWorkflows)
-    {
-        case interfaces::Material::PbrWorkflow::METALLIC_ROUGHNESS: {
-            baseColorTextureInfo = getDescriptorImageInfo(baseColor.texture);
-            metallicRoughnessTextureInfo = getDescriptorImageInfo(metallicRoughness.texture);
-            break;
-        }
-        case interfaces::Material::PbrWorkflow::SPECULAR_GLOSSINESS: {
-            baseColorTextureInfo = getDescriptorImageInfo(extensions.diffuse.texture);
-            metallicRoughnessTextureInfo = getDescriptorImageInfo(extensions.specularGlossiness.texture);
-            break;
-        }
-    }
-
-    std::vector<VkDescriptorImageInfo> descriptorImageInfos = {
-        baseColorTextureInfo,
-        metallicRoughnessTextureInfo,
-        getDescriptorImageInfo(normal.texture),
-        getDescriptorImageInfo(occlusion.texture),
-        getDescriptorImageInfo(emissive.texture)
-    };
-
-    utils::descriptorSet::Writes writes;
-    for (const auto& info : descriptorImageInfos) {
-        utils::descriptorSet::write(writes, descriptorSet, info);
-    }
-    utils::descriptorSet::update(device, writes);
+    const bool metallic = pbrWorkflows == PbrWorkflow::METALLIC_ROUGHNESS;
+    descriptorSetLayout.write(descriptorSet, {
+        *(metallic ? baseColor : extensions.diffuse).texture,
+        *(metallic ? metallicRoughness : extensions.specularGlossiness).texture,
+        *normal.texture,
+        *occlusion.texture,
+        *emissive.texture
+    });
 }
 
-utils::vkDefault::DescriptorSetLayout Material::descriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings Material::bindings() {
+    const utils::Binding texture{ utils::Binding::texture, utils::Binding::fragment };
+    return utils::Bindings(5, texture);     // in the order they are written above
 }
 
 Material::Buffer::Buffer(const Material& material, uint32_t primitive) 

@@ -37,9 +37,9 @@ public:
     void setTransformation(const math::mat4& transformation) override;
     math::box worldBoundingBox() const override;
 
-    static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
     // of all the sets such an object is drawn with: its own one, then those of its model
-    static interfaces::ObjectLayouts descriptorSetLayouts();
+    static std::vector<utils::Bindings> meshBindings();
     // how the engine draws the objects of the type in the passes by the shaders given
     static interfaces::ObjectShaders meshShaders(interfaces::ObjectType type, const utils::ShaderNames& drawing, const utils::ShaderNames& shadow = {});
 

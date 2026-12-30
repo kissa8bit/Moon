@@ -5,8 +5,8 @@ namespace moon::interfaces {
 utils::vkDefault::PipelineLayout ObjectShaders::createPipelineLayout(VkDevice device, std::vector<VkDescriptorSetLayout> passLayouts) const {
     // needed only while the pipeline layout is created
     std::vector<utils::vkDefault::DescriptorSetLayout> layouts;
-    for (const auto& createLayout : objectLayouts) {
-        passLayouts.push_back(layouts.emplace_back(createLayout(device)));
+    for (const auto& bindings : objectBindings) {
+        passLayouts.push_back(layouts.emplace_back(device, bindings));
     }
     std::vector<VkPushConstantRange> pushConstantRanges;
     if (pushConstantSize > 0) {

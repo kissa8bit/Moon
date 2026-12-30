@@ -250,60 +250,6 @@ namespace shaderModule {
             const std::vector<char>&                    code);
 }
 
-namespace descriptorSet {
-
-    using Writes = std::vector<VkWriteDescriptorSet>;
-
-    void update(
-            VkDevice                                    device,
-            const Writes&                               writes);
-
-    void write(
-            Writes&                                     writes,
-            VkDescriptorSet                             descriptorSet,
-            const VkDescriptorBufferInfo&               bufferInfo,
-            VkDescriptorType                            descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-
-    void write(
-            Writes&                                     writes,
-            VkDescriptorSet                             descriptorSet,
-            const VkDescriptorImageInfo&                imageInfo,
-            VkDescriptorType                            descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-
-    void write(
-            Writes&                                     writes,
-            VkDescriptorSet                             descriptorSet,
-            const std::vector<VkDescriptorBufferInfo>&  bufferInfo,
-            VkDescriptorType                            descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-
-    void write(
-            Writes&                                     writes,
-            VkDescriptorSet                             descriptorSet,
-            const std::vector<VkDescriptorImageInfo>&   imageInfo,
-            VkDescriptorType                            descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-
-
-#ifndef CONCAT
-#define CONCAT(a, b) CONCAT_INNER(a, b)
-#endif
-#ifndef CONCAT_INNER
-#define CONCAT_INNER(a, b) a##b
-#endif
-
-#ifndef WRITE_DESCRIPTOR_T
-#define WRITE_DESCRIPTOR_T(writes, descSet, desc, descType)                                                                                                          \
-    const auto CONCAT(desc_v, __LINE__) = desc;                                                                                                                \
-    utils::descriptorSet::write(writes, descSet, CONCAT(desc_v, __LINE__), descType);
-#endif
-
-#ifndef WRITE_DESCRIPTOR
-#define WRITE_DESCRIPTOR(writes, dsecSet, desc)                                                                                                          \
-    const auto CONCAT(desc_v, __LINE__) = desc;                                                                                                                \
-    utils::descriptorSet::write(writes, dsecSet, CONCAT(desc_v, __LINE__));
-#endif
-
-}
-
 }
 
 #endif // MOON_UTILS_OPERATIONS_H

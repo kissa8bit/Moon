@@ -34,12 +34,8 @@ Cursor::operator const CursorBuffer& () const {
     return cursorBuffer;
 }
 
-VkDescriptorBufferInfo Cursor::descriptorBufferInfo() const {
-    VkDescriptorBufferInfo bufferInfo{};
-    bufferInfo.buffer = buffer;
-    bufferInfo.offset = 0;
-    bufferInfo.range = sizeof(CursorBuffer);
-    return bufferInfo;
+ShaderResource Cursor::resource() const {
+    return buffer;
 }
 
 }

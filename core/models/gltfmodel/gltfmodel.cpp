@@ -147,10 +147,10 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
 }
 
 void GltfModel::createDescriptors(const utils::PhysicalDevice& device) {
-    skeletonDescriptorSetLayout = interfaces::Skeleton::descriptorSetLayout(device.device());
-    materialDescriptorSetLayout = interfaces::Material::descriptorSetLayout(device.device());
-    morphWeightsDescriptorSetLayout = interfaces::MorphWeights::descriptorSetLayout(device.device());
-    morphDeltasDescriptorSetLayout = interfaces::MorphDeltas::descriptorSetLayout(device.device());
+    skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device.device(), interfaces::Skeleton::bindings());
+    materialDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device.device(), interfaces::Material::bindings());
+    morphWeightsDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device.device(), interfaces::MorphWeights::bindings());
+    morphDeltasDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device.device(), interfaces::MorphDeltas::bindings());
 
     std::vector<const utils::vkDefault::DescriptorSetLayout*> layouts(materials.size(), &materialDescriptorSetLayout);
     for (const auto& instance : instances) {
@@ -169,18 +169,18 @@ void GltfModel::createDescriptors(const utils::PhysicalDevice& device) {
 
     for (auto& instance : instances) {
         for (auto& [nodeId, nodeData] : instance.meshNodes) {
-            nodeData.skeleton.createDescriptorSet(device.device(), descriptorPool, skeletonDescriptorSetLayout);
-            nodeData.morphWeight.createDescriptorSet(device.device(), descriptorPool, morphWeightsDescriptorSetLayout);
+            nodeData.skeleton.createDescriptorSet(descriptorPool, skeletonDescriptorSetLayout);
+            nodeData.morphWeight.createDescriptorSet(descriptorPool, morphWeightsDescriptorSetLayout);
         }
     }
 
     for (auto& material : materials) {
-        material.createDescriptorSet(device.device(), descriptorPool, materialDescriptorSetLayout);
+        material.createDescriptorSet(descriptorPool, materialDescriptorSetLayout);
     }
 
     for (auto& [_, mesh] : meshes) {
         for (auto& primitive : mesh.primitives) {
-            primitive.morphDeltas.createDescriptorSet(device.device(), descriptorPool, morphDeltasDescriptorSetLayout);
+            primitive.morphDeltas.createDescriptorSet(descriptorPool, morphDeltasDescriptorSetLayout);
         }
     }
 }

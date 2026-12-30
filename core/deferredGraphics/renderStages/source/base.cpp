@@ -18,12 +18,13 @@ Graphics::Base::Base(const GraphicsParameters& parameters, LayerIndex layerIndex
 {}
 
 void Graphics::Base::createDescriptors(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment }
+    };
 
-    cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
+    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
@@ -108,20 +109,18 @@ utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& 
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void Graphics::Base::update(VkDevice device, const utils::AttachmentsDatabase& aDatabase)
+void Graphics::Base::update(const utils::AttachmentsDatabase& aDatabase)
 {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        auto descriptorSet = descriptorSets.at(i);
-
 		const bool needPrevLayer = layerIndex > LayerIndex(0);
         const auto depthId = needPrevLayer ? layerPrefix(layerIndex - 1) + parameters.out.depth : utils::AttachmentName("");
         const auto colorId = needPrevLayer ? layerPrefix(layerIndex - 1) + parameters.out.color : utils::AttachmentName("");
 
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorEmptyInfo(parameters.in.emptyCubeTexture));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(depthId, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(colorId, i));
-        utils::descriptorSet::update(device, writes);
+        descriptorSets.write(i, {
+            aDatabase.emptyResource(parameters.in.emptyCubeTexture),
+            aDatabase.resource(depthId, i),
+            aDatabase.resource(colorId, i)
+        });
     }
 }
 

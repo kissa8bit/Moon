@@ -15,16 +15,6 @@ struct BloomPushConst{
 
 namespace {
 
-VkDescriptorSetLayoutBinding storageImageBinding(uint32_t binding) {
-    VkDescriptorSetLayoutBinding storageBinding{};
-        storageBinding.binding = binding;
-        storageBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        storageBinding.descriptorCount = 1;
-        storageBinding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        storageBinding.pImmutableSamplers = VK_NULL_HANDLE;
-    return storageBinding;
-}
-
 // what the shader writes is there for the next one
 void dispatch(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height) {
     vkCmdDispatch(commandBuffer, (width + 7) / 8, (height + 7) / 8, 1);
@@ -48,9 +38,10 @@ const utils::Attachments& BloomGraphics::level(uint32_t index) const {
 }
 
 void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
-    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
+    const utils::Bindings bindings = {
+        { utils::Binding::storageImage, utils::Binding::compute },
+        { utils::Binding::storageImage, utils::Binding::compute }
+    };
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
@@ -72,9 +63,10 @@ void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, Vk
 }
 
 void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(utils::vkDefault::imageComputeLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    bindings.push_back(storageImageBinding(static_cast<uint32_t>(bindings.size())));
+    const utils::Bindings bindings = {
+        { utils::Binding::writtenTexture, utils::Binding::compute },
+        { utils::Binding::storageImage, utils::Binding::compute }
+    };
 
     const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
     descriptorSets = utils::DescriptorSets(device, bindings, setCount);
@@ -129,52 +121,14 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
     color = aDatabase.get(parameters.inOut.color);
 
     for (uint32_t i = 0; color && i < parameters.imageInfo.Count; i++) {
-        VkDescriptorImageInfo colorInfo{};
-            colorInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-            colorInfo.imageView = color->imageView(i);
-        VkDescriptorImageInfo bloomInfo{};
-            bloomInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-            bloomInfo.imageView = image->imageView(i);
-
-        utils::descriptorSet::Writes writes;
-        utils::descriptorSet::write(writes, threshold.descriptorSets.at(i), colorInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-        utils::descriptorSet::write(writes, threshold.descriptorSets.at(i), bloomInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-        utils::descriptorSet::update(device, writes);
+        threshold.descriptorSets.write(i, { color->resource(i), image->resource(i) });
     }
 
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
         for (uint32_t l = 0; l < parameters.attachmentsCount - 1; l++) {
-            uint32_t setIndex = l * parameters.imageInfo.Count + i;
-
-            // Downsample: read a level, write the next one
-            {
-                auto srcInfo = level(l).descriptorImageInfo(i);
-                srcInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                VkDescriptorImageInfo dstInfo{};
-                    dstInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                    dstInfo.imageView = level(l + 1).imageView(i);
-                    dstInfo.sampler = VK_NULL_HANDLE;
-
-                utils::descriptorSet::Writes writes;
-                utils::descriptorSet::write(writes, downsample.descriptorSets.at(setIndex), srcInfo);
-                utils::descriptorSet::write(writes, downsample.descriptorSets.at(setIndex), dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-                utils::descriptorSet::update(device, writes);
-            }
-
-            // Upsample: read the next level, write this one
-            {
-                auto srcInfo = level(l + 1).descriptorImageInfo(i);
-                srcInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                VkDescriptorImageInfo dstInfo{};
-                    dstInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-                    dstInfo.imageView = level(l).imageView(i);
-                    dstInfo.sampler = VK_NULL_HANDLE;
-
-                utils::descriptorSet::Writes writes;
-                utils::descriptorSet::write(writes, upsample.descriptorSets.at(setIndex), srcInfo);
-                utils::descriptorSet::write(writes, upsample.descriptorSets.at(setIndex), dstInfo, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-                utils::descriptorSet::update(device, writes);
-            }
+            const uint32_t setIndex = l * parameters.imageInfo.Count + i;
+            downsample.descriptorSets.write(setIndex, { level(l).resource(i), level(l + 1).resource(i) });     // reads a level, writes the next one
+            upsample.descriptorSets.write(setIndex, { level(l + 1).resource(i), level(l).resource(i) });       // the other way round
         }
     }
 }

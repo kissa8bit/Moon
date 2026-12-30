@@ -77,7 +77,7 @@ public:
     virtual std::optional<math::Frustum> frustum() const { return {}; }
     virtual bool isVisibleFrom(const math::Frustum&) const { return true; }
 
-    static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 };
 
 using Lights = std::vector<interfaces::Light*>;

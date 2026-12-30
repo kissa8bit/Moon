@@ -19,7 +19,6 @@ private:
     } map;
 
     utils::vkDefault::ImageInfo imageInfo;
-    VkDevice device{VK_NULL_HANDLE};
 
 public:
     DepthMap() = default;
@@ -29,7 +28,7 @@ public:
     const utils::vkDefault::DescriptorSets& descriptorSets() const;
     const utils::Attachments& attachments() const;
 
-    static moon::utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static Bindings bindings();
 };
 
 }

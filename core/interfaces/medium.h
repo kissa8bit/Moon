@@ -22,7 +22,7 @@ public:
     virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
-    static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 };
 
 } // moon::interfaces

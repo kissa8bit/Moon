@@ -25,7 +25,7 @@ public:
 
     void setTransformation(const math::mat4& transformation) override;
 
-    static utils::vkDefault::DescriptorSetLayout createDescriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 
 private:
     Buffer hostBuffer;

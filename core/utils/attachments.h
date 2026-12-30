@@ -73,13 +73,7 @@ public:
     const uint32_t& count() const { return imageInfo.Count; }
     const utils::vkDefault::ImageInfo& info() const { return imageInfo; }
     const VkClearValue& clearValue() const { return imageClearValue; }
-    VkDescriptorImageInfo descriptorImageInfo(size_t i) const {
-        VkDescriptorImageInfo imageInfo;
-        imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        imageInfo.imageView = imageView(i);
-        imageInfo.sampler = sampler();
-        return imageInfo;
-    }
+    ShaderResource resource(size_t i) const { return { imageView(i), sampler() }; }
 };
 
 void createAttachments(
@@ -112,8 +106,8 @@ struct AttachmentsDatabase {
     const Texture* getEmpty(const utils::ImageName& id = utils::ImageName("")) const;
     VkImageView imageView(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
     VkSampler sampler(const utils::AttachmentName& id, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
-    VkDescriptorImageInfo descriptorImageInfo(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
-    VkDescriptorImageInfo descriptorEmptyInfo(const utils::ImageName& id = utils::ImageName("")) const;
+    ShaderResource resource(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
+    ShaderResource emptyResource(const utils::ImageName& id = utils::ImageName("")) const;
 };
 
 } // moon::utils

@@ -33,7 +33,7 @@ public:
     const CursorBuffer& read();
     operator const CursorBuffer&() const;
 
-    VkDescriptorBufferInfo descriptorBufferInfo() const;
+    ShaderResource resource() const;
 };
 
 }

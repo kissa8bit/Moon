@@ -29,7 +29,7 @@ void Graphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice d
     const auto blendAttachments = parent.colorBlendAttachments();
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
-    objectDescriptorSetLayout = implementations::SkyboxObject::createDescriptorSetLayout(device);
+    objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::SkyboxObject::bindings());
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { parent.cameraDescriptorSetLayout, parent.descriptorSets.layout(), parent.mediumDescriptorSetLayout, objectDescriptorSetLayout };
     auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 

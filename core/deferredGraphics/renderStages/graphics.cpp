@@ -132,8 +132,8 @@ void Graphics::updateScene() {
 }
 
 void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    base.update(device, aDatabase);
-    lighting.update(device, aDatabase);
+    base.update(aDatabase);
+    lighting.update(aDatabase);
 }
 
 void Graphics::record(const utils::FrameCommandBuffer& commandBuffer){

@@ -18,15 +18,16 @@ bool Graphics::Lighting::separateAir() const {
 }
 
 void Graphics::Lighting::createDescriptors(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-        bindings.push_back(utils::vkDefault::inAttachmentFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::inAttachmentFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::inAttachmentFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::attachment, utils::Binding::fragment },
+        { utils::Binding::attachment, utils::Binding::fragment },
+        { utils::Binding::depthAttachment, utils::Binding::fragment }
+    };
 
-    cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
+    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
-    shadowDescriptorSetLayout = utils::DepthMap::createDescriptorSetLayout(device);
-    mediumDescriptorSetLayout = interfaces::Medium::createDescriptorSetLayout(device);
+    shadowDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, utils::DepthMap::bindings());
+    mediumDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Medium::bindings());
 }
 
 void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& renderPass) {
@@ -66,20 +67,15 @@ void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& render
     }
 }
 
-void Graphics::Lighting::update(VkDevice device, const utils::AttachmentsDatabase& aDatabase)
+void Graphics::Lighting::update(const utils::AttachmentsDatabase& aDatabase)
 {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++){
-        auto descriptorSet = descriptorSets.at(i);
-
-        auto pref = layerPrefix(layerIndex);
-
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR_T(writes, descriptorSet, aDatabase.descriptorImageInfo(pref + parameters.out.normal, i), VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT);
-        WRITE_DESCRIPTOR_T(writes, descriptorSet, aDatabase.descriptorImageInfo(pref + parameters.out.color, i), VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT);
-        auto depthInfo = aDatabase.descriptorImageInfo(pref + parameters.out.depth, i);
-        depthInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-        WRITE_DESCRIPTOR_T(writes, descriptorSet, depthInfo, VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT);
-        utils::descriptorSet::update(device, writes);
+        const auto pref = layerPrefix(layerIndex);
+        descriptorSets.write(i, {
+            aDatabase.resource(pref + parameters.out.normal, i),
+            aDatabase.resource(pref + parameters.out.color, i),
+            aDatabase.resource(pref + parameters.out.depth, i)
+        });
     }
 }
 

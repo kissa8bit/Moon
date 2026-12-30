@@ -45,7 +45,7 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
     const auto blendAttachments = colorBlendAttachments();
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
-    const auto lightDescriptorSetLayout = interfaces::Light::createDescriptorSetLayout(device);
+    const auto lightDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Light::bindings());
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout,
         descriptorSets.layout(),

@@ -8,11 +8,8 @@ const VkDescriptorSet& Camera::getDescriptorSet(utils::ResourceIndex resourceInd
     return descriptorSets.at(resourceIndex.get());
 }
 
-utils::vkDefault::DescriptorSetLayout Camera::createDescriptorSetLayout(VkDevice device) {
-    std::vector<VkDescriptorSetLayoutBinding> binding;
-    binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
-    binding.back().stageFlags |= VK_SHADER_STAGE_FRAGMENT_BIT;
-    return utils::vkDefault::DescriptorSetLayout(device, binding);
+utils::Bindings Camera::bindings() {
+    return { { utils::Binding::uniformBuffer, utils::Binding::vertex | utils::Binding::fragment } };
 }
 
 } // moon::interfaces

@@ -17,10 +17,11 @@ void SSLRGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
 }
 
 void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
+    const utils::Bindings bindings = {
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment },
+        { utils::Binding::texture, utils::Binding::fragment }
+    };
     descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
@@ -39,7 +40,7 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device), descriptorSets.layout() };
+    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()), descriptorSets.layout() };
     auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
@@ -75,13 +76,11 @@ void SSLRGraphics::create(utils::AttachmentsDatabase& aDatabase) {
 
 void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
-        auto descriptorSet = sslr.descriptorSets.at(i);
-
-        utils::descriptorSet::Writes writes;
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.normal, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.depth, i));
-        WRITE_DESCRIPTOR(writes, descriptorSet, aDatabase.descriptorImageInfo(parameters.in.color, i));
-        utils::descriptorSet::update(device, writes);
+        sslr.descriptorSets.write(i, {
+            aDatabase.resource(parameters.in.normal, i),
+            aDatabase.resource(parameters.in.depth, i),
+            aDatabase.resource(parameters.in.color, i)
+        });
     }
 }
 

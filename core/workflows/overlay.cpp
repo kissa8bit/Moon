@@ -6,12 +6,10 @@
 namespace moon::workflows {
 
 void OverlayGraphics::createDescriptors() {
-    cameraDescriptorSetLayout = interfaces::Camera::createDescriptorSetLayout(device);
+    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
 
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    for (uint32_t i = 0; i <= reads().size(); i++) {
-        bindings.push_back(utils::vkDefault::imageFragmentLayoutBinding(i, 1));
-    }
+    // the depth and what it reads besides
+    const utils::Bindings bindings(1 + reads().size(), { utils::Binding::texture, utils::Binding::fragment });
     descriptorSets = utils::DescriptorSets(device, bindings, parameters->imageInfo.Count);
 }
 
@@ -73,13 +71,9 @@ void OverlayGraphics::create(VkDevice newDevice, const utils::RenderPass& newRen
 
 void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
-        // the writes point to them till the update
-        std::vector<VkDescriptorImageInfo> images = { aDatabase.descriptorImageInfo(parameters->in.depth, i, parameters->in.defaultDepthTexture) };
-        for (const auto& image : reads()) images.push_back(aDatabase.descriptorImageInfo(image, i));
-
-        utils::descriptorSet::Writes writes;
-        for (const auto& image : images) utils::descriptorSet::write(writes, descriptorSets.at(i), image);
-        utils::descriptorSet::update(device, writes);
+        utils::ShaderResources resources = { aDatabase.resource(parameters->in.depth, i, parameters->in.defaultDepthTexture) };
+        for (const auto& image : reads()) resources.push_back(aDatabase.resource(image, i));
+        descriptorSets.write(i, resources);
     }
 }
 

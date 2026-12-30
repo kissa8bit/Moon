@@ -21,13 +21,9 @@ enum class DescriptorPoolType {
 // A driver rounds every VkDescriptorPool up (64 KB on NVIDIA), too much for the couple of sets an object needs.
 // The pool grows by blocks and lives as long as the device, so everything taken from it must go before the device.
 class SharedDescriptorPool {
-public:
-    using LayoutCreator = vkDefault::DescriptorSetLayout (*)(VkDevice);
-
 private:
-    // Owners with the same layout and number of sets: any of them can take the place another one left.
+    // Owners with the same bindings and number of sets: any of them can take the place another one left.
     struct Kind {
-        LayoutCreator createLayout{ nullptr };
         uint32_t setsPerOwner{ 0 };
         vkDefault::DescriptorSetLayout layout;
         std::vector<vkDefault::DescriptorPool> blocks;
@@ -38,7 +34,7 @@ private:
     uint32_t ownersPerBlock{ 0 };
     std::list<Kind> kinds; // a list, the taken sets point at their kind
 
-    Kind& kindOf(LayoutCreator createLayout, uint32_t setsPerOwner);
+    Kind& kindOf(const Bindings& bindings, uint32_t setsPerOwner);
     void addBlock(Kind& kind);
 
 public:
@@ -58,6 +54,7 @@ public:
         Sets& operator=(Sets&& other) noexcept;
 
         const VkDescriptorSet& at(size_t index) const;
+        void write(size_t index, const ShaderResources& resources, uint32_t firstBinding = 0) const;
         operator const vkDefault::DescriptorSets&() const;
     };
 
@@ -66,7 +63,7 @@ public:
     SharedDescriptorPool& operator=(const SharedDescriptorPool&) = delete;
 
     // The sets may have been written by an owner before, so all their bindings are to be written anew.
-    Sets allocate(LayoutCreator createLayout, uint32_t setsPerOwner);
+    Sets allocate(const Bindings& bindings, uint32_t setsPerOwner);
 };
 
 }

@@ -75,11 +75,11 @@ struct Material {
 
     Material() = default;
     Material(const utils::Texture* empty);
-    void createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
     Buffer buffer(uint32_t primitive) const;
     Buffer buffer() const;
 
-    static utils::vkDefault::DescriptorSetLayout descriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 };
 
 using Materials = std::vector<Material>;
@@ -101,9 +101,9 @@ struct Skeleton {
     } hostBuffer;
     VkDescriptorSet descriptorSet{ VK_NULL_HANDLE };
 
-    void createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
 
-    static utils::vkDefault::DescriptorSetLayout descriptorSetLayout(VkDevice device);
+    static utils::Bindings bindings();
 };
 
 struct MorphWeights {
@@ -116,8 +116,8 @@ struct MorphWeights {
     } hostBuffer;
     VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
 
-    void createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
-    static utils::vkDefault::DescriptorSetLayout descriptorSetLayout(VkDevice device);
+    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    static utils::Bindings bindings();
 };
 
 struct MorphDeltas {
@@ -125,8 +125,8 @@ struct MorphDeltas {
     utils::Buffer deviceBuffer;
     VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
 
-    void createDescriptorSet(VkDevice device, utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
-    static utils::vkDefault::DescriptorSetLayout descriptorSetLayout(VkDevice device);
+    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    static utils::Bindings bindings();
 };
 
 struct Primitive {

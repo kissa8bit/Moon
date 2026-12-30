@@ -8,8 +8,8 @@ SharedDescriptorPool::SharedDescriptorPool(VkDevice device, uint32_t ownersPerBl
     : device(device), ownersPerBlock(ownersPerBlock)
 {}
 
-SharedDescriptorPool::Sets SharedDescriptorPool::allocate(LayoutCreator createLayout, uint32_t setsPerOwner) {
-    Kind& kind = kindOf(createLayout, setsPerOwner);
+SharedDescriptorPool::Sets SharedDescriptorPool::allocate(const Bindings& bindings, uint32_t setsPerOwner) {
+    Kind& kind = kindOf(bindings, setsPerOwner);
     if (kind.free.empty()) addBlock(kind);
 
     Sets sets(std::move(kind.free.back()), &kind);
@@ -17,14 +17,13 @@ SharedDescriptorPool::Sets SharedDescriptorPool::allocate(LayoutCreator createLa
     return sets;
 }
 
-SharedDescriptorPool::Kind& SharedDescriptorPool::kindOf(LayoutCreator createLayout, uint32_t setsPerOwner) {
+SharedDescriptorPool::Kind& SharedDescriptorPool::kindOf(const Bindings& bindings, uint32_t setsPerOwner) {
     for (Kind& kind : kinds) {
-        if (kind.createLayout == createLayout && kind.setsPerOwner == setsPerOwner) return kind;
+        if (kind.layout.bindings == bindings && kind.setsPerOwner == setsPerOwner) return kind;
     }
     Kind& kind = kinds.emplace_back();
-    kind.createLayout = createLayout;
     kind.setsPerOwner = setsPerOwner;
-    kind.layout = createLayout(device);
+    kind.layout = vkDefault::DescriptorSetLayout(device, bindings);
     return kind;
 }
 
@@ -55,6 +54,10 @@ SharedDescriptorPool::Sets& SharedDescriptorPool::Sets::operator=(Sets&& other) 
 
 const VkDescriptorSet& SharedDescriptorPool::Sets::at(size_t index) const {
     return sets.at(index);
+}
+
+void SharedDescriptorPool::Sets::write(size_t index, const ShaderResources& resources, uint32_t firstBinding) const {
+    kind->layout.write(at(index), resources, firstBinding);
 }
 
 SharedDescriptorPool::Sets::operator const vkDefault::DescriptorSets&() const {

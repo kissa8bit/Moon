@@ -19,9 +19,7 @@ void BoundingBoxGraphics::createAttachments() {
 }
 
 void BoundingBoxGraphics::createDescriptorSetLayout(){
-    std::vector<VkDescriptorSetLayoutBinding> bindings;
-    bindings.push_back(moon::utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(bindings.size()), 1));
-    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, bindings);
+    descriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, { { utils::Binding::uniformBuffer, utils::Binding::vertex } });
 }
 
 void BoundingBoxGraphics::createPipeline(){
@@ -83,11 +81,7 @@ void BoundingBoxGraphics::createDescriptors(){
 
     for (uint32_t i = 0; i < image.Count; i++)
     {
-        const auto bufferInfo = cameraBuffers[i].descriptorBufferInfo();
-
-        utils::descriptorSet::Writes writes;
-        utils::descriptorSet::write(writes, descriptorSets[i], bufferInfo);
-        utils::descriptorSet::update(device, writes);
+        descriptorSetLayout.write(descriptorSets[i], { cameraBuffers[i] });
     }
 }
 
