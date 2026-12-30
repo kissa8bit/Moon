@@ -2,7 +2,7 @@
 #define MOON_WORKFLOWS_SSAO_H
 
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 
@@ -39,7 +39,7 @@ private:
     struct SSAO {
         const SSAOParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         SSAO(const SSAOParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);

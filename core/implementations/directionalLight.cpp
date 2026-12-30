@@ -5,18 +5,16 @@
 namespace moon::implementations {
 
 DirectionalLight::DirectionalLight()
-    : Light(interfaces::LightMask(interfaces::LightType::directional)), uniformBuffer(&hostBuffer, sizeof(hostBuffer))
+    : Light(interfaces::LightMask(interfaces::LightType::directional))
 {}
 
 void DirectionalLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
-    uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
-
     commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
         texture = utils::Texture::createEmpty(device, commandBuffer);
     });
     texture.destroyCache();
 
-    createDescriptors(device, imageCount);
+    uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
 }
 
 void DirectionalLight::setEnable(bool enable) { enabled = enable; }
@@ -27,30 +25,19 @@ void DirectionalLight::render(const utils::CommandBuffer& commandBuffer) const {
 }
 
 void DirectionalLight::update(const utils::FrameCommandBuffer& commandBuffer) {
-    uniformBuffer.update(commandBuffer);
+    uniform.update(commandBuffer);
 }
 
-void DirectionalLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(interfaces::Light::bindings(), imageCount);
-
-    for (size_t i = 0; i < imageCount; i++) {
-        descriptorSets.write(i, { uniformBuffer.device.at(i), texture });
-    }
-}
-
-DirectionalLight::Buffer& DirectionalLight::buffer(bool markDirty) {
-    if (markDirty) {
-        utils::vkDefault::raiseFlags(uniformBuffer.device);
-    }
-    return hostBuffer;
+DirectionalLight::Buffer& DirectionalLight::change() {
+    return uniform.change();
 }
 
 const DirectionalLight::Buffer& DirectionalLight::buffer() const {
-    return hostBuffer;
+    return uniform.data();
 }
 
 void DirectionalLight::setTransformation(const math::mat4& transformation) {
-    buffer(true).view = transpose(inverse(transformation));
+    change().view = transpose(inverse(transformation));
 }
 
 } // moon::implementations

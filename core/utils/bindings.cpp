@@ -58,7 +58,7 @@ ShaderResource::ShaderResource(const std::vector<ShaderResource>& array) {
     for (const auto& resource : array) images.insert(images.end(), resource.images.begin(), resource.images.end());
 }
 
-void ShaderResource::write(VkDevice device, VkDescriptorSet descriptorSet, uint32_t number, const Binding& binding) const {
+void ShaderResource::write(VkDevice device, DescriptorSet descriptorSet, uint32_t number, const Binding& binding) const {
     const VkDescriptorBufferInfo bufferInfo{ buffer, 0, VK_WHOLE_SIZE };
     std::vector<VkDescriptorImageInfo> imageInfos;
     for (const auto& [view, sampler] : images) imageInfos.push_back({ sampler, view, imageLayout(binding.type) });

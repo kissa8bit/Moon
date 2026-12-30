@@ -1652,7 +1652,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
     }
 
     // ── Medium ───────────────────────────────────────────────────────────────
-    auto& air = medium.buffer(true);
+    auto& air = medium.change();
     air = {};
     air.up = moon::math::vec3(0.0f, 0.0f, 1.0f);
     if (scene.contains("medium")) {

@@ -36,12 +36,11 @@ DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool,
     });
 }
 
-const utils::vkDefault::DescriptorSets& DepthMap::descriptorSets() const{
-    return map.descriptorSets;
+const DescriptorSet& DepthMap::getDescriptorSet(ResourceIndex resourceIndex) const {
+    return map.descriptorSets.at(resourceIndex.get());
 }
 
 void DepthMap::update(){
-    CHECK_M(descriptorSets().size() == imageInfo.Count, std::string("[ DepthMap::update ] descriptorSets.size() mismatch with imageInfo.Count"));
     CHECK_M(map.attachments.count() == imageInfo.Count, std::string("[ DepthMap::update ] attachments.count() mismatch with imageInfo.Count"));
 
     for (uint32_t i = 0; i < imageInfo.Count; i++) {

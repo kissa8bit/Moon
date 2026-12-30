@@ -168,7 +168,7 @@ void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandP
     destroyCache();
 }
 
-void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     commandBuffer.bindVertexBuffer(vertices);
     if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     auto descriptors = descriptorSets;
@@ -177,7 +177,7 @@ void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, const
     mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
 }
 
-void PlyModel::renderBB(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void PlyModel::renderBB(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptorSet);
     mesh.renderBB(commandBuffer, pipeline, descriptors);

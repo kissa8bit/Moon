@@ -8,7 +8,7 @@ PointLight::PointLight(const Props& props) : transformational::Light(), m_light(
 }
 
 #define PointLightSetter(field, v)      \
-m_light.buffer(true).field = v;         \
+m_light.change().field = v;         \
 return *this;
 
 PointLight& PointLight::setColor(const math::vec4& color) {

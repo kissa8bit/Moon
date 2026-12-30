@@ -4,7 +4,7 @@
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 
@@ -32,7 +32,7 @@ private:
     struct BoundingBox {
         const BoundingBoxParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout skeletonDescriptorSetLayout;

@@ -1,9 +1,7 @@
 #ifndef MOON_IMPLEMENTATIONS_POINT_LIGHT_H
 #define MOON_IMPLEMENTATIONS_POINT_LIGHT_H
 
-#include <utils/vkdefault.h>
-#include <utils/device.h>
-#include <utils/buffer.h>
+#include <utils/uniformSet.h>
 #include <utils/texture.h>
 
 #include <math/linearAlgebra.h>
@@ -26,20 +24,19 @@ public:
     };
 
     PointLight();
-    Buffer& buffer(bool markDirty);
+    Buffer& change();
     const Buffer& buffer() const;
 
+    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
     void setTransformation(const math::mat4& transformation) override;
 
 private:
-    Buffer hostBuffer;
-    utils::UniformBuffer uniformBuffer;
+    utils::UniformSet<Buffer> uniform;
     utils::Texture texture;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
     void render(const utils::CommandBuffer& commandBuffer) const override;
-    void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
 };
 
 } // moon::implementations

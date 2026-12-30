@@ -28,7 +28,7 @@ DirectionalLight& DirectionalLight::setEnable(bool enable) { m_light.setEnable(e
 bool              DirectionalLight::isEnable() const       { return m_light.isEnable(); }
 
 #define DirLightSetter(field, v)    \
-m_light.buffer(true).field = v;    \
+m_light.change().field = v;    \
 return *this;
 
 DirectionalLight& DirectionalLight::setProjectionMatrix(const math::mat4& projection) {

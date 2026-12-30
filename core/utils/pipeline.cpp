@@ -16,8 +16,12 @@ void Pipeline::bind(const CommandBuffer& commandBuffer) const {
     vkCmdBindPipeline(commandBuffer, bindPoint, pipeline);
 }
 
-void Pipeline::bindDescriptorSets(const CommandBuffer& commandBuffer, const vkDefault::DescriptorSets& descriptorSets) const {
-    vkCmdBindDescriptorSets(commandBuffer, bindPoint, pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
+// they are bound as they lie: a copy for each draw is not worth it
+static_assert(sizeof(DescriptorSet) == sizeof(VkDescriptorSet) && std::is_standard_layout_v<DescriptorSet>);
+
+void Pipeline::bindDescriptorSets(const CommandBuffer& commandBuffer, const DescriptorSets& descriptorSets) const {
+    vkCmdBindDescriptorSets(commandBuffer, bindPoint, pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()),
+        reinterpret_cast<const VkDescriptorSet*>(descriptorSets.data()), 0, nullptr);
 }
 
 void Pipeline::pushConstants(const CommandBuffer& commandBuffer, const void* data, uint32_t size) const {

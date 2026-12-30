@@ -4,7 +4,7 @@
 #include <memory>
 
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 #include <workflows/overlay.h>
@@ -53,7 +53,7 @@ private:
     struct Combiner {
         const LayersCombinerParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         Combiner(const LayersCombinerParameters& parameters) : parameters(parameters){};
         void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     } combiner;

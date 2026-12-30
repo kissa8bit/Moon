@@ -5,8 +5,6 @@
 #include <vector>
 #include <unordered_map>
 
-#include <vulkan.h>
-
 #include <utils/commandPool.h>
 #include <utils/vkdefault.h>
 #include <utils/device.h>
@@ -54,8 +52,6 @@ private:
 protected:
     LightMask mask{};
 
-    utils::SharedDescriptorPool::Sets descriptorSets;
-
 public:
     Light(LightMask lightMask);
 
@@ -66,7 +62,7 @@ public:
     // traced is of the spot lights only so far: off for the others, with a warning
     void setScattering(Scattering value);
     Scattering getScattering() const;
-    const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
+    virtual const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const = 0;
 
     virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;

@@ -19,48 +19,27 @@ void createDeviceBuffer(VkPhysicalDevice physicalDevice, VkDevice device, VkComm
     buffer::copy(commandBuffer, bufferSize, cache, deviceLocal);
 }
 
-UniformBuffer::UniformBuffer(UniformBuffer&& other) noexcept {
-    swap(other);
-}
-
-UniformBuffer& UniformBuffer::operator=(UniformBuffer&& other) noexcept {
-    swap(other);
-    return *this;
-}
-
-void UniformBuffer::swap(UniformBuffer& other) noexcept {
-    std::swap(host, other.host);
-    std::swap(cache, other.cache);
-    std::swap(device, other.device);
-    std::swap(size, other.size);
-}
-
-UniformBuffer::UniformBuffer(const void* hostData, size_t dataSize)
-    : host(hostData), size(dataSize) {}
-
-UniformBuffer::UniformBuffer(const utils::PhysicalDevice& physicalDevice, uint32_t imageCount, const void* hostData, size_t dataSize) : UniformBuffer(hostData, dataSize) {
-    if (cache.empty()) {
-        cache.resize(imageCount);
-        for (size_t i = 0; i < cache.size(); ++i) {
-            cache[i] = utils::vkDefault::Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-            utils::Memory::instance().nameMemory(cache[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, cache " + std::to_string(i));
-        }
-    }
-    if (device.empty()) {
-        device.resize(imageCount);
-        for (size_t i = 0; i < device.size(); ++i) {
-            device[i] = utils::vkDefault::Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-            utils::Memory::instance().nameMemory(device[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, device " + std::to_string(i));
-        }
+UniformBuffer::UniformBuffer(const PhysicalDevice& physicalDevice, uint32_t imageCount, size_t size)
+    : cache(imageCount), device(imageCount), size(size)
+{
+    for (uint32_t i = 0; i < imageCount; i++) {
+        cache[i] = Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        device[i] = Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        Memory::instance().nameMemory(cache[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, cache " + std::to_string(i));
+        Memory::instance().nameMemory(device[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, device " + std::to_string(i));
     }
 }
 
-void UniformBuffer::update(const FrameCommandBuffer& commandBuffer) {
+void UniformBuffer::raiseFlags() {
+    for (auto& buffer : device) buffer.raiseFlag();
+}
+
+void UniformBuffer::update(const FrameCommandBuffer& commandBuffer, const void* data) {
     const auto index = commandBuffer.resourceIndex().get();
-    if (index >= device.size() || index >= cache.size()) return;
+    if (index >= device.size()) return;
     if (device[index].dropFlag()) {
-        cache[index].copy(host);
-        utils::buffer::copy(commandBuffer, size, cache[index], device[index]);
+        cache[index].copy(data);
+        buffer::copy(commandBuffer, size, cache[index], device[index]);
     }
 }
 

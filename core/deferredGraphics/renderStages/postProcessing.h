@@ -4,7 +4,7 @@
 #include <filesystem>
 
 #include <utils/attachments.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 
 #include <graphicsManager/graphicsInterface.h>
@@ -38,7 +38,7 @@ public:
     };
 
 private:
-    utils::DescriptorSets descriptorSets;   // before the pipeline
+    utils::PassDescriptorSets descriptorSets;   // before the pipeline
     utils::Pipeline pipeline;
 
     void createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);

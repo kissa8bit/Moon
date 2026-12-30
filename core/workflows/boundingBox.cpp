@@ -19,7 +19,7 @@ void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabas
 void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
     const utils::Bindings bindings = { { utils::Binding::texture, utils::Binding::fragment } };
 
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
     objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::BaseObject::bindings());
     skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Skeleton::bindings());
 
@@ -125,7 +125,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
         if (!model) continue;
 
-        utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
+        utils::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
         model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline, descriptors);
     }
 }

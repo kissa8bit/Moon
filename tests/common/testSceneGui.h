@@ -237,7 +237,7 @@ inline void scatteringProps(std::shared_ptr<moon::deferredGraphics::DeferredGrap
 }
 
 inline void mediumProps(moon::implementations::Medium& object, float width = 150.0f) {
-    auto& medium = object.buffer(true);
+    auto& medium = object.change();
     ImGui::SetNextItemWidth(width);
     ImGui::SliderFloat("density##medium", &medium.density, 0.0f, 1.0f, "%.4f", ImGuiSliderFlags_Logarithmic);
     ImGui::SetNextItemWidth(width);

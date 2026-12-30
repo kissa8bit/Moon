@@ -12,7 +12,7 @@ set(SOURCES
     pipeline.cpp
     vertexLayout.cpp
     pipelineNode.cpp
-    descriptorSets.cpp
+    passDescriptorSets.cpp
     operations.cpp
     texture.cpp
     device.cpp
@@ -41,7 +41,7 @@ set(HEADERS
     pipeline.h
     vertexLayout.h
     pipelineNode.h
-    descriptorSets.h
+    passDescriptorSets.h
     operations.h
     texture.h
     device.h
@@ -56,6 +56,7 @@ set(HEADERS
     result.h
     vkdefault.h
     buffer.h
+    uniformSet.h
     swapChain.h
     depthMap.h
     cursor.h

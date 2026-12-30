@@ -29,7 +29,7 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));

@@ -1,9 +1,7 @@
 #ifndef MOON_IMPLEMENTATIONS_BASE_OBJECT_H
 #define MOON_IMPLEMENTATIONS_BASE_OBJECT_H
 
-#include <utils/vkdefault.h>
-#include <utils/device.h>
-#include <utils/buffer.h>
+#include <utils/uniformSet.h>
 
 #include <math/linearAlgebra.h>
 
@@ -32,8 +30,9 @@ public:
     };
 
     BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount);
-    Buffer& buffer(bool markDirty);
+    Buffer& change();
 
+    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
     void setTransformation(const math::mat4& transformation) override;
     math::box worldBoundingBox() const override;
 
@@ -44,12 +43,10 @@ public:
     static interfaces::ObjectShaders meshShaders(interfaces::ObjectType type, const utils::ShaderNames& drawing, const utils::ShaderNames& shadow = {});
 
 private:
-    Buffer hostBuffer;
-    utils::UniformBuffer uniformBuffer;
+    utils::UniformSet<Buffer> uniform;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
-    void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
 };
 
 } // moon::implementations

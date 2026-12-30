@@ -10,10 +10,6 @@ Light::Light(LightMask lightMask)
     : mask(lightMask)
 {}
 
-const VkDescriptorSet& Light::getDescriptorSet(utils::ResourceIndex resourceIndex) const {
-    return descriptorSets.at(resourceIndex.get());
-}
-
 LightMask& Light::lightMask() {
     return mask;
 }

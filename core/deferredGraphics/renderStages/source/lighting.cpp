@@ -25,7 +25,7 @@ void Graphics::Lighting::createDescriptors(VkDevice device) {
     };
 
     cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
     shadowDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, utils::DepthMap::bindings());
     mediumDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Medium::bindings());
 }
@@ -102,7 +102,7 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
         pipeline.bindDescriptorSets(commandBuffer, {
             (*parameters.in.camera)->getDescriptorSet(resourceIndex),
             descriptorSets.at(frameNumber),
-            depthMap.descriptorSets().at(frameNumber),
+            depthMap.getDescriptorSet(resourceIndex),
             (*parameters.in.medium)->getDescriptorSet(resourceIndex),
             lightSource->getDescriptorSet(resourceIndex)
         });

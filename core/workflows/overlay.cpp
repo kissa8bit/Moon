@@ -10,7 +10,7 @@ void OverlayGraphics::createDescriptors() {
 
     // the depth and what it reads besides
     const utils::Bindings bindings(1 + reads().size(), { utils::Binding::texture, utils::Binding::fragment });
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters->imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters->imageInfo.Count);
 }
 
 utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders& shaders) const {
@@ -57,7 +57,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-utils::vkDefault::DescriptorSets OverlayGraphics::passDescriptorSets(utils::ResourceIndex resourceIndex) const {
+utils::DescriptorSets OverlayGraphics::passDescriptorSets(utils::ResourceIndex resourceIndex) const {
     return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(resourceIndex.get()) };
 }
 

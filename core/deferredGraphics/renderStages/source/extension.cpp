@@ -88,7 +88,7 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
         if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
         if (!type.has(interfaces::ObjectType::Value::outlining)) continue;
 
-        const utils::vkDefault::DescriptorSets descriptorSets = { (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex), parent.descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
+        const utils::DescriptorSets descriptorSets = { (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex), parent.descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
 
         const auto& pipeline = pipelines.types.at(type);
 

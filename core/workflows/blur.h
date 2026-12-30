@@ -2,7 +2,7 @@
 #define MOON_WORKFLOWS_BLUR_H
 
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 
@@ -35,7 +35,7 @@ private:
     struct Blur {
         const GaussianBlurParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         Blur(const GaussianBlurParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
         void draw(const utils::FrameCommandBuffer& commandBuffer) const;

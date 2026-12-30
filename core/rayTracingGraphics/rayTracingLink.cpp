@@ -76,7 +76,8 @@ void RayTracingLink::draw(const utils::FrameCommandBuffer& commandBuffer) const
 {
     vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(position), &position);
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets[commandBuffer.resourceIndex().get()], 0, nullptr);
+    const VkDescriptorSet descriptorSet = descriptorSets[commandBuffer.resourceIndex().get()];
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
     vkCmdDraw(commandBuffer, 6, 1, 0, 0);
 }
 

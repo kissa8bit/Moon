@@ -4,78 +4,65 @@ namespace moon::implementations {
 
 interfaces::LightType toLightType(SpotLight::Type type)
 {
-	moon::interfaces::LightType res{};
-	switch (type)
-	{
-	case SpotLight::Type::circle:
-		res = moon::interfaces::LightType::spotCircle;
-		break;
-	case SpotLight::Type::square:
-		res = moon::interfaces::LightType::spotSquare;
-		break;
-	default:
-		CHECK_M(false, "unknown SpotLight::Type");
-		break;
-	}
-	return res;
+    moon::interfaces::LightType res{};
+    switch (type)
+    {
+    case SpotLight::Type::circle:
+        res = moon::interfaces::LightType::spotCircle;
+        break;
+    case SpotLight::Type::square:
+        res = moon::interfaces::LightType::spotSquare;
+        break;
+    default:
+        CHECK_M(false, "unknown SpotLight::Type");
+        break;
+    }
+    return res;
 }
 
 SpotLight::SpotLight(Type type)
-	: Light(interfaces::LightMask(toLightType(type))), uniformBuffer(&hostBuffer, sizeof(hostBuffer))
+    : Light(interfaces::LightMask(toLightType(type)))
 {}
 
 void SpotLight::setTexture(const std::filesystem::path& path) {
-	texturePath = path;
+    texturePath = path;
 }
 
 void SpotLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
-	uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
+    commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+        texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, device.device(), commandBuffer);
+    });
+    texture.destroyCache();
 
-	commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-		texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, device.device(), commandBuffer);
-	});
-	texture.destroyCache();
-
-	createDescriptors(device, imageCount);
+    uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
 }
 
 void SpotLight::render(const utils::CommandBuffer& commandBuffer) const {
-	commandBuffer.draw(18);
+    commandBuffer.draw(18);
 }
 
 void SpotLight::update(const utils::FrameCommandBuffer& commandBuffer) {
-	uniformBuffer.update(commandBuffer);
+    uniform.update(commandBuffer);
 }
 
-void SpotLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-	descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(interfaces::Light::bindings(), imageCount);
-
-	for (size_t i = 0; i < imageCount; i++) {
-		descriptorSets.write(i, { uniformBuffer.device.at(i), texture });
-	}
-}
-
-SpotLight::Buffer& SpotLight::buffer(bool markDirty) {
-	if (markDirty) {
-		utils::vkDefault::raiseFlags(uniformBuffer.device);
-	}
-	return hostBuffer;
+SpotLight::Buffer& SpotLight::change() {
+    return uniform.change();
 }
 
 const SpotLight::Buffer& SpotLight::buffer() const {
-	return hostBuffer;
+    return uniform.data();
 }
 
 void SpotLight::setTransformation(const math::mat4& transformation) {
-	buffer(true).view = transpose(inverse(transformation));
+    change().view = transpose(inverse(transformation));
 }
 
 std::optional<math::Frustum> SpotLight::frustum() const {
-    return math::Frustum::fromViewProj(hostBuffer.view * hostBuffer.proj);
+    return math::Frustum::fromViewProj(uniform.data().view * uniform.data().proj);
 }
 
 bool SpotLight::isVisibleFrom(const math::Frustum& cameraFrustum) const {
-    const auto vp_cpp = hostBuffer.view * hostBuffer.proj;
+    const auto vp_cpp = uniform.data().view * uniform.data().proj;
     const auto inv_vp = transpose(inverse(vp_cpp));
 
     const math::vec4 ndcCorners[8] = {

@@ -25,7 +25,7 @@ public:
     DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo);
     void update();
 
-    const utils::vkDefault::DescriptorSets& descriptorSets() const;
+    const DescriptorSet& getDescriptorSet(ResourceIndex resourceIndex) const;
     const utils::Attachments& attachments() const;
 
     static Bindings bindings();

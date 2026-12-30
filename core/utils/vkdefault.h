@@ -32,11 +32,6 @@ struct SubpassInfo {
 
 using SubpassInfos = std::vector<SubpassInfo>;
 
-template<typename Buffers>
-void raiseFlags(Buffers& buffers) {
-	for (auto& buffer : buffers) buffer.raiseFlag();
-}
-
 VkSamplerCreateInfo sampler();
 VkSamplerCreateInfo depthSampler();
 // as sampler(), but beyond the edge there is the edge itself
@@ -108,7 +103,7 @@ public:
 	DescriptorSetLayout(VkDevice device, const Bindings& bindings);
 
 	// what lies in a set of this layout, from the binding of the given number on
-	void write(VkDescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding = 0) const;
+	void write(DescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding = 0) const;
 };
 
 class ShaderModule {
@@ -298,8 +293,6 @@ public:
 	Sampler(const VkDevice& device, const VkSamplerCreateInfo& samplerInfo);
 };
 
-using DescriptorSets = std::vector<VkDescriptorSet>;
-
 class DescriptorPool {
 	VKDEFAULT_INIT_DESCRIPTOR(DescriptorPool, VkDescriptorPool)
 
@@ -307,7 +300,7 @@ public:
 	DescriptorPool(const VkDevice& device, const std::vector<const vkDefault::DescriptorSetLayout*>& descriptorSetLayouts, const uint32_t descriptorsCount);
 	DescriptorPool(const VkDevice& device, const VkDescriptorPoolCreateInfo& poolInfo);
 	DescriptorSets allocateDescriptorSets(const vkDefault::DescriptorSetLayout& descriptorSetLayout, const uint32_t& descriptorSetCount);
-	VkDescriptorSet allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout);
+	DescriptorSet allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout);
 };
 
 class ImageView {

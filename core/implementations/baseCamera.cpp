@@ -4,53 +4,43 @@
 
 namespace moon::implementations {
 
-BaseCamera::BaseCamera()
-    : uniformBuffer(&hostBuffer, sizeof(hostBuffer))
-{}
-
 void BaseCamera::update(const utils::FrameCommandBuffer& commandBuffer) {
-    hostBuffer.invViewProj = math::inverse(hostBuffer.view * hostBuffer.proj);
-    uniformBuffer.update(commandBuffer);
+    uniform.update(commandBuffer);
 }
 
 void BaseCamera::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
-    createDescriptors(device, imageCount);
-}
-
-void BaseCamera::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Cameras).allocate(interfaces::Camera::bindings(), imageCount);
-
-    for (size_t i = 0; i < imageCount; i++) {
-        descriptorSets.write(i, { uniformBuffer.device.at(i) });
-    }
-}
-
-BaseCamera::Buffer& BaseCamera::buffer(bool markDirty) {
-	if (markDirty) {
-		utils::vkDefault::raiseFlags(uniformBuffer.device);
-	}
-	return hostBuffer;
+    uniform.create(device, utils::DescriptorPoolType::Cameras, interfaces::Camera::bindings(), imageCount);
 }
 
 const BaseCamera::Buffer& BaseCamera::buffer() const {
-	return hostBuffer;
+    return uniform.data();
 }
 
 void BaseCamera::setTransformation(const math::mat4& transformation) {
-	buffer(true).view = transpose(inverse(transformation));
+    setMatrices(transpose(inverse(transformation)), uniform.data().proj);
+}
+
+void BaseCamera::setProjection(const math::mat4& projection) {
+    setMatrices(uniform.data().view, transpose(projection));
+}
+
+void BaseCamera::setMatrices(const math::mat4& view, const math::mat4& proj) {
+    auto& data = uniform.change();
+    data.invViewProj = math::inverse(view * proj);
+    data.view = view;
+    data.proj = proj;
 }
 
 void BaseCamera::setViewport(float width, float height) {
-	buffer(true).viewport = math::vec2{width, height};
+    uniform.change().viewport = math::vec2{width, height};
 }
 
 math::Frustum BaseCamera::frustum() const {
-    return math::Frustum::fromViewProj(hostBuffer.view * hostBuffer.proj);
+    return math::Frustum::fromViewProj(uniform.data().view * uniform.data().proj);
 }
 
 math::mat4 BaseCamera::viewProj() const {
-    return hostBuffer.view * hostBuffer.proj;
+    return uniform.data().view * uniform.data().proj;
 }
 
 }

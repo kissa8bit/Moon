@@ -27,7 +27,7 @@ private:
         uint32_t setsPerOwner{ 0 };
         vkDefault::DescriptorSetLayout layout;
         std::vector<vkDefault::DescriptorPool> blocks;
-        std::vector<vkDefault::DescriptorSets> free;
+        std::vector<DescriptorSets> free;
     };
 
     VkDevice device{ VK_NULL_HANDLE };
@@ -41,21 +41,20 @@ public:
     // The sets of one owner, they go back to the pool with it.
     class Sets {
     private:
-        vkDefault::DescriptorSets sets;
+        DescriptorSets sets;
         Kind* kind{ nullptr };
 
     public:
         Sets() = default;
-        Sets(vkDefault::DescriptorSets sets, Kind* kind);
+        Sets(DescriptorSets sets, Kind* kind);
         ~Sets();
         Sets(const Sets&) = delete;
         Sets& operator=(const Sets&) = delete;
         Sets(Sets&& other) noexcept;
         Sets& operator=(Sets&& other) noexcept;
 
-        const VkDescriptorSet& at(size_t index) const;
+        const DescriptorSet& at(size_t index) const;
         void write(size_t index, const ShaderResources& resources, uint32_t firstBinding = 0) const;
-        operator const vkDefault::DescriptorSets&() const;
     };
 
     SharedDescriptorPool(VkDevice device, uint32_t ownersPerBlock);

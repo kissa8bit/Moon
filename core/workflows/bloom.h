@@ -2,7 +2,7 @@
 #define MOON_WORKFLOWS_BLOOM_H
 
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 
 namespace moon::workflows {
@@ -46,7 +46,7 @@ private:
     struct Threshold {
         const BloomParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         Threshold(const BloomParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device);
     } threshold;
@@ -55,7 +55,7 @@ private:
     struct Resampling {
         const BloomParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         Resampling(const BloomParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device);
     };

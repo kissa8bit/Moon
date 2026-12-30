@@ -13,7 +13,7 @@ void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, 
         { utils::Binding::texture, utils::Binding::compute },
         { utils::Binding::texture, utils::Binding::compute }
     };
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
 

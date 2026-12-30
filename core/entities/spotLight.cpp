@@ -16,7 +16,7 @@ SpotLight::SpotLight(const Coloring& coloring, const Props& props, implementatio
 }
 
 #define SpotLightSetter(field, v)		\
-m_light.buffer(true).field = v;			\
+m_light.change().field = v;			\
 return *this;
 
 SpotLight& SpotLight::setProjectionMatrix(const math::mat4& projection) {
@@ -44,9 +44,9 @@ SpotLight& SpotLight::setExponent(const float& exponent) {
 }
 
 #define SpotLightGetter(field, defaultVal)              \
-return m_light.buffer(false).props.field;
+return m_light.buffer().props.field;
 
-math::vec4 SpotLight::getColor()   { return m_light.buffer(false).color; }
+math::vec4 SpotLight::getColor()   { return m_light.buffer().color; }
 float SpotLight::getDrop()         { SpotLightGetter(dropFactor,    0.0f) }
 float SpotLight::getPower()        { SpotLightGetter(powerFactor,   0.0f) }
 float SpotLight::getInnerFraction(){ SpotLightGetter(innerFraction, 0.0f) }

@@ -31,21 +31,21 @@ BaseObject& BaseObject::setEnable(const bool enable) {
 }
 
 BaseObject& BaseObject::setColor(std::optional<math::vec4> constant, std::optional<math::vec4> factor) {
-    if (constant.has_value()) m_object.buffer(true).base.constant = constant.value();
-    if (factor.has_value()) m_object.buffer(true).base.factor = factor.value();
+    if (constant.has_value()) m_object.change().base.constant = constant.value();
+    if (factor.has_value()) m_object.change().base.factor = factor.value();
     return *this;
 }
 
 BaseObject& BaseObject::setBloom(std::optional<math::vec4> constant, std::optional<math::vec4> factor) {
-    if (constant.has_value()) m_object.buffer(true).bloom.constant = constant.value();
-    if (factor.has_value()) m_object.buffer(true).bloom.factor = factor.value();
+    if (constant.has_value()) m_object.change().bloom.constant = constant.value();
+    if (factor.has_value()) m_object.change().bloom.factor = factor.value();
     return *this;
 }
 
 BaseObject& BaseObject::setOutlining(const bool enable, const float width, const math::vec4& color) {
     m_object.objectMask().set(interfaces::ObjectType::outlining, enable);
-    if (width > 0.0f) m_object.buffer(true).outlining.width = width;
-    if (math::dot(color, color) > 0.0f) m_object.buffer(true).outlining.color = color;
+    if (width > 0.0f) m_object.change().outlining.width = width;
+    if (math::dot(color, color) > 0.0f) m_object.change().outlining.color = color;
     return *this;
 }
 

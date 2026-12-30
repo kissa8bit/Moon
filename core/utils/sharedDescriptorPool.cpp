@@ -34,7 +34,7 @@ void SharedDescriptorPool::addBlock(Kind& kind) {
     }
 }
 
-SharedDescriptorPool::Sets::Sets(vkDefault::DescriptorSets sets, Kind* kind)
+SharedDescriptorPool::Sets::Sets(DescriptorSets sets, Kind* kind)
     : sets(std::move(sets)), kind(kind)
 {}
 
@@ -52,16 +52,12 @@ SharedDescriptorPool::Sets& SharedDescriptorPool::Sets::operator=(Sets&& other) 
     return *this;
 }
 
-const VkDescriptorSet& SharedDescriptorPool::Sets::at(size_t index) const {
+const DescriptorSet& SharedDescriptorPool::Sets::at(size_t index) const {
     return sets.at(index);
 }
 
 void SharedDescriptorPool::Sets::write(size_t index, const ShaderResources& resources, uint32_t firstBinding) const {
     kind->layout.write(at(index), resources, firstBinding);
-}
-
-SharedDescriptorPool::Sets::operator const vkDefault::DescriptorSets&() const {
-    return sets;
 }
 
 }

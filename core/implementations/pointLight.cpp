@@ -5,18 +5,16 @@ namespace moon::implementations {
 static constexpr uint32_t kSphereVertexCount = 8 * 8 * 6;
 
 PointLight::PointLight()
-    : Light(interfaces::LightMask(interfaces::LightType::pointLight)), uniformBuffer(&hostBuffer, sizeof(hostBuffer))
+    : Light(interfaces::LightMask(interfaces::LightType::pointLight))
 {}
 
 void PointLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
-    uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
-
     commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
         texture = utils::Texture::createEmpty(device, commandBuffer);
     });
     texture.destroyCache();
 
-    createDescriptors(device, imageCount);
+    uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
 }
 
 void PointLight::render(const utils::CommandBuffer& commandBuffer) const {
@@ -24,30 +22,19 @@ void PointLight::render(const utils::CommandBuffer& commandBuffer) const {
 }
 
 void PointLight::update(const utils::FrameCommandBuffer& commandBuffer) {
-    uniformBuffer.update(commandBuffer);
+    uniform.update(commandBuffer);
 }
 
-void PointLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptorSets = device.device().descriptorPool(utils::DescriptorPoolType::Lights).allocate(interfaces::Light::bindings(), imageCount);
-
-    for (size_t i = 0; i < imageCount; i++) {
-        descriptorSets.write(i, { uniformBuffer.device.at(i), texture });
-    }
-}
-
-PointLight::Buffer& PointLight::buffer(bool markDirty) {
-    if (markDirty) {
-        utils::vkDefault::raiseFlags(uniformBuffer.device);
-    }
-    return hostBuffer;
+PointLight::Buffer& PointLight::change() {
+    return uniform.change();
 }
 
 const PointLight::Buffer& PointLight::buffer() const {
-    return hostBuffer;
+    return uniform.data();
 }
 
 void PointLight::setTransformation(const math::mat4& transformation) {
-    buffer(true).position = transformation * math::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    change().position = transformation * math::vec4(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 } // moon::implementations

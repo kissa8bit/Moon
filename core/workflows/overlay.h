@@ -6,7 +6,7 @@
 #include <interfaces/camera.h>
 #include <interfaces/objectShaders.h>
 #include <interfaces/workflow.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/device.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
@@ -34,12 +34,12 @@ protected:
     VkDevice device{ VK_NULL_HANDLE };
 
     utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;    // set 0
-    utils::DescriptorSets descriptorSets;                               // set 1: the depth of the scene at 0, then the images of reads()
+    utils::PassDescriptorSets descriptorSets;                           // set 1: the depth of the scene at 0, then the images of reads()
 
     // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
     utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;
     // the sets 0 and 1 of the frame
-    utils::vkDefault::DescriptorSets passDescriptorSets(utils::ResourceIndex resourceIndex) const;
+    utils::DescriptorSets passDescriptorSets(utils::ResourceIndex resourceIndex) const;
 
     // the pipelines and the rest of what the overlay needs; called again by every reset of the graphics
     virtual void createPipelines() = 0;

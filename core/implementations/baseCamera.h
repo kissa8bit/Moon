@@ -1,9 +1,7 @@
 #ifndef MOON_IMPLEMENTATIONS_BASE_CAMERA_H
 #define MOON_IMPLEMENTATIONS_BASE_CAMERA_H
 
-#include <utils/vkdefault.h>
-#include <utils/device.h>
-#include <utils/buffer.h>
+#include <utils/uniformSet.h>
 
 #include <math/linearAlgebra.h>
 
@@ -21,21 +19,21 @@ public:
         alignas(8)  math::vec2 viewport{ 0.0f };
     };
 
-    BaseCamera();
-    Buffer& buffer(bool markDirty);
     const Buffer& buffer() const;
 
+    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
     void setTransformation(const math::mat4& transformation) override;
+    void setProjection(const math::mat4& projection);
     void setViewport(float width, float height) override;
     math::Frustum frustum() const override;
     math::mat4 viewProj() const override;
 
 private:
-    Buffer hostBuffer;
-    utils::UniformBuffer uniformBuffer;
+    utils::UniformSet<Buffer> uniform;
+
+    void setMatrices(const math::mat4& view, const math::mat4& proj);
 
     void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
-    void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 

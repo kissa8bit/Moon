@@ -1,9 +1,7 @@
 #ifndef MOON_IMPLEMENTATIONS_SKYBOX_OBJECT_H
 #define MOON_IMPLEMENTATIONS_SKYBOX_OBJECT_H
 
-#include <utils/vkdefault.h>
-#include <utils/device.h>
-#include <utils/buffer.h>
+#include <utils/uniformSet.h>
 
 #include <math/linearAlgebra.h>
 
@@ -21,22 +19,21 @@ public:
     };
 
     SkyboxObject(const utils::vkDefault::Paths& texturePaths);
-    Buffer& buffer(bool markDirty);
+    Buffer& change();
 
+    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
     void setTransformation(const math::mat4& transformation) override;
 
     static utils::Bindings bindings();
 
 private:
-    Buffer hostBuffer;
-    utils::UniformBuffer uniformBuffer;
+    utils::UniformSet<Buffer> uniform;
 
     utils::vkDefault::Paths texturePaths;
     utils::CubeTexture texture;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
-    void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
 };
 
 

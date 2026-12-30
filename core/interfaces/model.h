@@ -71,7 +71,7 @@ struct Material {
     float alphaCutoff{1.0f};
     bool doubleSided{false};
 
-    VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
+    utils::DescriptorSet descriptorSet;
 
     Material() = default;
     Material(const utils::Texture* empty);
@@ -99,7 +99,7 @@ struct Skeleton {
         alignas(16) math::mat4 matrix{math::mat4::identity()};
         alignas(16) math::mat4 jointMatrix[maxJoints]{};
     } hostBuffer;
-    VkDescriptorSet descriptorSet{ VK_NULL_HANDLE };
+    utils::DescriptorSet descriptorSet;
 
     void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
 
@@ -114,7 +114,7 @@ struct MorphWeights {
         uint32_t _pad[3]{};
         float weights[maxTargets]{};
     } hostBuffer;
-    VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
+    utils::DescriptorSet descriptorSet;
 
     void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
     static utils::Bindings bindings();
@@ -123,7 +123,7 @@ struct MorphWeights {
 struct MorphDeltas {
     struct Header { uint32_t morphTargetCount, vertexCount, vertexStart, _pad; };
     utils::Buffer deviceBuffer;
-    VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
+    utils::DescriptorSet descriptorSet;
 
     void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
     static utils::Bindings bindings();
@@ -148,13 +148,13 @@ struct Mesh {
     void render(
         const utils::CommandBuffer&                 commandBuffer, 
         const utils::Pipeline&                      pipeline, 
-        const utils::vkDefault::DescriptorSets&     descriptorSets, 
+        const utils::DescriptorSets&                descriptorSets, 
         uint32_t*                                   primitiveCount = nullptr) const;
     
     void renderBB(
         const utils::CommandBuffer&                 commandBuffer, 
         const utils::Pipeline&                      pipeline, 
-        const utils::vkDefault::DescriptorSets&     descriptorSets) const;
+        const utils::DescriptorSets&                descriptorSets) const;
 };
 
 using Indices = std::vector<uint32_t>;
@@ -228,14 +228,14 @@ public:
         uint32_t                                    instanceNumber, 
         const utils::CommandBuffer&                 commandBuffer, 
         const utils::Pipeline&                      pipeline, 
-        const utils::vkDefault::DescriptorSets&     descriptorSets, 
+        const utils::DescriptorSets&                descriptorSets, 
         uint32_t*                                   primitiveCounter = nullptr) const = 0;
     
     virtual void renderBB(
         uint32_t                                    instanceNumber, 
         const utils::CommandBuffer&                 commandBuffer, 
         const utils::Pipeline&                      pipeline, 
-        const utils::vkDefault::DescriptorSets&     descriptorSets) const = 0;
+        const utils::DescriptorSets&                descriptorSets) const = 0;
 
     VertexType vertexType() const { return type; }
 

@@ -3,7 +3,7 @@
 
 #include <interfaces/workflow.h>
 #include <utils/cursor.h>
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 
 namespace moon::workflows {
@@ -25,7 +25,7 @@ private:
     struct Selector {
         const SelectorParameters& parameters;
         utils::Pipeline pipeline;
-        utils::DescriptorSets descriptorSets;
+        utils::PassDescriptorSets descriptorSets;
         Selector(const SelectorParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device);
     }selector;

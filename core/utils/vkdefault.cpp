@@ -350,7 +350,7 @@ void vkDefault::DescriptorSetLayout::swap(DescriptorSetLayout& other) noexcept {
     std::swap(device, other.device);
 }
 
-void vkDefault::DescriptorSetLayout::write(VkDescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding) const {
+void vkDefault::DescriptorSetLayout::write(DescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding) const {
     CHECK_M(firstBinding + resources.size() <= bindings.size(), std::string("[ DescriptorSetLayout::write ] more resources than bindings"));
     for (uint32_t i = 0; i < resources.size(); i++) {
         resources[i].write(device, descriptorSet, firstBinding + i, bindings.at(firstBinding + i));
@@ -598,8 +598,8 @@ vkDefault::DescriptorPool::DescriptorPool(const VkDevice& device, const std::vec
     CHECK(vkCreateDescriptorPool(device, &poolInfo, nullptr, &descriptor));
 }
 
-vkDefault::DescriptorSets vkDefault::DescriptorPool::allocateDescriptorSets(const vkDefault::DescriptorSetLayout& descriptorSetLayout, const uint32_t& descriptorSetCount) {
-    vkDefault::DescriptorSets descriptorSets(descriptorSetCount);
+DescriptorSets vkDefault::DescriptorPool::allocateDescriptorSets(const vkDefault::DescriptorSetLayout& descriptorSetLayout, const uint32_t& descriptorSetCount) {
+    std::vector<VkDescriptorSet> descriptorSets(descriptorSetCount);
     std::vector<VkDescriptorSetLayout> layouts(descriptorSetCount, descriptorSetLayout);
     VkDescriptorSetAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -607,10 +607,10 @@ vkDefault::DescriptorSets vkDefault::DescriptorPool::allocateDescriptorSets(cons
         allocInfo.descriptorSetCount = descriptorSetCount;
         allocInfo.pSetLayouts = layouts.data();
     CHECK(vkAllocateDescriptorSets(device, &allocInfo, descriptorSets.data()));
-    return descriptorSets;
+    return { descriptorSets.begin(), descriptorSets.end() };
 }
 
-VkDescriptorSet vkDefault::DescriptorPool::allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout) {
+DescriptorSet vkDefault::DescriptorPool::allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout) {
     VkDescriptorSet descriptorSet;
     VkDescriptorSetAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;

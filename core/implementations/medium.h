@@ -1,7 +1,7 @@
 #ifndef MOON_IMPLEMENTATIONS_MEDIUM_H
 #define MOON_IMPLEMENTATIONS_MEDIUM_H
 
-#include <utils/buffer.h>
+#include <utils/uniformSet.h>
 
 #include <math/linearAlgebra.h>
 
@@ -25,16 +25,15 @@ public:
         float reach{ 0.0f };                            // there is no air farther from the eye: as far as the scene goes, 0 - without an end
     };
 
-    Medium();
-    Buffer& buffer(bool markDirty);
+    Buffer& change();
     const Buffer& buffer() const;
 
+    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
+
 private:
-    Buffer hostBuffer;
-    utils::UniformBuffer uniformBuffer;
+    utils::UniformSet<Buffer> uniform;
 
     void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
-    void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 

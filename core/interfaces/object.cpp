@@ -39,14 +39,10 @@ bool Object::comparePrimitive(uint32_t primitiveIndex) const {
 }
 
 void Object::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
-                    const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+                    const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     if (pModel) {
         pModel->render(instanceNumber, commandBuffer, pipeline, descriptorSets, primitiveCount);
     }
-}
-
-const VkDescriptorSet& Object::getDescriptorSet(utils::ResourceIndex resourceIndex) const {
-    return descriptors.at(resourceIndex.get());
 }
 
 }

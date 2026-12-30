@@ -138,7 +138,8 @@ void BoundingBoxGraphics::render(const moon::utils::FrameCommandBuffer& commandB
     renderPass.begin(commandBuffer, framebuffers, imageIndex);
 
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSets[imageIndex], 0, NULL);
+    const VkDescriptorSet descriptorSet = descriptorSets[imageIndex];
+    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptorSet, 0, NULL);
     for(const auto& box: boxes){
         vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(cuda::rayTracing::cbox), &box);
         vkCmdDraw(commandBuffer, 24, 1, 0, 0);

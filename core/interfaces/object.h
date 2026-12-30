@@ -1,7 +1,6 @@
 #ifndef MOON_INTERFACES_OBJECT_H
 #define MOON_INTERFACES_OBJECT_H
 
-#include <vulkan.h>
 #include <vector>
 
 #include <vector.h>
@@ -69,8 +68,6 @@ protected:
 	struct { Range range{}; } primitive;
 	struct { Range range{}; } instance;
 
-	utils::SharedDescriptorPool::Sets descriptors;
-
 public:
 	Object() = default;
 	Object(ObjectMask objectMask, Model* model = nullptr, const Range& instanceRange = { 0,1 });
@@ -86,7 +83,7 @@ public:
 	const ObjectMask& objectMask() const;
 	Range& primitiveRange();
 	bool comparePrimitive(uint32_t primitiveIndex) const;
-	const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
+	virtual const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const = 0;
 
 	virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
 	virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
@@ -97,7 +94,7 @@ public:
 	// Binds the sets, the ones of the pass and the first one of the object, and draws: the model does it. A custom object
 	// may have no model and do it itself. primitiveCount - the number of the next primitive, moved on by those drawn.
 	virtual void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
-		const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const;
+		const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const;
 
 	virtual void setTransformation(const math::mat4& transformation) = 0;
 	virtual math::box worldBoundingBox() const { return {}; }

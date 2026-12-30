@@ -16,20 +16,21 @@ using Buffers = std::vector<Buffer>;
 
 void createDeviceBuffer(VkPhysicalDevice physicalDevice, VkDevice device, VkCommandBuffer commandBuffer, size_t bufferSize, const void* data, VkBufferUsageFlagBits usage, Buffer& cache, Buffer& deviceLocal);
 
-struct UniformBuffer {
-    const void* host{ nullptr };
-    utils::Buffers cache;
-    utils::Buffers device;
+// Data the host changes and the shaders read, a buffer for each frame: a frame takes them anew only when they have changed.
+class UniformBuffer {
+private:
+    Buffers cache;
+    Buffers device;
     size_t size{ 0 };
 
+public:
     UniformBuffer() = default;
-    UniformBuffer(const void* hostData, size_t dataSize);
-    UniformBuffer(const utils::PhysicalDevice& device, uint32_t imageCount, const void* hostData, size_t dataSize);
-    UniformBuffer(UniformBuffer&&) noexcept;
-    UniformBuffer& operator=(UniformBuffer&&) noexcept;
-    void swap(UniformBuffer&) noexcept;
+    UniformBuffer(const PhysicalDevice& device, uint32_t imageCount, size_t size);
 
-    void update(const FrameCommandBuffer& commandBuffer);
+    void raiseFlags();      // the data have changed
+    void update(const FrameCommandBuffer& commandBuffer, const void* data);
+
+    const Buffers& buffers() const { return device; }   // of the frames, for the shaders
 };
 
 }

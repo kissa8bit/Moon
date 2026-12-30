@@ -38,6 +38,19 @@ struct Binding {
 // The places of a set, by their numbers in the shader.
 using Bindings = std::vector<Binding>;
 
+// A set the shaders read, taken from a pool; it is bound by Pipeline::bindDescriptorSets.
+class DescriptorSet {
+private:
+    VkDescriptorSet descriptor{ VK_NULL_HANDLE };
+
+public:
+    DescriptorSet() = default;
+    DescriptorSet(VkDescriptorSet descriptor) : descriptor(descriptor) {}
+    operator VkDescriptorSet() const { return descriptor; }
+};
+
+using DescriptorSets = std::vector<DescriptorSet>;
+
 // What a set gives the shader at one of its bindings: a buffer, an image or an array of images.
 class ShaderResource {
 private:
@@ -55,7 +68,7 @@ public:
     explicit ShaderResource(const std::vector<ShaderResource>& array);
 
     // of a layout that has such a binding at this number
-    void write(VkDevice device, VkDescriptorSet descriptorSet, uint32_t number, const Binding& binding) const;
+    void write(VkDevice device, DescriptorSet descriptorSet, uint32_t number, const Binding& binding) const;
 };
 
 using ShaderResources = std::vector<ShaderResource>;

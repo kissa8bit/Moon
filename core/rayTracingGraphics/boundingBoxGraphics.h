@@ -28,7 +28,7 @@ private:
     utils::vkDefault::Pipeline                  pipeline;
     utils::vkDefault::DescriptorSetLayout       descriptorSetLayout;
     utils::vkDefault::DescriptorPool            descriptorPool;
-    utils::vkDefault::DescriptorSets            descriptorSets;
+    utils::DescriptorSets                       descriptorSets;
     utils::RenderPass                           renderPass;
     utils::Framebuffers                         framebuffers;
 

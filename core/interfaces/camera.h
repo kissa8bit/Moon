@@ -1,8 +1,6 @@
 #ifndef MOON_INTERFACES_CAMERA_H
 #define MOON_INTERFACES_CAMERA_H
 
-#include <vulkan.h>
-
 #include <utils/commandBuffer.h>
 #include <utils/vkdefault.h>
 #include <utils/buffer.h>
@@ -35,13 +33,11 @@ class Camera{
 protected:
     CameraMask mask{};
 
-    utils::SharedDescriptorPool::Sets descriptorSets;
-
 public:
     virtual ~Camera(){};
 
     CameraMask& cameraMask() { return mask; }
-    const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
+    virtual const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const = 0;
     virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 

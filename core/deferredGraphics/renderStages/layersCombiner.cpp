@@ -34,7 +34,7 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const uint32_t specializationData = layersCount;
     std::vector<VkSpecializationMapEntry> specializationMapEntry;

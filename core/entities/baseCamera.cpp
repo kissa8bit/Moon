@@ -19,7 +19,7 @@ math::mat4 BaseCamera::getViewMatrix() const {
 }
 
 BaseCamera& BaseCamera::setProjMatrix(const math::mat4& proj) {
-    m_camera.buffer(true).proj = math::transpose(proj);
+    m_camera.setProjection(proj);
     return *this;
 }
 

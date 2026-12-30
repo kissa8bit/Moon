@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <unordered_map>
 
-#include <utils/descriptorSets.h>
+#include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 #include <utils/vkdefault.h>
@@ -74,7 +74,7 @@ private:
 
         interfaces::ObjectPipelines             pipelines;
         utils::vkDefault::DescriptorSetLayout   cameraDescriptorSetLayout;  // set 0
-        utils::DescriptorSets                   descriptorSets;             // set 1, see shaders/base/gbuffer.glsl
+        utils::PassDescriptorSets               descriptorSets;             // set 1, see shaders/base/gbuffer.glsl
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
@@ -118,7 +118,7 @@ private:
         utils::vkDefault::DescriptorSetLayout       cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout       shadowDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout       mediumDescriptorSetLayout;
-        utils::DescriptorSets                       descriptorSets;
+        utils::PassDescriptorSets                   descriptorSets;
 
         Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps);
         bool separateAir() const;

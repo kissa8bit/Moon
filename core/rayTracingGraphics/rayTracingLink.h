@@ -32,7 +32,7 @@ private:
     utils::vkDefault::DescriptorSetLayout   descriptorSetLayout;
 
     utils::vkDefault::DescriptorPool        descriptorPool;
-    utils::vkDefault::DescriptorSets        descriptorSets;
+    utils::DescriptorSets                   descriptorSets;
 
     graphicsManager::PositionInWindow       position;
 

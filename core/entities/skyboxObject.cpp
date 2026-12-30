@@ -8,10 +8,10 @@ SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths)
 
 SkyboxObject& SkyboxObject::setColor(std::optional<math::vec4> constant, std::optional<math::vec4> factor) {
     if (constant.has_value()) {
-        m_object.buffer(true).base.constant = constant.value();
+        m_object.change().base.constant = constant.value();
     }
     if (factor.has_value()) {
-        m_object.buffer(true).base.factor = factor.value();
+        m_object.change().base.factor = factor.value();
     }
     return *this;
 }

@@ -40,7 +40,7 @@ public:
 
     void bind(const CommandBuffer& commandBuffer) const;
     // from the set 0 on
-    void bindDescriptorSets(const CommandBuffer& commandBuffer, const vkDefault::DescriptorSets& descriptorSets) const;
+    void bindDescriptorSets(const CommandBuffer& commandBuffer, const DescriptorSets& descriptorSets) const;
     // Every shader of it gets them: the range of the layout has to be of VK_SHADER_STAGE_ALL.
     template<typename Constants>
     void pushConstants(const CommandBuffer& commandBuffer, const Constants& constants) const {

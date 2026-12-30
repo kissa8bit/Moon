@@ -25,7 +25,7 @@ void Graphics::Base::createDescriptors(VkDevice device) {
     };
 
     cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
 void Graphics::Base::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
@@ -157,7 +157,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
             pipeline->bind(commandBuffer);
         }
 
-        const utils::vkDefault::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
+        const utils::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
 
         object->primitiveRange().first = primitiveCount;
         object->render(object->getInstanceNumber(resourceIndex), commandBuffer, *pipeline, descriptors, &primitiveCount);

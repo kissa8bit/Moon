@@ -27,7 +27,7 @@ void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, 
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::DescriptorSets(device, bindings, resourceCount);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, resourceCount);
 
     for (uint32_t i = 0; i < resourceCount; i++) {
         descriptorSets.write(i, {

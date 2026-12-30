@@ -44,35 +44,23 @@ BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_
                 interfaces::ObjectProperty::enable),
             model,
             { firstInstance, instanceCount }
-        ),
-        uniformBuffer(&hostBuffer, sizeof(hostBuffer))
+        )
 {}
 
 void BaseObject::update(const utils::FrameCommandBuffer& commandBuffer) {
-    uniformBuffer.update(commandBuffer);
-}
-
-void BaseObject::createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    descriptors = device.device().descriptorPool(utils::DescriptorPoolType::Objects).allocate(bindings(), imageCount);
-    for (size_t i = 0; i < imageCount; i++) {
-        descriptors.write(i, { uniformBuffer.device.at(i) });
-    }
+    uniform.update(commandBuffer);
 }
 
 void BaseObject::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
-    uniformBuffer = utils::UniformBuffer(device, imageCount, uniformBuffer.host, uniformBuffer.size);
-    createDescriptors(device, imageCount);
+    uniform.create(device, utils::DescriptorPoolType::Objects, bindings(), imageCount);
 }
 
-BaseObject::Buffer& BaseObject::buffer(bool markDirty) {
-    if (markDirty) {
-        utils::vkDefault::raiseFlags(uniformBuffer.device);
-    }
-    return hostBuffer;
+BaseObject::Buffer& BaseObject::change() {
+    return uniform.change();
 }
 
 void BaseObject::setTransformation(const math::mat4& transformation) {
-    buffer(true).modelMatrix = transpose(transformation);
+    change().modelMatrix = transpose(transformation);
 }
 
 math::box BaseObject::worldBoundingBox() const {
@@ -80,8 +68,8 @@ math::box BaseObject::worldBoundingBox() const {
     if (!m) return {};
     const auto& local = m->boundingBox();
     if (local.min[0] > local.max[0]) return {};
-    // hostBuffer.modelMatrix = transpose(T), so T = transpose(hostBuffer.modelMatrix)
-    const auto worldMatrix = math::transpose(hostBuffer.modelMatrix);
+    // the buffer keeps transpose(T)
+    const auto worldMatrix = math::transpose(uniform.data().modelMatrix);
     math::box result;
     for (int i = 0; i < 2; i++)
     for (int j = 0; j < 2; j++)

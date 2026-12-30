@@ -42,7 +42,7 @@ void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, Vk
         { utils::Binding::storageImage, utils::Binding::compute },
         { utils::Binding::storageImage, utils::Binding::compute }
     };
-    descriptorSets = utils::DescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
     const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
 
@@ -69,7 +69,7 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
     };
 
     const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
-    descriptorSets = utils::DescriptorSets(device, bindings, setCount);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, setCount);
 
     const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
 
