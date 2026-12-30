@@ -29,7 +29,7 @@ bool hiddenByPrevLayer() {
     return texture(prevLayerColorMap, uv).a >= 0.999 || FRAGMENT_DEPTH <= texture(prevLayerDepthMap, uv).x + 1e-6;
 }
 
-// number - of the primitive, the model gives it (see the counter of interfaces::Model::render); the roughness, the
+// number - of the primitive, the model gives it (see interfaces::Model::render); the roughness, the
 // metallic and the ambient occlusion from 0 to 1. The hidden fragment is dropped here, in the end, so that the shader
 // takes its derivatives before.
 void writeGBuffer(const in vec3 normal, const in float roughness, const in float metallic, const in float ao,

@@ -46,6 +46,7 @@ public:
     std::vector<std::string> animationNames() const override;
 
     math::box boundingBox() const override;
+    uint32_t primitiveCount() const override;
 
     uint32_t morphTargetCount() const override;
     std::vector<std::string> morphTargetNames() const override;
@@ -53,7 +54,7 @@ public:
     void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) override;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
-    void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
+    void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const override;
     void renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const override;
 };
 

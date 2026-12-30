@@ -36,8 +36,9 @@ void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils:
     }
 }
 
-void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
-    for (const auto& primitive : primitives) {
+void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
+    for (uint32_t i = 0; i < primitives.size(); i++) {
+        const auto& primitive = primitives[i];
         if (!CHECK_M(primitive.material, std::string("[ Mesh::render ] material is nullptr"))) continue;
         const auto& material = *primitive.material;
 
@@ -46,7 +47,7 @@ void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::P
         descriptors.push_back(primitive.morphDeltas.descriptors.at(commandBuffer));
         pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
-        pipeline.pushConstants(commandBuffer, primitiveCount ? material.buffer((*primitiveCount)++) : material.buffer());
+        pipeline.pushConstants(commandBuffer, material.buffer(firstPrimitive + i));
 
         if (primitive.index.range.count > 0) {
             commandBuffer.drawIndexed(primitive.index.range.count, primitive.index.range.first);
@@ -149,10 +150,6 @@ Material::Buffer::Buffer(const Material& material, uint32_t primitive)
 
 Material::Buffer Material::buffer(uint32_t primitive) const {
     return Buffer(*this, primitive);
-}
-
-Material::Buffer Material::buffer() const {
-    return Buffer(*this);
 }
 
 }

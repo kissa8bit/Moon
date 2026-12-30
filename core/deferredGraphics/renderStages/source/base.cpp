@@ -128,13 +128,6 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
-
-	// We start from 1 because 0 is reserved, because we clear texure with 0, 
-    // and this value reserved for empty areas in the screen, 
-    // so we can't use it for real objects
-    constexpr uint32_t firstPrimitiveIndex = 1;
-    uint32_t primitiveCount = firstPrimitiveIndex;
-
     const interfaces::Camera* cullingCamera = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
 
     const utils::Pipeline* boundPipeline = nullptr;
@@ -154,10 +147,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
         }
 
         const utils::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer)};
-
-        object->primitiveRange().first = primitiveCount;
-        object->render(commandBuffer, *pipeline, descriptors, &primitiveCount);
-        object->primitiveRange().setLast(primitiveCount);
+        object->render(commandBuffer, *pipeline, descriptors, object->firstPrimitive());
     }
 }
 

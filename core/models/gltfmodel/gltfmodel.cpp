@@ -187,6 +187,12 @@ math::box GltfModel::boundingBox() const {
     return result;
 }
 
+uint32_t GltfModel::primitiveCount() const {
+    uint32_t count = 0;
+    for (const auto& [_, mesh] : meshes) count += static_cast<uint32_t>(mesh.primitives.size());
+    return count;
+}
+
 uint32_t GltfModel::morphTargetCount() const {
     if (instances.empty()) return 0;
     for (const auto& [nodeId, node] : instances[0].nodes) {
@@ -227,7 +233,7 @@ void GltfModel::create(const utils::PhysicalDevice& device, const utils::Command
     if (CHECK_M(loaded, "[ GltfModel::create ] failed to load model: " + filename.string())) createDescriptors(device.device());
 }
 
-void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
     if (!vertices) return;
     commandBuffer.bindVertexBuffer(vertices);
     if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
@@ -238,7 +244,8 @@ void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer&
         auto descriptors = descriptorSets;
         descriptors.push_back(nodeData.skeleton.descriptors.at(commandBuffer));
         descriptors.push_back(nodeData.morphWeight.descriptors.at(commandBuffer));
-        mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
+        mesh.render(commandBuffer, pipeline, descriptors, firstPrimitive);
+        firstPrimitive += static_cast<uint32_t>(mesh.primitives.size());
     }
 }
 

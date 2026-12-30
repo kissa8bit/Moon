@@ -3,7 +3,6 @@
 
 #include <string>
 #include <vector>
-#include <limits>
 
 #include <math/linearAlgebra.h>
 
@@ -33,9 +32,9 @@ struct Material {
         float       alphaMask{ 0.0f };
         float       alphaMaskCutoff{ 0.0f };
         float       doubleSided{ 0.0f };
-		uint32_t    primitive{ std::numeric_limits<uint32_t>::max() };
+		uint32_t    primitive{ 0 };     // its number, see Model::render
 
-        Buffer(const Material& material, uint32_t primitive = std::numeric_limits<uint32_t>::max());
+        Buffer(const Material& material, uint32_t primitive);
     };
 
     enum AlphaMode{ ALPHAMODE_OPAQUE, ALPHAMODE_MASK, ALPHAMODE_BLEND };
@@ -75,7 +74,6 @@ struct Material {
     Material(const utils::Texture* empty);
     void createDescriptors(const utils::Device& device);
     Buffer buffer(uint32_t primitive) const;
-    Buffer buffer() const;
 
     static utils::Bindings bindings();
 };
@@ -87,7 +85,6 @@ struct Range {
     uint32_t count{ 0 };
 
     uint32_t last() const {return first + count;}
-    void setLast(uint32_t last) { count = last - first; }
 };
 
 struct Skeleton {
@@ -147,7 +144,7 @@ struct Mesh {
         const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
-        uint32_t*                                   primitiveCount = nullptr) const;
+        uint32_t                                    firstPrimitive = 0) const;
     
     void renderBB(
         const utils::FrameCommandBuffer&            commandBuffer, 
@@ -222,12 +219,15 @@ public:
         const utils::PhysicalDevice&                device, 
         const utils::CommandPool&                   commandPool) = 0;
 
+    virtual uint32_t primitiveCount() const = 0;
+
+    // the primitives are numbered in order from firstPrimitive on; the passes that write no numbers give none
     virtual void render(
         uint32_t                                    instanceNumber, 
         const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
-        uint32_t*                                   primitiveCounter = nullptr) const = 0;
+        uint32_t                                    firstPrimitive = 0) const = 0;
     
     virtual void renderBB(
         uint32_t                                    instanceNumber, 

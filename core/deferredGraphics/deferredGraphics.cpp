@@ -399,6 +399,11 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
     return nodes.back().submit(resourceIndex, waitSemaphores);
 }
 
+void DeferredGraphics::numberPrimitives() {
+    uint32_t next = 1;      // 0 is where nothing is drawn: the image is cleared with it
+    for (auto* object : objects) next = object->numberPrimitives(next);
+}
+
 void DeferredGraphics::create(interfaces::Model *pModel){
     if (!CHECK_M(pModel, "[ DeferredGraphics::create ] : pModel is nullptr") || 
         !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
@@ -406,6 +411,7 @@ void DeferredGraphics::create(interfaces::Model *pModel){
     }
 
     pModel->create(*link.device, commandPool);
+    numberPrimitives();     // an object may have been bound before its model is made
 }
 
 void DeferredGraphics::bind(interfaces::Camera* cameraObject){
@@ -507,6 +513,7 @@ void DeferredGraphics::bind(interfaces::Object* object){
 
     object->create(*link.device, link.resourceCount);
     objects.push_back(object);
+    numberPrimitives();
 
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);
@@ -520,6 +527,7 @@ bool DeferredGraphics::remove(interfaces::Object* object){
 
     size_t size = objects.size();
     objects.erase(std::remove(objects.begin(), objects.end(), object), objects.end());
+    numberPrimitives();
 
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::BoundingBox::name);

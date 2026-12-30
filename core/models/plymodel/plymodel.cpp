@@ -39,6 +39,7 @@ PlyModel::PlyModel(
 interfaces::Material& PlyModel::material() {return materials.back();}
 const interfaces::Material& PlyModel::material() const { return materials.back(); }
 math::box PlyModel::boundingBox() const { return mesh.primitives.empty() ? math::box() : mesh.primitives.back().bb; }
+uint32_t PlyModel::primitiveCount() const { return static_cast<uint32_t>(mesh.primitives.size()); }
 
 void PlyModel::destroyCache() {
     cache = Cache();
@@ -154,13 +155,13 @@ void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandP
     if (loaded) createDescriptors(device.device());
 }
 
-void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
     commandBuffer.bindVertexBuffer(vertices);
     if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptors.at(commandBuffer));
     descriptors.push_back(dummy.morphWeights.descriptors.at(commandBuffer));
-    mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
+    mesh.render(commandBuffer, pipeline, descriptors, firstPrimitive);
 }
 
 void PlyModel::renderBB(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {

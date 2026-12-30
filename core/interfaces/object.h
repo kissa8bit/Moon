@@ -75,16 +75,22 @@ public:
 
 	ObjectMask& objectMask();
 	const ObjectMask& objectMask() const;
-	Range& primitiveRange();
+
+	// of the model; what has none is one primitive
+	uint32_t primitiveCount() const;
+	// Gives the primitives their numbers, from first on, and returns the next free one. The graphics do it as the scene
+	// changes, drawn or not the object keeps them.
+	uint32_t numberPrimitives(uint32_t first);
+	uint32_t firstPrimitive() const;
 	bool comparePrimitive(uint32_t primitiveIndex) const;
 
 	// Of a custom object: how it is drawn. One description for all the objects of a class, it stays where it is as long
 	// as the graphics: the pipelines are made and found by it.
 	virtual const ObjectShaders* shaders() const { return nullptr; }
 	// Binds the sets, the ones of the pass and the first one of the object, and draws: the model does it. A custom object
-	// may have no model and do it itself. primitiveCount - the number of the next primitive, moved on by those drawn.
+	// may have no model and do it itself. firstPrimitive - see Model::render, 0 - the pass writes no numbers.
 	virtual void render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
-		const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const;
+		const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const;
 
 	// empty - it is always drawn
 	virtual math::box worldBoundingBox() const { return {}; }

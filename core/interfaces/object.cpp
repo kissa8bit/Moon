@@ -32,16 +32,27 @@ const ObjectMask& Object::objectMask() const {
     return mask;
 }
 
-Range& Object::primitiveRange() { return primitive.range;}
+uint32_t Object::primitiveCount() const {
+    return pModel ? pModel->primitiveCount() : 1;
+}
+
+uint32_t Object::numberPrimitives(uint32_t first) {
+    primitive.range = { first, primitiveCount() };
+    return primitive.range.last();
+}
+
+uint32_t Object::firstPrimitive() const {
+    return primitive.range.first;
+}
 
 bool Object::comparePrimitive(uint32_t primitiveIndex) const {
     return !(primitiveIndex < primitive.range.first) && (primitiveIndex < primitive.range.last());
 }
 
 void Object::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
-                    const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+                    const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
     if (pModel) {
-        pModel->render(getInstanceNumber(commandBuffer.resourceIndex()), commandBuffer, pipeline, descriptorSets, primitiveCount);
+        pModel->render(getInstanceNumber(commandBuffer.resourceIndex()), commandBuffer, pipeline, descriptorSets, firstPrimitive);
     }
 }
 

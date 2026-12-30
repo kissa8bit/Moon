@@ -203,6 +203,8 @@ private:
     void updateParameters();
     // of the objects by the culling camera and by each of the lights with shadows, and of these lights by the camera
     std::vector<bool> visibility() const;
+    // the selector finds by the number what is under the cursor
+    void numberPrimitives();
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
     void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;

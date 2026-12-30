@@ -42,11 +42,12 @@ public:
     interfaces::Material& material();
     const interfaces::Material& material() const;
     math::box boundingBox() const override;
+    uint32_t primitiveCount() const override;
 
     std::vector<interfaces::Animation*> animations(uint32_t instanceNumber) override;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
-    void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
+    void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const override;
     void renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const override;
 };
 
