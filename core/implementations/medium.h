@@ -28,7 +28,7 @@ public:
     Buffer& change();
     const Buffer& buffer() const;
 
-    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const override { return uniform.at(commandBuffer); }
 
 private:
     utils::UniformSet<Buffer> uniform;

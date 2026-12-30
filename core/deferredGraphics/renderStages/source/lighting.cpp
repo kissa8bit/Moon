@@ -86,8 +86,6 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
     if (!parameters.in.camera || !*parameters.in.camera) return;
     if (!parameters.in.medium || !*parameters.in.medium) return;
 
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
     for(const auto& lightSource: *lightSources){
         if (!lightSource) continue;
 
@@ -100,11 +98,11 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
         pipeline.bind(commandBuffer);
         pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
         pipeline.bindDescriptorSets(commandBuffer, {
-            (*parameters.in.camera)->getDescriptorSet(resourceIndex),
-            descriptorSets.at(frameNumber),
-            depthMap.getDescriptorSet(resourceIndex),
-            (*parameters.in.medium)->getDescriptorSet(resourceIndex),
-            lightSource->getDescriptorSet(resourceIndex)
+            (*parameters.in.camera)->getDescriptorSet(commandBuffer),
+            descriptorSets.at(commandBuffer),
+            depthMap.getDescriptorSet(commandBuffer),
+            (*parameters.in.medium)->getDescriptorSet(commandBuffer),
+            lightSource->getDescriptorSet(commandBuffer)
         });
         lightSource->render(commandBuffer);
     }

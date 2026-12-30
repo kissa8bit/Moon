@@ -97,9 +97,8 @@ void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aD
 }
 
 void BoundingBoxGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
-    const auto frameNumber = commandBuffer.resourceIndex().get();
 
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         box.render(commandBuffer);
@@ -109,8 +108,6 @@ void BoundingBoxGraphics::record(const utils::FrameCommandBuffer& commandBuffer)
 }
 
 void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& commandBuffer){
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
@@ -125,8 +122,8 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
         if (!model) continue;
 
-        utils::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
-        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline, descriptors);
+        utils::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
+        model->renderBB(object->getInstanceNumber(commandBuffer.resourceIndex()), commandBuffer, pipeline, descriptors);
     }
 }
 

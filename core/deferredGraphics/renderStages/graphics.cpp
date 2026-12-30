@@ -137,8 +137,7 @@ void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
 }
 
 void Graphics::record(const utils::FrameCommandBuffer& commandBuffer){
-    const auto frameNumber = commandBuffer.resourceIndex().get();
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         base.render(commandBuffer);

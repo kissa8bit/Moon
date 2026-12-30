@@ -88,7 +88,7 @@ void PostProcessing::draw(const utils::FrameCommandBuffer& commandBuffer, const 
     const PostProcessingPushConst pushConst{ position, static_cast<uint32_t>(parameters.toneMapping), parameters.exposure };
     pipeline.pushConstants(commandBuffer, pushConst);
     pipeline.bind(commandBuffer);
-    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
+    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer) });
     commandBuffer.draw(6);
 }
 

@@ -21,7 +21,7 @@ public:
 
     const Buffer& buffer() const;
 
-    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const override { return uniform.at(commandBuffer); }
     void setTransformation(const math::mat4& transformation) override;
     void setProjection(const math::mat4& projection);
     void setViewport(float width, float height) override;

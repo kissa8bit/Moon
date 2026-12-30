@@ -11,11 +11,11 @@ utils::RenderTarget WindowPass::getTarget() const {
     return { &renderPass, framebuffers.getExtent() };
 }
 
-void WindowPass::begin(const utils::CommandBuffer& commandBuffer, utils::ImageIndex imageIndex) const {
+void WindowPass::begin(const utils::FrameCommandBuffer& commandBuffer, utils::ImageIndex imageIndex) const {
     renderPass.begin(commandBuffer, framebuffers, imageIndex.get());
 }
 
-void WindowPass::end(const utils::CommandBuffer& commandBuffer) const {
+void WindowPass::end(const utils::FrameCommandBuffer& commandBuffer) const {
     renderPass.end(commandBuffer);
 }
 

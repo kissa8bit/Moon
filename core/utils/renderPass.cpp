@@ -182,6 +182,10 @@ RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& li
     return RenderPass(vkDefault::RenderPass(device, attachments, { geometry, light }, dependencies));
 }
 
+void RenderPass::begin(const FrameCommandBuffer& commandBuffer, const Framebuffers& framebuffers) const {
+    begin(commandBuffer, framebuffers, commandBuffer.resourceIndex().get());
+}
+
 void RenderPass::begin(const CommandBuffer& commandBuffer, const Framebuffers& framebuffers, uint32_t index) const {
     VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;

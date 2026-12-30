@@ -11,6 +11,10 @@ const vkDefault::DescriptorSetLayout& PassDescriptorSets::layout() const {
     return descriptorSetLayout;
 }
 
+const DescriptorSet& PassDescriptorSets::at(const FrameCommandBuffer& commandBuffer) const {
+    return at(commandBuffer.resourceIndex().get());
+}
+
 const DescriptorSet& PassDescriptorSets::at(uint32_t index) const {
     return descriptorSets.at(index);
 }

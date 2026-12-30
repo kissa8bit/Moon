@@ -99,16 +99,14 @@ void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 
 void SSAOGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
 
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         SSAOPushConst pushConst{ parameters.kernelSize, parameters.radius, parameters.aoFactor, parameters.aoPower };
         ssao.pipeline.pushConstants(commandBuffer, pushConst);
         ssao.pipeline.bind(commandBuffer);
-        ssao.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(resourceIndex), ssao.descriptorSets.at(frameNumber) });
+        ssao.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(commandBuffer), ssao.descriptorSets.at(commandBuffer) });
         commandBuffer.draw(6);
     }
 

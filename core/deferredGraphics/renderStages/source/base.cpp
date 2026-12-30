@@ -129,8 +129,6 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     if (!objects) return;
     if (!parameters.in.camera || !*parameters.in.camera) return;
 
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
 
 	// We start from 1 because 0 is reserved, because we clear texure with 0, 
     // and this value reserved for empty areas in the screen, 
@@ -157,10 +155,10 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
             pipeline->bind(commandBuffer);
         }
 
-        const utils::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
+        const utils::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer)};
 
         object->primitiveRange().first = primitiveCount;
-        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, *pipeline, descriptors, &primitiveCount);
+        object->render(commandBuffer, *pipeline, descriptors, &primitiveCount);
         object->primitiveRange().setLast(primitiveCount);
     }
 }

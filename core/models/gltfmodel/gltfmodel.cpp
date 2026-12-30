@@ -263,7 +263,7 @@ void GltfModel::create(const utils::PhysicalDevice& device, const utils::Command
     destroyCache();
 }
 
-void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     if (!vertices) return;
     commandBuffer.bindVertexBuffer(vertices);
     if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
@@ -278,7 +278,7 @@ void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& comm
     }
 }
 
-void GltfModel::renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
+void GltfModel::renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     const auto& instance = instances.at(instanceNumber);
     for (const auto& [nodeId, mesh] : meshes) {
         const auto& nodeData = instance.meshNodes.at(nodeId);

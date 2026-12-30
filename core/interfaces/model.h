@@ -146,13 +146,13 @@ struct Mesh {
     std::vector<Primitive> primitives;
 
     void render(
-        const utils::CommandBuffer&                 commandBuffer, 
+        const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
         uint32_t*                                   primitiveCount = nullptr) const;
     
     void renderBB(
-        const utils::CommandBuffer&                 commandBuffer, 
+        const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets) const;
 };
@@ -226,14 +226,14 @@ public:
 
     virtual void render(
         uint32_t                                    instanceNumber, 
-        const utils::CommandBuffer&                 commandBuffer, 
+        const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
         uint32_t*                                   primitiveCounter = nullptr) const = 0;
     
     virtual void renderBB(
         uint32_t                                    instanceNumber, 
-        const utils::CommandBuffer&                 commandBuffer, 
+        const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets) const = 0;
 

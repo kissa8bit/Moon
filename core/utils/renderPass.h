@@ -71,7 +71,8 @@ public:
 
     RenderPass() = default;
 
-    // index is the number of the frame, or of the image of the window
+    // the framebuffer of the frame, or the one by the index, as for the images of the window
+    void begin(const FrameCommandBuffer& commandBuffer, const Framebuffers& framebuffers) const;
     void begin(const CommandBuffer& commandBuffer, const Framebuffers& framebuffers, uint32_t index) const;
     void nextSubpass(const CommandBuffer& commandBuffer) const;
     void end(const CommandBuffer& commandBuffer) const;

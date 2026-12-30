@@ -122,15 +122,14 @@ void LayersCombiner::updateDescriptors(
 }
 
 void LayersCombiner::record(const utils::FrameCommandBuffer& commandBuffer){
-    const auto frameNumber = commandBuffer.resourceIndex().get();
     const bool overlaid = parameters.enable && parameters.overlay && parameters.overlay->isShown();
     if (overlaid) parameters.overlay->prepare(commandBuffer);
 
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         combiner.pipeline.bind(commandBuffer);
-        combiner.pipeline.bindDescriptorSets(commandBuffer, { combiner.descriptorSets.at(frameNumber) });
+        combiner.pipeline.bindDescriptorSets(commandBuffer, { combiner.descriptorSets.at(commandBuffer) });
         commandBuffer.draw(6);
     }
     if (overlaid) parameters.overlay->draw(commandBuffer);

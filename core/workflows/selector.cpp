@@ -47,11 +47,10 @@ void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aData
 }
 
 void SelectorGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
-    const auto frameNumber = commandBuffer.resourceIndex().get();
     if (!parameters.enable || !cursor || !*cursor) return;
 
     selector.pipeline.bind(commandBuffer);
-    selector.pipeline.bindDescriptorSets(commandBuffer, { selector.descriptorSets.at(frameNumber) });
+    selector.pipeline.bindDescriptorSets(commandBuffer, { selector.descriptorSets.at(commandBuffer) });
     vkCmdDispatch(commandBuffer, 1, 1, 1);
 }
 

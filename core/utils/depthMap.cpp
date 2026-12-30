@@ -36,8 +36,8 @@ DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool,
     });
 }
 
-const DescriptorSet& DepthMap::getDescriptorSet(ResourceIndex resourceIndex) const {
-    return map.descriptorSets.at(resourceIndex.get());
+const DescriptorSet& DepthMap::getDescriptorSet(const FrameCommandBuffer& commandBuffer) const {
+    return map.descriptorSets.at(commandBuffer);
 }
 
 void DepthMap::update(){

@@ -52,12 +52,12 @@ SharedDescriptorPool::Sets& SharedDescriptorPool::Sets::operator=(Sets&& other) 
     return *this;
 }
 
-const DescriptorSet& SharedDescriptorPool::Sets::at(size_t index) const {
-    return sets.at(index);
+const DescriptorSet& SharedDescriptorPool::Sets::at(const FrameCommandBuffer& commandBuffer) const {
+    return sets.at(commandBuffer.resourceIndex().get());
 }
 
-void SharedDescriptorPool::Sets::write(size_t index, const ShaderResources& resources, uint32_t firstBinding) const {
-    kind->layout.write(at(index), resources, firstBinding);
+void SharedDescriptorPool::Sets::write(uint32_t frame, const ShaderResources& resources, uint32_t firstBinding) const {
+    kind->layout.write(sets.at(frame), resources, firstBinding);
 }
 
 }

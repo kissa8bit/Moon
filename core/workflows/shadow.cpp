@@ -126,11 +126,9 @@ void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
 
 void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers)
 {
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
     if(!shadow.objects || !lightSource) return;
 
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (const auto lightProps = lightSource->lightMask().property(); parameters.enable && lightProps.has(interfaces::LightProperty::enableShadow))
     {
@@ -154,8 +152,8 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
                 pipeline->bind(commandBuffer);
             }
 
-            utils::DescriptorSets descriptorSets = { lightSource->getDescriptorSet(resourceIndex), object->getDescriptorSet(resourceIndex) };
-            object->render(object->getInstanceNumber(resourceIndex), commandBuffer, *pipeline, descriptorSets);
+            utils::DescriptorSets descriptorSets = { lightSource->getDescriptorSet(commandBuffer), object->getDescriptorSet(commandBuffer) };
+            object->render(commandBuffer, *pipeline, descriptorSets);
         }
     }
 

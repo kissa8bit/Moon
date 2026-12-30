@@ -56,7 +56,6 @@ void Graphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice d
 void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) const {
     if (!objects) return;
 
-    const auto resourceIndex = commandBuffer.resourceIndex();
     pipeline.bind(commandBuffer);
     for (const auto& object : *objects) {
         if (!object) continue;
@@ -66,10 +65,10 @@ void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) co
         if (!mask.type().has(interfaces::ObjectType::Value::skybox)) continue;
 
         pipeline.bindDescriptorSets(commandBuffer, {
-            (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex),
-            parent.descriptorSets.at(resourceIndex.get()),
-            (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex),
-            object->getDescriptorSet(resourceIndex)
+            (*parent.parameters.in.camera)->getDescriptorSet(commandBuffer),
+            parent.descriptorSets.at(commandBuffer),
+            (*parent.parameters.in.medium)->getDescriptorSet(commandBuffer),
+            object->getDescriptorSet(commandBuffer)
         });
         commandBuffer.draw(36);
     }

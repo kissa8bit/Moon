@@ -40,7 +40,7 @@ public:
         uniformBuffer.update(commandBuffer, &hostData);
     }
 
-    const DescriptorSet& at(ResourceIndex resourceIndex) const { return sets.at(resourceIndex.get()); }
+    const DescriptorSet& at(const FrameCommandBuffer& commandBuffer) const { return sets.at(commandBuffer); }
 };
 
 } // moon::utils

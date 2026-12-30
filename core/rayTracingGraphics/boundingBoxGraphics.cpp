@@ -135,7 +135,7 @@ void BoundingBoxGraphics::render(const moon::utils::FrameCommandBuffer& commandB
 
     const auto imageIndex = commandBuffer.resourceIndex().get();
 
-    renderPass.begin(commandBuffer, framebuffers, imageIndex);
+    renderPass.begin(commandBuffer, framebuffers);
 
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     const VkDescriptorSet descriptorSet = descriptorSets[imageIndex];

@@ -24,8 +24,8 @@ public:
     // for the pipelines which draw into the window; the pass in it is of this object
     utils::RenderTarget getTarget() const;
 
-    void begin(const utils::CommandBuffer& commandBuffer, utils::ImageIndex imageIndex) const;
-    void end(const utils::CommandBuffer& commandBuffer) const;
+    void begin(const utils::FrameCommandBuffer& commandBuffer, utils::ImageIndex imageIndex) const;
+    void end(const utils::FrameCommandBuffer& commandBuffer) const;
 };
 
 } // moon::graphicsManager

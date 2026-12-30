@@ -33,7 +33,7 @@ utils::Bindings Skeleton::bindings() {
     return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
 }
 
-void Mesh::renderBB(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
+void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     for (const auto& primitive : primitives) {
         pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
         pipeline.pushConstants(commandBuffer, primitive.bb);
@@ -41,7 +41,7 @@ void Mesh::renderBB(const utils::CommandBuffer& commandBuffer, const utils::Pipe
     }
 }
 
-void Mesh::render(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     for (const auto& primitive : primitives) {
         if (!CHECK_M(primitive.material, std::string("[ Mesh::render ] material is nullptr"))) continue;
         const auto& material = *primitive.material;

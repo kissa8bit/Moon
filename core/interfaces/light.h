@@ -62,12 +62,12 @@ public:
     // traced is of the spot lights only so far: off for the others, with a warning
     void setScattering(Scattering value);
     Scattering getScattering() const;
-    virtual const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const = 0;
+    virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
     virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
     // draws the shape its light falls within: the pass has bound the pipeline and all the sets
-    virtual void render(const utils::CommandBuffer& commandBuffer) const = 0;
+    virtual void render(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
     virtual std::optional<math::Frustum> frustum() const { return {}; }

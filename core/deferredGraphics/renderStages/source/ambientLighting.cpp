@@ -75,15 +75,14 @@ void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, V
 }
 
 void Graphics::AmbientLighting::render(const utils::FrameCommandBuffer& commandBuffer) const {
-    const auto resourceIndex = commandBuffer.resourceIndex();
     LightPassPushConst pushConst{ parent.parameters.minAmbientFactor };
     pipeline.pushConstants(commandBuffer, pushConst);
 
     pipeline.bind(commandBuffer);
     pipeline.bindDescriptorSets(commandBuffer, {
-        (*parent.parameters.in.camera)->getDescriptorSet(resourceIndex),
-        parent.descriptorSets.at(resourceIndex.get()),
-        (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex)
+        (*parent.parameters.in.camera)->getDescriptorSet(commandBuffer),
+        parent.descriptorSets.at(commandBuffer),
+        (*parent.parameters.in.medium)->getDescriptorSet(commandBuffer)
     });
     commandBuffer.draw(6);
 }

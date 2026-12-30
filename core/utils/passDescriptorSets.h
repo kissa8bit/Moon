@@ -6,6 +6,7 @@
 
 #include <vulkan.h>
 
+#include "commandBuffer.h"
 #include "vkdefault.h"
 
 namespace moon::utils {
@@ -24,6 +25,8 @@ public:
 
     // the pipelines are made for it
     const vkDefault::DescriptorSetLayout& layout() const;
+    // of the frame, if there is one for each
+    const DescriptorSet& at(const FrameCommandBuffer& commandBuffer) const;
     const DescriptorSet& at(uint32_t index) const;
     void write(uint32_t index, const ShaderResources& resources) const;
 };

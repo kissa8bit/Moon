@@ -54,7 +54,7 @@ struct GltfMesh : public interfaces::Mesh {
         }
     }
 
-    void renderNodeBB(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
+    void renderNodeBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
         for (const auto& [_, box] : boxes) {
             pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
             pipeline.pushConstants(commandBuffer, box);

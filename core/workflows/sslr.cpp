@@ -86,14 +86,12 @@ void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 
 void SSLRGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (!parameters.in.camera || !*parameters.in.camera) return;
-    const auto resourceIndex = commandBuffer.resourceIndex();
-    const auto frameNumber = resourceIndex.get();
 
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         sslr.pipeline.bind(commandBuffer);
-        sslr.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(resourceIndex), sslr.descriptorSets.at(frameNumber) });
+        sslr.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(commandBuffer), sslr.descriptorSets.at(commandBuffer) });
         commandBuffer.draw(6);
     }
 

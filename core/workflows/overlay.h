@@ -39,7 +39,7 @@ protected:
     // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
     utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;
     // the sets 0 and 1 of the frame
-    utils::DescriptorSets passDescriptorSets(utils::ResourceIndex resourceIndex) const;
+    utils::DescriptorSets passDescriptorSets(const utils::FrameCommandBuffer& commandBuffer) const;
 
     // the pipelines and the rest of what the overlay needs; called again by every reset of the graphics
     virtual void createPipelines() = 0;

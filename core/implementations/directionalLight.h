@@ -31,7 +31,7 @@ public:
     void setEnable(bool enable);
     bool isEnable() const;
 
-    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const override { return uniform.at(commandBuffer); }
     void setTransformation(const math::mat4& transformation) override;
 
 private:
@@ -41,7 +41,7 @@ private:
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
-    void render(const utils::CommandBuffer& commandBuffer) const override;
+    void render(const utils::FrameCommandBuffer& commandBuffer) const override;
 };
 
 } // moon::implementations

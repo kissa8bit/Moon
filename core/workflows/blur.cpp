@@ -105,21 +105,20 @@ void GaussianBlur::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 void GaussianBlur::Blur::draw(const utils::FrameCommandBuffer& commandBuffer) const {
     pipeline.pushConstants(commandBuffer, parameters.blurDepth);
     pipeline.bind(commandBuffer);
-    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
+    pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer) });
     commandBuffer.draw(6);
 }
 
 void GaussianBlur::record(const utils::FrameCommandBuffer& commandBuffer){
-    const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if (parameters.enable) {
-        renderPass.begin(commandBuffer, bufferFramebuffers, frameNumber);
+        renderPass.begin(commandBuffer, bufferFramebuffers);
         xblur.draw(commandBuffer);
         renderPass.end(commandBuffer);
     }
 
     // cleared anyway: the frame shows no blur when it is off
-    renderPass.begin(commandBuffer, framebuffers, frameNumber);
+    renderPass.begin(commandBuffer, framebuffers);
     if (parameters.enable) yblur.draw(commandBuffer);
     renderPass.end(commandBuffer);
 }

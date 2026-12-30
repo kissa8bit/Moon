@@ -37,7 +37,7 @@ public:
     virtual ~Camera(){};
 
     CameraMask& cameraMask() { return mask; }
-    virtual const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const = 0;
+    virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
     virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 

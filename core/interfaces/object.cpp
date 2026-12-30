@@ -38,10 +38,10 @@ bool Object::comparePrimitive(uint32_t primitiveIndex) const {
     return !(primitiveIndex < primitive.range.first) && (primitiveIndex < primitive.range.last());
 }
 
-void Object::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
+void Object::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
                     const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     if (pModel) {
-        pModel->render(instanceNumber, commandBuffer, pipeline, descriptorSets, primitiveCount);
+        pModel->render(getInstanceNumber(commandBuffer.resourceIndex()), commandBuffer, pipeline, descriptorSets, primitiveCount);
     }
 }
 

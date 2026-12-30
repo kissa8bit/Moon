@@ -171,7 +171,7 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (color) {
         threshold.pipeline.bind(commandBuffer);
         threshold.pipeline.pushConstants(commandBuffer, parameters.threshold);
-        threshold.pipeline.bindDescriptorSets(commandBuffer, { threshold.descriptorSets.at(frameNumber) });
+        threshold.pipeline.bindDescriptorSets(commandBuffer, { threshold.descriptorSets.at(commandBuffer) });
         dispatch(commandBuffer, parameters.imageInfo.Extent.width, parameters.imageInfo.Extent.height);
         utils::texture::transitionLayout(commandBuffer, color->image(frameNumber),
             VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);

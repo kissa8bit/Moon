@@ -57,8 +57,8 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-utils::DescriptorSets OverlayGraphics::passDescriptorSets(utils::ResourceIndex resourceIndex) const {
-    return { (*parameters->in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(resourceIndex.get()) };
+utils::DescriptorSets OverlayGraphics::passDescriptorSets(const utils::FrameCommandBuffer& commandBuffer) const {
+    return { (*parameters->in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer) };
 }
 
 void OverlayGraphics::create(VkDevice newDevice, const utils::RenderPass& newRenderPass) {

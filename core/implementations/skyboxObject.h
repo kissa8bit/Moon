@@ -21,7 +21,7 @@ public:
     SkyboxObject(const utils::vkDefault::Paths& texturePaths);
     Buffer& change();
 
-    const utils::DescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const override { return uniform.at(resourceIndex); }
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const override { return uniform.at(commandBuffer); }
     void setTransformation(const math::mat4& transformation) override;
 
     static utils::Bindings bindings();

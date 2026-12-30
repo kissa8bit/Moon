@@ -37,7 +37,7 @@ void SpotLight::create(const utils::PhysicalDevice& device, const utils::Command
     uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
 }
 
-void SpotLight::render(const utils::CommandBuffer& commandBuffer) const {
+void SpotLight::render(const utils::FrameCommandBuffer& commandBuffer) const {
     commandBuffer.draw(18);
 }
 

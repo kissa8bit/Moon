@@ -17,7 +17,7 @@ void PointLight::create(const utils::PhysicalDevice& device, const utils::Comman
     uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
 }
 
-void PointLight::render(const utils::CommandBuffer& commandBuffer) const {
+void PointLight::render(const utils::FrameCommandBuffer& commandBuffer) const {
     commandBuffer.draw(kSphereVertexCount);
 }
 

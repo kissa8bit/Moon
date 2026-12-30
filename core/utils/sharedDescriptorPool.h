@@ -5,6 +5,7 @@
 #include <list>
 #include <vector>
 
+#include "commandBuffer.h"
 #include "vkdefault.h"
 
 namespace moon::utils {
@@ -38,7 +39,7 @@ private:
     void addBlock(Kind& kind);
 
 public:
-    // The sets of one owner, they go back to the pool with it.
+    // The sets of one owner, one for each frame. They go back to the pool with it.
     class Sets {
     private:
         DescriptorSets sets;
@@ -53,8 +54,8 @@ public:
         Sets(Sets&& other) noexcept;
         Sets& operator=(Sets&& other) noexcept;
 
-        const DescriptorSet& at(size_t index) const;
-        void write(size_t index, const ShaderResources& resources, uint32_t firstBinding = 0) const;
+        const DescriptorSet& at(const FrameCommandBuffer& commandBuffer) const;
+        void write(uint32_t frame, const ShaderResources& resources, uint32_t firstBinding = 0) const;
     };
 
     SharedDescriptorPool(VkDevice device, uint32_t ownersPerBlock);
