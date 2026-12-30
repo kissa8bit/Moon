@@ -11,6 +11,8 @@ set(SOURCES
 )
 
 set(HEADERS
+    uniformElement.h
+    texturedLight.h
     spotLight.h
     pointLight.h
     directionalLight.h

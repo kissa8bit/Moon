@@ -29,6 +29,10 @@ public:
     DEFAULT_TRANSFORMATIONAL_GETTERS()
 
     virtual interfaces::Object* object() = 0;
+
+protected:
+    // update() gives here where it is now
+    virtual void setTransformation(const math::mat4& transformation) = 0;
 };
 
 }

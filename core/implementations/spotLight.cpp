@@ -21,73 +21,34 @@ interfaces::LightType toLightType(SpotLight::Type type)
 }
 
 SpotLight::SpotLight(Type type)
-    : Light(interfaces::LightMask(toLightType(type)))
+    : TexturedLight(interfaces::LightMask(toLightType(type)))
 {}
-
-void SpotLight::setTexture(const std::filesystem::path& path) {
-    texturePath = path;
-}
-
-void SpotLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
-    commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-        texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, commandBuffer);
-    });
-    texture.destroyCache();
-
-    uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
-}
 
 void SpotLight::render(const utils::FrameCommandBuffer& commandBuffer) const {
     commandBuffer.draw(18);
-}
-
-void SpotLight::update(const utils::FrameCommandBuffer& commandBuffer) {
-    uniform.update(commandBuffer);
-}
-
-SpotLight::Buffer& SpotLight::change() {
-    return uniform.change();
-}
-
-const SpotLight::Buffer& SpotLight::buffer() const {
-    return uniform.data();
 }
 
 void SpotLight::setTransformation(const math::mat4& transformation) {
     change().view = transpose(inverse(transformation));
 }
 
-std::optional<math::Frustum> SpotLight::frustum() const {
-    return math::Frustum::fromViewProj(uniform.data().view * uniform.data().proj);
+math::box SpotLight::worldBoundingBox() const {
+    // the buffer keeps the matrices transposed
+    const auto fromLight = transpose(inverse(buffer().view * buffer().proj));
+    math::box result;
+    for (float x : { -1.0f, 1.0f })
+    for (float y : { -1.0f, 1.0f })
+    for (float z : { 0.0f, 1.0f }) {
+        const math::vec4 corner = fromLight * math::vec4(x, y, z, 1.0f);
+        const math::vec4 point(corner[0] / corner[3], corner[1] / corner[3], corner[2] / corner[3], 1.0f);
+        result.min = math::min(result.min, point);
+        result.max = math::max(result.max, point);
+    }
+    return result;
 }
 
-bool SpotLight::isVisibleFrom(const math::Frustum& cameraFrustum) const {
-    const auto vp_cpp = uniform.data().view * uniform.data().proj;
-    const auto inv_vp = transpose(inverse(vp_cpp));
-
-    const math::vec4 ndcCorners[8] = {
-        {-1, -1, 0, 1}, { 1, -1, 0, 1}, {-1,  1, 0, 1}, { 1,  1, 0, 1},
-        {-1, -1, 1, 1}, { 1, -1, 1, 1}, {-1,  1, 1, 1}, { 1,  1, 1, 1}
-    };
-
-    math::vec4 worldCorners[8];
-    for (int i = 0; i < 8; i++) {
-        const auto wh = inv_vp * ndcCorners[i];
-        const float w = wh[3];
-        worldCorners[i] = { wh[0] / w, wh[1] / w, wh[2] / w, 1.0f };
-    }
-
-    for (const auto& plane : cameraFrustum.planes) {
-        bool allOutside = true;
-        for (const auto& corner : worldCorners) {
-            if (plane[0] * corner[0] + plane[1] * corner[1] + plane[2] * corner[2] + plane[3] >= 0.0f) {
-                allOutside = false;
-                break;
-            }
-        }
-        if (allOutside) return false;
-    }
-    return true;
+bool SpotLight::isVisible(const math::box& worldBox) const {
+    return math::Frustum::fromViewProj(buffer().view * buffer().proj).isVisible(worldBox);
 }
 
 } // moon::implementations

@@ -6,7 +6,7 @@ namespace moon::transformational {
 
 Light& Light::update() {
 	const math::mat4 transformMatrix = m_globalTransformation * convert(convert(m_rotation, m_translation)) * math::scale(m_scaling);
-	light()->setTransformation(transformMatrix);
+	setTransformation(transformMatrix);
 	return *this;
 }
 

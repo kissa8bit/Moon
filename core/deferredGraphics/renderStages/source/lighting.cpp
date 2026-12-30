@@ -1,5 +1,7 @@
 #include "graphics.h"
 
+#include <iostream>
+
 #include <utils/vkdefault.h>
 #include <utils/depthMap.h>
 #include <utils/operations.h>
@@ -79,6 +81,15 @@ void Graphics::Lighting::update(const utils::AttachmentsDatabase& aDatabase)
     }
 }
 
+const utils::Pipeline& Graphics::Lighting::pipelineOf(const interfaces::LightMask& mask) const {
+    const auto& ofScattering = pipelines.at(interfaces::scatteringOf(mask));
+    const auto found = ofScattering.find(mask.type());
+    if (found != ofScattering.end()) return found->second;
+
+    std::cerr << "[ Lighting::pipelineOf ] the lights of this type have no such scattering, going without it" << std::endl;
+    return pipelines.at(interfaces::Scattering::off).at(mask.type());
+}
+
 void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!lightSources) return;
@@ -91,10 +102,7 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
 
         const auto& depthMap = depthMaps->find(lightSource) != depthMaps->end() ? depthMaps->at(lightSource) : depthMaps->at(parameters.in.nullDepthMapKey);
 
-        const auto mask = lightSource->lightMask();
-        const auto type = mask.type();
-
-        const auto& pipeline = pipelines.at(lightSource->getScattering()).at(type);
+        const auto& pipeline = pipelineOf(lightSource->lightMask());
         pipeline.bind(commandBuffer);
         pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
         pipeline.bindDescriptorSets(commandBuffer, {

@@ -12,6 +12,8 @@ class SkyboxObject : public transformational::Object {
 private:
     implementations::SkyboxObject m_object;
 
+    void setTransformation(const math::mat4& transformation) override { m_object.setTransformation(transformation); }
+
 public:
     interfaces::Object* object() override { return dynamic_cast<interfaces::Object*>(&m_object); }
 

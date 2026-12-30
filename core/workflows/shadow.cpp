@@ -105,15 +105,12 @@ void ShadowGraphics::updateScene() {
 }
 
 void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
-    std::optional<math::Frustum> cullFrustum;
-    if (const auto* cam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr) {
-        cullFrustum = cam->frustum();
-    }
+    const interfaces::Camera* cullingCamera = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
 
     for(const auto& [light, depthMap] : *shadow.depthMaps){
         if (!light) continue;
 
-        if (cullFrustum && !light->isVisibleFrom(*cullFrustum)) continue;
+        if (cullingCamera && !cullingCamera->isVisible(light->worldBoundingBox())) continue;
 
         render(commandBuffer, light, framebuffersMap.at(light));
     }
@@ -127,8 +124,6 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
 
     if (const auto lightProps = lightSource->lightMask().property(); parameters.enable && lightProps.has(interfaces::LightProperty::enableShadow))
     {
-        const auto lightFrustum = lightSource->frustum();
-
         const utils::Pipeline* boundPipeline = nullptr;
         for (const auto& object : *shadow.objects) {
             if (!object) continue;
@@ -139,7 +134,7 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
 
             const auto* pipeline = shadow.pipelines.find(*object);
             if (!pipeline) continue;
-            if (lightFrustum && !lightFrustum->isVisible(object->worldBoundingBox())) continue;
+            if (!lightSource->isVisible(object->worldBoundingBox())) continue;
 
             // the objects of one kind mostly go one after another
             if (boundPipeline != pipeline) {

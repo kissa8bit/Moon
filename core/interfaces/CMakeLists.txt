@@ -17,6 +17,7 @@ set(HEADERS
     model.h
     object.h
     objectShaders.h
+    sceneElement.h
     workflow.h
     masksGeneration.h
 )

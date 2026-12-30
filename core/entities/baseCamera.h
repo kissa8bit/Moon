@@ -13,6 +13,8 @@ class BaseCamera : public transformational::Camera
 private:
     implementations::BaseCamera m_camera;
 
+    void setTransformation(const math::mat4& transformation) override { m_camera.setTransformation(transformation); }
+
 public:
     interfaces::Camera* camera() override { return dynamic_cast<interfaces::Camera*>(&m_camera); }
 

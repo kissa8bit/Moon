@@ -335,16 +335,31 @@ void DeferredGraphics::updateParameters() {
     }
 }
 
+std::vector<bool> DeferredGraphics::visibility() const {
+    const auto isSeen = [camera = params.cullingCamera](const math::box& worldBox) { return !camera || camera->isVisible(worldBox); };
+
+    std::vector<bool> result;
+    for (const auto* object : objects) {
+        const auto worldBox = object->worldBoundingBox();
+        result.push_back(isSeen(worldBox));
+        for (const auto& [light, _] : depthMaps) {
+            if (light) result.push_back(light->isVisible(worldBox));
+        }
+    }
+    for (const auto& [light, _] : depthMaps) {
+        if (light) result.push_back(isSeen(light->worldBoundingBox()));
+    }
+    return result;
+}
+
 utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) {
     updateParameters();
 
-    if (params.cullingCamera) {
-        const auto vp = params.cullingCamera->viewProj();
-        if (vp != prevCullingViewProj) {
-            requestUpdate(Names::MainGraphics::name);
-            requestUpdate(Names::Shadow::name);
-            prevCullingViewProj = vp;
-        }
+    // the passes leave out what is not seen
+    if (auto current = visibility(); current != recordedVisibility) {
+        recordedVisibility = std::move(current);
+        requestUpdate(Names::MainGraphics::name);
+        requestUpdate(Names::Shadow::name);
     }
 
     const auto& copying = copyCommandBuffers[resourceIndex];
@@ -446,7 +461,7 @@ void DeferredGraphics::bind(interfaces::Light* lightSource){
         return;
     }
 
-    lightSource->create(*link.device, commandPool, link.resourceCount);
+    lightSource->create(*link.device, link.resourceCount);
     lights.push_back(lightSource);
 
     if (depthMaps.find(lightSource) == depthMaps.end()) {
@@ -490,7 +505,7 @@ void DeferredGraphics::bind(interfaces::Object* object){
         return;
     }
 
-    object->create(*link.device, commandPool, link.resourceCount);
+    object->create(*link.device, link.resourceCount);
     objects.push_back(object);
 
     requestUpdate(Names::Shadow::name);

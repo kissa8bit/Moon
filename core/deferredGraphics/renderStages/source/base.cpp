@@ -135,8 +135,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     constexpr uint32_t firstPrimitiveIndex = 1;
     uint32_t primitiveCount = firstPrimitiveIndex;
 
-    const interfaces::Camera* cullCam = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
-    const auto cullFrustum = cullCam ? std::optional<math::Frustum>(cullCam->frustum()) : std::nullopt;
+    const interfaces::Camera* cullingCamera = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
 
     const utils::Pipeline* boundPipeline = nullptr;
     for(const auto& object: *objects){
@@ -146,7 +145,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
         const auto* pipeline = pipelines.find(*object);
         if (!pipeline) continue;
 
-        if (cullFrustum && !cullFrustum->isVisible(object->worldBoundingBox())) continue;
+        if (cullingCamera && !cullingCamera->isVisible(object->worldBoundingBox())) continue;
 
         // the objects of one kind mostly go one after another
         if (boundPipeline != pipeline) {

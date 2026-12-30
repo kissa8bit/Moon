@@ -1,10 +1,18 @@
 #include "light.h"
 
-#include <utils/operations.h>
-
-#include <iostream>
-
 namespace moon::interfaces {
+
+Scattering scatteringOf(const LightMask& mask) {
+    const auto property = mask.property();
+    if (property.has(LightProperty::tracedScattering)) return Scattering::traced;
+    if (property.has(LightProperty::simpleScattering)) return Scattering::simple;
+    return Scattering::off;
+}
+
+void setScattering(LightMask& mask, Scattering scattering) {
+    mask.set(LightProperty::simpleScattering, scattering == Scattering::simple);
+    mask.set(LightProperty::tracedScattering, scattering == Scattering::traced);
+}
 
 Light::Light(LightMask lightMask)
     : mask(lightMask)
@@ -16,19 +24,6 @@ LightMask& Light::lightMask() {
 
 const LightMask& Light::lightMask() const {
     return mask;
-}
-
-void Light::setScattering(Scattering value) {
-    const bool spot = mask.type().has(LightType::spotCircle) || mask.type().has(LightType::spotSquare);
-    if (value == Scattering::traced && !spot) {
-        std::cerr << "[ Light::setScattering ] the lights of this type have no traced scattering yet, going without it" << std::endl;
-        value = Scattering::off;
-    }
-    scattering = value;
-}
-
-Scattering Light::getScattering() const {
-    return scattering;
 }
 
 utils::Bindings Light::bindings() {

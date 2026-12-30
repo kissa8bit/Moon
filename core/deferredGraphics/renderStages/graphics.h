@@ -125,6 +125,8 @@ private:
         std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments() const;
         void createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
 
+        const utils::Pipeline& pipelineOf(const interfaces::LightMask& mask) const;
+
         void createDescriptors(VkDevice device);
         void create(VkDevice device, const utils::RenderPass& renderPass);
         void update(const utils::AttachmentsDatabase& aDatabase);

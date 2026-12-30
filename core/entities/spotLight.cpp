@@ -6,13 +6,10 @@ SpotLight::SpotLight(const Coloring& coloring, const Props& props, implementatio
 	: transformational::Light(), m_light(type), m_fov(props.fov), m_aspect(props.aspect), m_far(props.farPlane)
 {
 	setDrop(props.drop).setPower(props.power).setInnerFraction(props.innerFraction).setExponent(props.exponent)
-		.setColor(coloring.uniformColor).setProjectionMatrix(math::perspective(m_fov, m_aspect, kNear, m_far));
+		.setColor(coloring.uniformColor).setProjectionMatrix(math::perspective(m_fov, m_aspect, kNear, m_far))
+		.setEnableShadow(props.enableShadow).setScattering(props.scattering);
 
 	m_light.setTexture(coloring.texturePath);
-	interfaces::LightProperty properties;
-	properties.set(interfaces::LightProperty::enableShadow, props.enableShadow);
-	m_light.lightMask().set(properties, true);
-	m_light.setScattering(props.scattering);
 }
 
 #define SpotLightSetter(field, v)		\
@@ -58,12 +55,12 @@ SpotLight& SpotLight::setEnableShadow(bool enable) {
 }
 
 SpotLight& SpotLight::setScattering(interfaces::Scattering scattering) {
-	m_light.setScattering(scattering);
+	interfaces::setScattering(m_light.lightMask(), scattering);
 	return *this;
 }
 
 bool SpotLight::getEnableShadow()     { return m_light.lightMask().property().has(interfaces::LightProperty::enableShadow); }
-interfaces::Scattering SpotLight::getScattering() { return m_light.getScattering(); }
+interfaces::Scattering SpotLight::getScattering() { return interfaces::scatteringOf(m_light.lightMask()); }
 
 SpotLight& SpotLight::setFov(float fov) {
 	m_fov = fov;

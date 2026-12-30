@@ -13,6 +13,8 @@ class PointLight : public transformational::Light {
 private:
     implementations::PointLight m_light;
 
+    void setTransformation(const math::mat4& transformation) override { m_light.setTransformation(transformation); }
+
 public:
     interfaces::Light* light() override { return dynamic_cast<interfaces::Light*>(&m_light); }
 

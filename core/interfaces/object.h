@@ -5,15 +5,11 @@
 
 #include <vector.h>
 
-#include <utils/commandPool.h>
 #include <utils/pipeline.h>
-#include <utils/vkdefault.h>
-#include <utils/device.h>
-#include <utils/buffer.h>
-#include <utils/types.h>
 
 #include "model.h"
 #include "masksGeneration.h"
+#include "sceneElement.h"
 
 namespace moon::interfaces {
 
@@ -60,7 +56,7 @@ inline ObjectType objectTypeFromVertexType(Model::VertexType type)
 }
 
 // The application adds objects of its own as heirs of this class: with the type custom and shaders, see shaders().
-class Object {
+class Object : public SceneElement {
 protected:
 	ObjectMask mask{};
 
@@ -72,8 +68,6 @@ public:
 	Object() = default;
 	Object(ObjectMask objectMask, Model* model = nullptr, const Range& instanceRange = { 0,1 });
 
-	virtual ~Object() = default;
-
 	Model* model();
 	const Model* model() const;
 	uint32_t getInstanceNumber(utils::ResourceIndex resourceIndex) const;
@@ -83,10 +77,6 @@ public:
 	const ObjectMask& objectMask() const;
 	Range& primitiveRange();
 	bool comparePrimitive(uint32_t primitiveIndex) const;
-	virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
-
-	virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
-	virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
 	// Of a custom object: how it is drawn. One description for all the objects of a class, it stays where it is as long
 	// as the graphics: the pipelines are made and found by it.
@@ -96,7 +86,7 @@ public:
 	virtual void render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
 		const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const;
 
-	virtual void setTransformation(const math::mat4& transformation) = 0;
+	// empty - it is always drawn
 	virtual math::box worldBoundingBox() const { return {}; }
 };
 

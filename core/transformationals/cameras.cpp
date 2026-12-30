@@ -6,7 +6,7 @@ namespace moon::transformational {
 
 Camera& Camera::update() {
 	const math::mat4 transformMatrix = m_globalTransformation * convert(convert(m_rotation, m_translation));
-	camera()->setTransformation(transformMatrix);
+	setTransformation(transformMatrix);
     return *this;
 }
 

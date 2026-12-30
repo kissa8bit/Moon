@@ -30,6 +30,10 @@ public:
     DEFAULT_TRANSFORMATIONAL_ROTATE_XY_DECL(Camera)
 
     virtual interfaces::Camera* camera() = 0;
+
+protected:
+    // update() gives here where it is now
+    virtual void setTransformation(const math::mat4& transformation) = 0;
 };
 
 }

@@ -1,18 +1,15 @@
 #ifndef MOON_INTERFACES_LIGHT_H
 #define MOON_INTERFACES_LIGHT_H
 
-#include <optional>
 #include <vector>
 #include <unordered_map>
 
-#include <utils/commandPool.h>
-#include <utils/vkdefault.h>
-#include <utils/device.h>
 #include <utils/depthMap.h>
 
 #include <math/linearAlgebra.h>
 
 #include "masksGeneration.h"
+#include "sceneElement.h"
 
 namespace moon::interfaces {
 
@@ -30,48 +27,41 @@ FLAG_GENERATOR(LightType, LightType_Value)
 	enum Value : uint32_t {			    \
 		non = 0x0,					    \
 		enableShadow = 1ul << 0,		\
+		simpleScattering = 1ul << 1,	\
+		tracedScattering = 1ul << 2,	\
 	};
 FLAG_GENERATOR(LightProperty, LightProperty_Value)
 #undef LightProperty_Value
 
 MASK_GENERATOR(LightMask, LightType, LightProperty)
 
-// how the air on the way scatters the light towards the eye
-// the shaders know them by these numbers, see defines.glsl
+// How the air on the way scatters the light towards the eye, one of the ways: the mask keeps it as a property.
+// The shaders know them by these numbers, see defines.glsl
 enum class Scattering {
     off,
     simple,     // by the medium of the scene, in the pass of the light itself; as if nothing cast shadows in the air
-    traced      // by steps along the ray, through the shadow map, see Parameters::scatteringSteps
+    traced      // by steps along the ray, through the shadow map, see Parameters::scatteringSteps; of the spot lights only so far
 };
+Scattering scatteringOf(const LightMask& mask);
+void setScattering(LightMask& mask, Scattering scattering);
 
-class Light
-{
-private:
-    Scattering scattering{ Scattering::off };
-
+class Light : public SceneElement {
 protected:
     LightMask mask{};
 
 public:
     Light(LightMask lightMask);
 
-    virtual ~Light() = default;
-
     LightMask& lightMask();
     const LightMask& lightMask() const;
-    // traced is of the spot lights only so far: off for the others, with a warning
-    void setScattering(Scattering value);
-    Scattering getScattering() const;
-    virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
-    virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
-    virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
     // draws the shape its light falls within: the pass has bound the pipeline and all the sets
     virtual void render(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
-    virtual void setTransformation(const math::mat4& transformation) = 0;
-    virtual std::optional<math::Frustum> frustum() const { return {}; }
-    virtual bool isVisibleFrom(const math::Frustum&) const { return true; }
+    // of the space it lights; empty - it has no end
+    virtual math::box worldBoundingBox() const { return {}; }
+    // whether any of the box may be lit: what is not gives no shadow
+    virtual bool isVisible(const math::box&) const { return true; }
 
     static utils::Bindings bindings();
 };

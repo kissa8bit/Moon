@@ -195,11 +195,14 @@ private:
     PostProcessingParameters postProcessingParams;
     PostProcessing postProcessing;
 
-    math::mat4 prevCullingViewProj{};
+    // what the commands have been recorded by, see visibility()
+    std::vector<bool> recordedVisibility;
 
     void createGraphicsPasses();
     void createStages();
     void updateParameters();
+    // of the objects by the culling camera and by each of the lights with shadows, and of these lights by the camera
+    std::vector<bool> visibility() const;
 
     utils::Semaphores prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores) override;
     void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;

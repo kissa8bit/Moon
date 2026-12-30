@@ -38,7 +38,7 @@ interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, c
 }
 
 BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount)
-    :   interfaces::Object(
+    :   UniformElement(
             interfaces::ObjectMask(
                 interfaces::objectTypeFromVertexType(model ? model->vertexType() : interfaces::Model::VertexType{}),
                 interfaces::ObjectProperty::enable),
@@ -47,16 +47,8 @@ BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_
         )
 {}
 
-void BaseObject::update(const utils::FrameCommandBuffer& commandBuffer) {
-    uniform.update(commandBuffer);
-}
-
-void BaseObject::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
+void BaseObject::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
     uniform.create(device, utils::DescriptorPoolType::Objects, bindings(), imageCount);
-}
-
-BaseObject::Buffer& BaseObject::change() {
-    return uniform.change();
 }
 
 void BaseObject::setTransformation(const math::mat4& transformation) {
@@ -69,7 +61,7 @@ math::box BaseObject::worldBoundingBox() const {
     const auto& local = m->boundingBox();
     if (local.min[0] > local.max[0]) return {};
     // the buffer keeps transpose(T)
-    const auto worldMatrix = math::transpose(uniform.data().modelMatrix);
+    const auto worldMatrix = math::transpose(buffer().modelMatrix);
     math::box result;
     for (int i = 0; i < 2; i++)
     for (int j = 0; j < 2; j++)

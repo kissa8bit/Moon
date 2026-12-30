@@ -1,50 +1,18 @@
 #ifndef MOON_INTERFACES_CAMERA_H
 #define MOON_INTERFACES_CAMERA_H
 
-#include <utils/commandBuffer.h>
-#include <utils/vkdefault.h>
-#include <utils/buffer.h>
-#include <utils/device.h>
-#include <utils/types.h>
-
 #include <math/linearAlgebra.h>
 
-#include "masksGeneration.h"
+#include "sceneElement.h"
 
 namespace moon::interfaces {
 
-#define CameraType_Value				\
-	enum Value : uint32_t {		        \
-        base = 1ul << 0,				\
-	};
-FLAG_GENERATOR(CameraType, CameraType_Value)
-#undef CameraType_Value
-
-#define CameraProperty_Value			\
-	enum Value : uint32_t {			    \
-		non = 0x0,					    \
-	};
-FLAG_GENERATOR(CameraProperty, CameraProperty_Value)
-#undef CameraProperty_Value
-
-MASK_GENERATOR(CameraMask, CameraType, CameraProperty)
-
-class Camera{
-protected:
-    CameraMask mask{};
-
+class Camera : public SceneElement {
 public:
-    virtual ~Camera(){};
-
-    CameraMask& cameraMask() { return mask; }
-    virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
-    virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
-    virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
-
-    virtual void setTransformation(const math::mat4& transformation) = 0;
+    // of the image it is drawn into, in pixels
     virtual void setViewport(float width, float height) = 0;
-    virtual math::Frustum frustum() const = 0;
-    virtual math::mat4 viewProj() const = 0;
+    // whether any of the box may be seen; what has no box gives an empty one and is always seen
+    virtual bool isVisible(const math::box& worldBox) const = 0;
 
     static utils::Bindings bindings();
 };

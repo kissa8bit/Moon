@@ -28,7 +28,7 @@ PointLight& PointLight::setDrop(float drop) {
 }
 
 PointLight& PointLight::setScattering(interfaces::Scattering scattering) {
-    m_light.setScattering(scattering);
+    interfaces::setScattering(m_light.lightMask(), scattering);
     return *this;
 }
 
@@ -36,6 +36,6 @@ math::vec4 PointLight::getColor()  const { return m_light.buffer().color; }
 float PointLight::getRadius()      const { return m_light.buffer().props.radius; }
 float PointLight::getPower()       const { return m_light.buffer().props.powerFactor; }
 float PointLight::getDrop()        const { return m_light.buffer().props.dropFactor; }
-interfaces::Scattering PointLight::getScattering() const { return m_light.getScattering(); }
+interfaces::Scattering PointLight::getScattering() const { return interfaces::scatteringOf(m_light.lightMask()); }
 
 } // moon::entities
