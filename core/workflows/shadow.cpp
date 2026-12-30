@@ -62,7 +62,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
 
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(0, nullptr);
 
-    auto pipelineLayout = shaders.createPipelineLayout(device, { lightDescriptorSetLayout });
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Light::bindings() }), shaders.pushConstantSize);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -84,10 +84,6 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void ShadowGraphics::createDescriptors() {
-    shadow.lightDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Light::bindings());
-}
-
 void ShadowGraphics::createPipelines() {
     shadow.create(interfaces::ObjectType::animated, {{utils::ShaderType::Vertex, "shadow/shadowMapVert.spv"}}, device, renderPass);
     shadow.create(interfaces::ObjectType::simple, {{utils::ShaderType::Vertex, "shadow/shadowMapSimpleVert.spv"}}, device, renderPass);
@@ -96,7 +92,6 @@ void ShadowGraphics::createPipelines() {
 
 void ShadowGraphics::create(utils::AttachmentsDatabase&) {
     renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
-    createDescriptors();
     createPipelines();
     for (auto& [light, depthMap] : *shadow.depthMaps) {
         if(!light) continue;

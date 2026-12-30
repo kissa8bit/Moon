@@ -29,8 +29,7 @@ private:
         const interfaces::Objects* objects{ nullptr };
         interfaces::DepthMaps* depthMaps{ nullptr };
 
-        interfaces::ObjectPipelines             pipelines;
-        utils::vkDefault::DescriptorSetLayout   lightDescriptorSetLayout;   // before the pipelines
+        interfaces::ObjectPipelines pipelines;
 
         Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, interfaces::DepthMaps* depthMaps)
             : parameters(parameters), objects(objects), depthMaps(depthMaps) {};
@@ -45,7 +44,6 @@ private:
 
     void render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
     void updateFramebuffers();
-    void createDescriptors();
     void createPipelines();
 
 public:

@@ -6,6 +6,7 @@
 #include <utils/vkdefault.h>
 #include <utils/attachments.h>
 #include <utils/buffer.h>
+#include <utils/device.h>
 #include <utils/renderPass.h>
 
 #include <cudaRayTracing/math/box.h>
@@ -47,7 +48,7 @@ private:
 public:
     BoundingBoxGraphics() = default;
 
-    void create(VkPhysicalDevice physicalDevice, VkDevice device, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath);
+    void create(const utils::PhysicalDevice& device, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath);
     void update(moon::utils::ResourceIndex resourceIndex);
     void render(const moon::utils::FrameCommandBuffer& commandBuffer) const;
 

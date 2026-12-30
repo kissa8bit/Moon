@@ -44,7 +44,7 @@ void PlyModel::destroyCache() {
     cache = Cache();
 }
 
-bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, const utils::CommandBuffer& commandBuffer) {
+bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
     std::ifstream file_stream(filename, std::ios::binary);
     tinyply::PlyFile file;
 
@@ -105,7 +105,7 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, const u
         }
     }
 
-    const auto& emptyTex = textures[-1] = utils::Texture::createEmpty(physicalDevice, commandBuffer);
+    const auto& emptyTex = textures[-1] = utils::Texture::createEmpty(device, commandBuffer);
     material().baseColor.texture = &emptyTex;
     material().metallicRoughness.texture = &emptyTex;
     material().normal.texture = &emptyTex;
@@ -118,68 +118,54 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& physicalDevice, const u
         interfaces::Primitive({0, (uint32_t)host.indices.size()}, {0, (uint32_t)host.vertices.size()}, &material(), bb)
     );
 
-    const auto& device = physicalDevice.device();
-    utils::createDeviceBuffer(physicalDevice, device, commandBuffer, host.vertices.size() * sizeof(decltype(host.vertices)::value_type), host.vertices.data(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, cache.vertices, vertices);
+    vertices = utils::createDeviceBuffer(device, commandBuffer, host.vertices, utils::Buffer::vertices, cache.vertices);
     if (!host.indices.empty()) {
-        utils::createDeviceBuffer(physicalDevice, device, commandBuffer, host.indices.size() * sizeof(decltype(host.indices)::value_type), host.indices.data(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, cache.indices, indices);
+        indices = utils::createDeviceBuffer(device, commandBuffer, host.indices, utils::Buffer::indices, cache.indices);
     }
 
-    dummy.skeleton.deviceBuffer = utils::vkDefault::Buffer(physicalDevice, device, sizeof(math::mat4), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    dummy.skeleton.deviceBuffer = utils::Buffer(device, sizeof(math::mat4), utils::Buffer::uniform, utils::Buffer::Place::host);
     utils::Memory::instance().nameMemory(dummy.skeleton.deviceBuffer, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", plyModel::loadFromFile, uniformBuffer");
     dummy.skeleton.deviceBuffer.copy(&dummy.skeleton.hostBuffer);
 
-    dummy.morphWeights.deviceBuffer = utils::vkDefault::Buffer(physicalDevice, device, sizeof(uint32_t) * 4, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    dummy.morphWeights.deviceBuffer = utils::Buffer(device, sizeof(uint32_t) * 4, utils::Buffer::uniform, utils::Buffer::Place::host);
     dummy.morphWeights.deviceBuffer.copy(&dummy.morphWeights.hostBuffer);
 
     interfaces::MorphDeltas::Header morphDeltasHeader{};
-    mesh.primitives.back().morphDeltas.deviceBuffer = utils::vkDefault::Buffer(physicalDevice, device, sizeof(interfaces::MorphDeltas::Header), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    mesh.primitives.back().morphDeltas.deviceBuffer = utils::Buffer(device, sizeof(interfaces::MorphDeltas::Header), utils::Buffer::storage, utils::Buffer::Place::host);
     mesh.primitives.back().morphDeltas.deviceBuffer.copy(&morphDeltasHeader);
 
     return true;
 }
 
-void PlyModel::createDescriptors(VkDevice device) {
-    skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Skeleton::bindings());
-    materialDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Material::bindings());
-    morphWeightsDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::MorphWeights::bindings());
-    morphDeltasDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::MorphDeltas::bindings());
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &materialDescriptorSetLayout, &skeletonDescriptorSetLayout, &morphWeightsDescriptorSetLayout, &morphDeltasDescriptorSetLayout }, 1);
-
-    dummy.skeleton.createDescriptorSet(descriptorPool, skeletonDescriptorSetLayout);
-    dummy.morphWeights.createDescriptorSet(descriptorPool, morphWeightsDescriptorSetLayout);
-    material().createDescriptorSet(descriptorPool, materialDescriptorSetLayout);
-    mesh.primitives.back().morphDeltas.createDescriptorSet(descriptorPool, morphDeltasDescriptorSetLayout);
+void PlyModel::createDescriptors(const utils::Device& device) {
+    dummy.skeleton.createDescriptors(device);
+    dummy.morphWeights.createDescriptors(device);
+    material().createDescriptors(device);
+    mesh.primitives.back().morphDeltas.createDescriptors(device);
 }
 
 void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool)
 {
-    if(
-        CHECK_M(VkPhysicalDevice(device), "[ PlyModel::create ] VkPhysicalDevice is VK_NULL_HANDLE") &&
-        CHECK_M(VkDevice(device.device()), "[ PlyModel::create ] VkDevice is VK_NULL_HANDLE")
-    ) {
-        bool loaded = false;
-        commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-            loaded = loadFromFile(device, commandBuffer);
-        });
-        if (loaded) {
-            createDescriptors(device.device());
-        }
-    }
+    bool loaded = false;
+    commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
+        loaded = loadFromFile(device, commandBuffer);
+    });
     destroyCache();
+    if (loaded) createDescriptors(device.device());
 }
 
 void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     commandBuffer.bindVertexBuffer(vertices);
     if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     auto descriptors = descriptorSets;
-    descriptors.push_back(dummy.skeleton.descriptorSet);
-    descriptors.push_back(dummy.morphWeights.descriptorSet);
+    descriptors.push_back(dummy.skeleton.descriptors.at(commandBuffer));
+    descriptors.push_back(dummy.morphWeights.descriptors.at(commandBuffer));
     mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
 }
 
 void PlyModel::renderBB(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     auto descriptors = descriptorSets;
-    descriptors.push_back(dummy.skeleton.descriptorSet);
+    descriptors.push_back(dummy.skeleton.descriptors.at(commandBuffer));
     mesh.renderBB(commandBuffer, pipeline, descriptors);
 }
 

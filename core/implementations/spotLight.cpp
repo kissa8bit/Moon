@@ -30,7 +30,7 @@ void SpotLight::setTexture(const std::filesystem::path& path) {
 
 void SpotLight::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-        texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, device.device(), commandBuffer);
+        texture = texturePath.empty() ? utils::Texture::createEmpty(device, commandBuffer) : utils::Texture(texturePath, device, commandBuffer);
     });
     texture.destroyCache();
 

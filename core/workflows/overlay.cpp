@@ -6,8 +6,6 @@
 namespace moon::workflows {
 
 void OverlayGraphics::createDescriptors() {
-    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
-
     // the depth and what it reads besides
     const utils::Bindings bindings(1 + reads().size(), { utils::Binding::texture, utils::Binding::fragment });
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters->imageInfo.Count);
@@ -32,7 +30,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
     const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = { over, over };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    auto pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSets.layout() });
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Fragment));

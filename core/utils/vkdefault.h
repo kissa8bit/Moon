@@ -13,6 +13,8 @@
 #include "operations.h"
 #include "queueFamily.h"
 
+namespace moon::utils { class PhysicalDevice; }
+
 namespace moon::utils::vkDefault {
 
 struct ImageInfo {
@@ -90,6 +92,8 @@ public:
 		VkDevice device,
 		const std::vector<VkDescriptorSetLayout>& descriptorSetLayouts,
 		const std::vector<VkPushConstantRange>& pushConstantRange = {});
+	// the sets by their bindings, in order; the constants are seen by all the shaders
+	PipelineLayout(VkDevice device, const std::vector<Bindings>& sets, uint32_t pushConstantSize);
 };
 
 using PipelineLayoutMap = std::unordered_map<MaskType, utils::vkDefault::PipelineLayout>;
@@ -300,7 +304,6 @@ public:
 	DescriptorPool(const VkDevice& device, const std::vector<const vkDefault::DescriptorSetLayout*>& descriptorSetLayouts, const uint32_t descriptorsCount);
 	DescriptorPool(const VkDevice& device, const VkDescriptorPoolCreateInfo& poolInfo);
 	DescriptorSets allocateDescriptorSets(const vkDefault::DescriptorSetLayout& descriptorSetLayout, const uint32_t& descriptorSetCount);
-	DescriptorSet allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout);
 };
 
 class ImageView {
@@ -345,6 +348,23 @@ public:
 };
 
 class Buffer {
+public:
+	// what it is for, a sum of these
+	enum Usage : uint32_t {
+		vertices = 1,
+		indices = 2,
+		uniform = 4,
+		storage = 8,
+		indirect = 16,		// the arguments of a drawing, see CommandBuffer::drawIndirect
+		copySource = 32,
+		copyTarget = 64
+	};
+	enum class Place {
+		host,		// the host writes it, the shaders read it from there
+		device,		// the device alone sees it, it is filled by copying
+		shared		// of the device and seen by the host: a phone has no other, a desktop has enough of it
+	};
+
 private:
 	constexpr static VkDeviceSize maxsize = std::numeric_limits<VkDeviceSize>::max();
 
@@ -358,12 +378,7 @@ private:
 	VKDEFAULT_INIT_DESCRIPTOR(Buffer, VkBuffer);
 
 public:
-	Buffer(
-		VkPhysicalDevice                physicalDevice,
-		VkDevice                        device,
-		VkDeviceSize                    size,
-		VkBufferUsageFlags              usage,
-		VkMemoryPropertyFlags           properties);
+	Buffer(const PhysicalDevice& device, size_t size, uint32_t usage, Place place);
 
 	void copy(const void* data, VkDeviceSize offset = 0, VkDeviceSize size = maxsize);
 	size_t size() const;

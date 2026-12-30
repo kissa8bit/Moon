@@ -85,18 +85,18 @@ void BoundingBoxGraphics::createDescriptors(){
     }
 }
 
-void BoundingBoxGraphics::create(VkPhysicalDevice physicalDevice, VkDevice device, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath){
+void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath){
     if(!enable) return;
 
-    this->physicalDevice = physicalDevice;
-    this->device = device;
+    physicalDevice = newDevice;
+    device = newDevice.device();
     this->image = image;
     vertShaderPath = shadersPath / "cudaBoundingBox/boundingBoxVert.spv";
     fragShaderPath = shadersPath / "cudaBoundingBox/boundingBoxFrag.spv";
 
     cameraBuffers.resize(image.Count);
     for(auto& buffer: cameraBuffers) {
-        buffer = utils::vkDefault::Buffer(physicalDevice, device, sizeof(CameraBuffer), VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        buffer = utils::Buffer(newDevice, sizeof(CameraBuffer), utils::Buffer::uniform | utils::Buffer::copySource, utils::Buffer::Place::host);
     }
 
     createAttachments();

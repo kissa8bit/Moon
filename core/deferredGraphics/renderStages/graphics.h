@@ -72,9 +72,8 @@ private:
         LayerIndex layerIndex{ 0 };
         const interfaces::Objects* objects{ nullptr };
 
-        interfaces::ObjectPipelines             pipelines;
-        utils::vkDefault::DescriptorSetLayout   cameraDescriptorSetLayout;  // set 0
-        utils::PassDescriptorSets               descriptorSets;             // set 1, see shaders/base/gbuffer.glsl
+        interfaces::ObjectPipelines pipelines;
+        utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/base/gbuffer.glsl; set 0 is that of the camera
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 

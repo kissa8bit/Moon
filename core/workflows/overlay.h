@@ -33,8 +33,7 @@ protected:
     const OverlayParameters* parameters{ nullptr };
     VkDevice device{ VK_NULL_HANDLE };
 
-    utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;    // set 0
-    utils::PassDescriptorSets descriptorSets;                           // set 1: the depth of the scene at 0, then the images of reads()
+    utils::PassDescriptorSets descriptorSets;   // set 1: the depth of the scene at 0, then the images of reads(); set 0 is that of the camera
 
     // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
     utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;

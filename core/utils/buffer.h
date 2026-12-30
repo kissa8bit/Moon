@@ -14,7 +14,13 @@ namespace moon::utils {
 using Buffer = vkDefault::Buffer;
 using Buffers = std::vector<Buffer>;
 
-void createDeviceBuffer(VkPhysicalDevice physicalDevice, VkDevice device, VkCommandBuffer commandBuffer, size_t bufferSize, const void* data, VkBufferUsageFlagBits usage, Buffer& cache, Buffer& deviceLocal);
+// A buffer of the device with the data in it, once the commands are done; the cache is what they copy from.
+Buffer createDeviceBuffer(const PhysicalDevice& device, const CommandBuffer& commandBuffer, const void* data, size_t size, uint32_t usage, Buffer& cache);
+
+template<typename T>
+Buffer createDeviceBuffer(const PhysicalDevice& device, const CommandBuffer& commandBuffer, const std::vector<T>& data, uint32_t usage, Buffer& cache) {
+    return createDeviceBuffer(device, commandBuffer, data.data(), data.size() * sizeof(T), usage, cache);
+}
 
 // Data the host changes and the shaders read, a buffer for each frame: a frame takes them anew only when they have changed.
 class UniformBuffer {

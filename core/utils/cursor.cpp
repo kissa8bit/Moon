@@ -7,13 +7,8 @@
 
 namespace moon::utils {
 
-void Cursor::create(VkPhysicalDevice physicalDevice, VkDevice device) {
-    buffer = utils::vkDefault::Buffer(
-        physicalDevice,
-        device,
-        sizeof(CursorBuffer),
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+void Cursor::create(const PhysicalDevice& device) {
+    buffer = Buffer(device, sizeof(CursorBuffer), Buffer::storage, Buffer::Place::host);
 }
 
 void Cursor::update(const float& x, const float& y) {

@@ -15,10 +15,7 @@ struct GltfMorphWeight : public interfaces::MorphWeights {
     GltfMorphWeight() = default;
     GltfMorphWeight(const utils::PhysicalDevice& device, uint32_t morphTargetCount) {
         const size_t bufferSize = sizeof(uint32_t) * 4 + sizeof(float) * morphTargetCount;
-        deviceBuffer = utils::vkDefault::Buffer(
-            device, device.device(), bufferSize,
-            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        deviceBuffer = utils::Buffer(device, bufferSize, utils::Buffer::uniform, utils::Buffer::Place::host);
         moon::utils::Memory::instance().nameMemory(deviceBuffer,
             std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", GltfMorphWeight::GltfMorphWeight, deviceBuffer");
         hostBuffer.count = morphTargetCount;

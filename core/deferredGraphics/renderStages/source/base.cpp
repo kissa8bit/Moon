@@ -24,7 +24,6 @@ void Graphics::Base::createDescriptors(VkDevice device) {
         { utils::Binding::texture, utils::Binding::fragment }
     };
 
-    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
@@ -87,7 +86,7 @@ utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& 
     };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    auto pipelineLayout = shaders.createPipelineLayout(device, { cameraDescriptorSetLayout, descriptorSets.layout() });
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});

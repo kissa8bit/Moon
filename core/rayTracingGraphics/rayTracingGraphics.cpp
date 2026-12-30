@@ -24,12 +24,7 @@ RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const mo
 
     host.resize(imageInfo.Extent.width * imageInfo.Extent.height);
 
-    hostDevice = utils::vkDefault::Buffer(
-        phDevice,
-        phDevice.device(),
-        sizeof(uint32_t) * host.size(),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    hostDevice = utils::Buffer(phDevice, sizeof(uint32_t) * host.size(), utils::Buffer::copySource, utils::Buffer::Place::host);
 
     device = utils::Attachments(
         phDevice,
@@ -105,7 +100,7 @@ void RayTracingGraphics::reset()
 
     moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT};
     std::string bbId = "bb";
-    bbGraphics.create(*link.device, link.device->device(), bbInfo, shadersPath);
+    bbGraphics.create(*link.device, bbInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
 
     RayTracingLinkParameters linkParams;

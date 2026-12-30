@@ -116,6 +116,7 @@ Device::Device(VkPhysicalDevice physicalDevice, const PhysicalDevice::Properties
     addDescriptorPool(DescriptorPoolType::Lights, 8);
     addDescriptorPool(DescriptorPoolType::Cameras, 1);
     addDescriptorPool(DescriptorPoolType::Mediums, 2);
+    addDescriptorPool(DescriptorPoolType::Models, 64);
     addDescriptorPool(DescriptorPoolType::DepthMaps, 4);
 }
 

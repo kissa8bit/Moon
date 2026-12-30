@@ -523,7 +523,7 @@ void DeferredGraphics::bind(utils::Cursor* cursor) {
         return;
     }
     params.cursor = cursor;
-    cursor->create(*link.device, link.device->device());
+    cursor->create(*link.device);
     requestUpdate(Names::Selector::name);
 }
 

@@ -28,7 +28,7 @@ private:
     CursorBuffer cursorBuffer;
 
 public:
-    void create(VkPhysicalDevice physicalDevice, VkDevice device);
+    void create(const PhysicalDevice& device);
     void update(const float& x, const float& y);
     const CursorBuffer& read();
     operator const CursorBuffer&() const;

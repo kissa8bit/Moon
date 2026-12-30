@@ -15,6 +15,7 @@ enum class DescriptorPoolType {
     Lights,
     Cameras,
     Mediums,
+    Models,
     DepthMaps
 };
 
@@ -39,7 +40,7 @@ private:
     void addBlock(Kind& kind);
 
 public:
-    // The sets of one owner, one for each frame. They go back to the pool with it.
+    // The sets of one owner: one for each frame, or one for them all. They go back to the pool with it.
     class Sets {
     private:
         DescriptorSets sets;
@@ -64,6 +65,8 @@ public:
 
     // The sets may have been written by an owner before, so all their bindings are to be written anew.
     Sets allocate(const Bindings& bindings, uint32_t setsPerOwner);
+    // one for all the frames, with what lies in it
+    Sets allocateOne(const Bindings& bindings, const ShaderResources& resources);
 };
 
 }

@@ -3,6 +3,7 @@
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 
+#include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/model.h>
 #include <implementations/baseObject.h>
@@ -47,7 +48,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const uti
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    auto pipelineLayout = shaders.createPipelineLayout(device, { parent.cameraDescriptorSetLayout, parent.descriptorSets.layout() });
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), parent.descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});

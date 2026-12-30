@@ -4,29 +4,24 @@
 
 namespace moon::interfaces {
 
-void MorphWeights::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
-    descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
+void MorphWeights::createDescriptors(const utils::Device& device) {
+    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
 }
 
 utils::Bindings MorphWeights::bindings() {
     return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
 }
 
-void MorphDeltas::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
-    descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
+void MorphDeltas::createDescriptors(const utils::Device& device) {
+    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
 }
 
 utils::Bindings MorphDeltas::bindings() {
     return { { utils::Binding::storageBuffer, utils::Binding::vertex } };
 }
 
-void Skeleton::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
-    if (!CHECK_M(VkBuffer(deviceBuffer) != VK_NULL_HANDLE, "[ Skeleton::createDescriptorSet ] deviceBuffer is VK_NULL_HANDLE")) return;
-
-    descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
-    descriptorSetLayout.write(descriptorSet, { deviceBuffer });
+void Skeleton::createDescriptors(const utils::Device& device) {
+    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
 }
 
 utils::Bindings Skeleton::bindings() {
@@ -47,8 +42,8 @@ void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::P
         const auto& material = *primitive.material;
 
         auto descriptors = descriptorSets;
-        descriptors.push_back(material.descriptorSet);
-        descriptors.push_back(primitive.morphDeltas.descriptorSet);
+        descriptors.push_back(material.descriptors.at(commandBuffer));
+        descriptors.push_back(primitive.morphDeltas.descriptors.at(commandBuffer));
         pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
         pipeline.pushConstants(commandBuffer, primitiveCount ? material.buffer((*primitiveCount)++) : material.buffer());
@@ -105,10 +100,9 @@ Material::Material(const utils::Texture* emptyTexture) {
     extensions.diffuse = emptyTexture;
 }
 
-void Material::createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout) {
-    descriptorSet = descriptorPool.allocateDescriptorSet(descriptorSetLayout);
+void Material::createDescriptors(const utils::Device& device) {
     const bool metallic = pbrWorkflows == PbrWorkflow::METALLIC_ROUGHNESS;
-    descriptorSetLayout.write(descriptorSet, {
+    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), {
         *(metallic ? baseColor : extensions.diffuse).texture,
         *(metallic ? metallicRoughness : extensions.specularGlossiness).texture,
         *normal.texture,

@@ -2,17 +2,9 @@
 
 namespace moon::interfaces {
 
-utils::vkDefault::PipelineLayout ObjectShaders::createPipelineLayout(VkDevice device, std::vector<VkDescriptorSetLayout> passLayouts) const {
-    // needed only while the pipeline layout is created
-    std::vector<utils::vkDefault::DescriptorSetLayout> layouts;
-    for (const auto& bindings : objectBindings) {
-        passLayouts.push_back(layouts.emplace_back(device, bindings));
-    }
-    std::vector<VkPushConstantRange> pushConstantRanges;
-    if (pushConstantSize > 0) {
-        pushConstantRanges.push_back(VkPushConstantRange{ VK_SHADER_STAGE_ALL, 0, pushConstantSize });
-    }
-    return utils::vkDefault::PipelineLayout(device, passLayouts, pushConstantRanges);
+std::vector<utils::Bindings> ObjectShaders::allBindings(std::vector<utils::Bindings> passBindings) const {
+    passBindings.insert(passBindings.end(), objectBindings.begin(), objectBindings.end());
+    return passBindings;
 }
 
 const utils::Pipeline* ObjectPipelines::find(const Object& object) const {

@@ -7,7 +7,6 @@
 #include <interfaces/model.h>
 
 #include <utils/buffer.h>
-#include <utils/vkdefault.h>
 
 #include <math/linearAlgebra.h>
 
@@ -27,8 +26,8 @@ private:
         utils::Buffer indices;
     } cache;
 
-    bool loadFromFile(const utils::PhysicalDevice& physicalDevice, const utils::CommandBuffer& commandBuffer);
-    void createDescriptors(VkDevice device);
+    bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
+    void createDescriptors(const utils::Device& device);
     void destroyCache();
 
 public:

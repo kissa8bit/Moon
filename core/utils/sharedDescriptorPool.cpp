@@ -17,6 +17,12 @@ SharedDescriptorPool::Sets SharedDescriptorPool::allocate(const Bindings& bindin
     return sets;
 }
 
+SharedDescriptorPool::Sets SharedDescriptorPool::allocateOne(const Bindings& bindings, const ShaderResources& resources) {
+    Sets sets = allocate(bindings, 1);
+    sets.write(0, resources);
+    return sets;
+}
+
 SharedDescriptorPool::Kind& SharedDescriptorPool::kindOf(const Bindings& bindings, uint32_t setsPerOwner) {
     for (Kind& kind : kinds) {
         if (kind.layout.bindings == bindings && kind.setsPerOwner == setsPerOwner) return kind;
@@ -53,7 +59,7 @@ SharedDescriptorPool::Sets& SharedDescriptorPool::Sets::operator=(Sets&& other) 
 }
 
 const DescriptorSet& SharedDescriptorPool::Sets::at(const FrameCommandBuffer& commandBuffer) const {
-    return sets.at(commandBuffer.resourceIndex().get());
+    return sets.size() == 1 ? sets.front() : sets.at(commandBuffer.resourceIndex().get());
 }
 
 void SharedDescriptorPool::Sets::write(uint32_t frame, const ShaderResources& resources, uint32_t firstBinding) const {

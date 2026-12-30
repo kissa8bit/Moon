@@ -5,14 +5,12 @@
 #include <vector>
 #include <limits>
 
-#include <vulkan.h>
-
 #include <math/linearAlgebra.h>
 
+#include <utils/buffer.h>
 #include <utils/commandPool.h>
 #include <utils/pipeline.h>
 #include <utils/vertexLayout.h>
-#include <utils/vkdefault.h>
 #include <utils/texture.h>
 #include <utils/device.h>
 
@@ -71,11 +69,11 @@ struct Material {
     float alphaCutoff{1.0f};
     bool doubleSided{false};
 
-    utils::DescriptorSet descriptorSet;
+    utils::SharedDescriptorPool::Sets descriptors;
 
     Material() = default;
     Material(const utils::Texture* empty);
-    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptors(const utils::Device& device);
     Buffer buffer(uint32_t primitive) const;
     Buffer buffer() const;
 
@@ -99,9 +97,9 @@ struct Skeleton {
         alignas(16) math::mat4 matrix{math::mat4::identity()};
         alignas(16) math::mat4 jointMatrix[maxJoints]{};
     } hostBuffer;
-    utils::DescriptorSet descriptorSet;
+    utils::SharedDescriptorPool::Sets descriptors;
 
-    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptors(const utils::Device& device);
 
     static utils::Bindings bindings();
 };
@@ -114,18 +112,18 @@ struct MorphWeights {
         uint32_t _pad[3]{};
         float weights[maxTargets]{};
     } hostBuffer;
-    utils::DescriptorSet descriptorSet;
+    utils::SharedDescriptorPool::Sets descriptors;
 
-    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptors(const utils::Device& device);
     static utils::Bindings bindings();
 };
 
 struct MorphDeltas {
     struct Header { uint32_t morphTargetCount, vertexCount, vertexStart, _pad; };
     utils::Buffer deviceBuffer;
-    utils::DescriptorSet descriptorSet;
+    utils::SharedDescriptorPool::Sets descriptors;
 
-    void createDescriptorSet(utils::vkDefault::DescriptorPool& descriptorPool, const utils::vkDefault::DescriptorSetLayout& descriptorSetLayout);
+    void createDescriptors(const utils::Device& device);
     static utils::Bindings bindings();
 };
 
@@ -248,12 +246,6 @@ public:
 
 protected:
     VertexType type{};
-
-    utils::vkDefault::DescriptorSetLayout skeletonDescriptorSetLayout;
-    utils::vkDefault::DescriptorSetLayout materialDescriptorSetLayout;
-    utils::vkDefault::DescriptorSetLayout morphWeightsDescriptorSetLayout;
-    utils::vkDefault::DescriptorSetLayout morphDeltasDescriptorSetLayout;
-    utils::vkDefault::DescriptorPool descriptorPool;
 
     utils::Buffer vertices, indices;
     utils::Textures textures;

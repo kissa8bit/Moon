@@ -15,7 +15,7 @@ struct GltfSkeleton : public interfaces::Skeleton {
     GltfSkeleton(const utils::PhysicalDevice& device, const Skin* skin = nullptr) : skin(skin) {
         const size_t jointCount = skin ? skin->joints.size() : 0;
         const size_t bufferSize = sizeof(math::mat4) * (jointCount + 1);
-        deviceBuffer = utils::vkDefault::Buffer(device, device.device(), bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        deviceBuffer = utils::Buffer(device, bufferSize, utils::Buffer::uniform, utils::Buffer::Place::host);
         moon::utils::Memory::instance().nameMemory(deviceBuffer, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", GltfSkeleton::GltfSkeleton, deviceBuffer");
     }
 

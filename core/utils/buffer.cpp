@@ -7,24 +7,25 @@
 
 namespace moon::utils {
 
-void createDeviceBuffer(VkPhysicalDevice physicalDevice, VkDevice device, VkCommandBuffer commandBuffer, size_t bufferSize, const void* data, VkBufferUsageFlagBits usage, Buffer& cache, Buffer& deviceLocal) {
-    cache = utils::vkDefault::Buffer(physicalDevice, device, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-    deviceLocal = utils::vkDefault::Buffer(physicalDevice, device, bufferSize, static_cast<VkBufferUsageFlags>(usage) | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+Buffer createDeviceBuffer(const PhysicalDevice& device, const CommandBuffer& commandBuffer, const void* data, size_t size, uint32_t usage, Buffer& cache) {
+    cache = Buffer(device, size, Buffer::copySource, Buffer::Place::host);
+    Buffer deviceLocal(device, size, usage | Buffer::copyTarget, Buffer::Place::device);
 
     Memory::instance().nameMemory(cache, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", createBuffer, staging");
     Memory::instance().nameMemory(deviceLocal, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", createBuffer, deviceLocal");
 
     cache.copy(data);
 
-    buffer::copy(commandBuffer, bufferSize, cache, deviceLocal);
+    buffer::copy(commandBuffer, size, cache, deviceLocal);
+    return deviceLocal;
 }
 
 UniformBuffer::UniformBuffer(const PhysicalDevice& physicalDevice, uint32_t imageCount, size_t size)
     : cache(imageCount), device(imageCount), size(size)
 {
     for (uint32_t i = 0; i < imageCount; i++) {
-        cache[i] = Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        device[i] = Buffer(physicalDevice, physicalDevice.device(), size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        cache[i] = Buffer(physicalDevice, size, Buffer::uniform | Buffer::copySource, Buffer::Place::host);
+        device[i] = Buffer(physicalDevice, size, Buffer::uniform | Buffer::copyTarget, Buffer::Place::device);
         Memory::instance().nameMemory(cache[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, cache " + std::to_string(i));
         Memory::instance().nameMemory(device[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, device " + std::to_string(i));
     }

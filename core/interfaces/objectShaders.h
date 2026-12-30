@@ -4,11 +4,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include <vulkan.h>
-
+#include <utils/bindings.h>
 #include <utils/pipeline.h>
 #include <utils/vertexLayout.h>
-#include <utils/vkdefault.h>
 
 #include "object.h"
 
@@ -29,8 +27,8 @@ struct ObjectShaders {
 
     utils::VertexLayout vertexLayout{};
 
-    // the sets of the pass come before those of the object
-    utils::vkDefault::PipelineLayout createPipelineLayout(VkDevice device, std::vector<VkDescriptorSetLayout> passLayouts) const;
+    // of all the sets they take: those of the pass come before those of the object
+    std::vector<utils::Bindings> allBindings(std::vector<utils::Bindings> passBindings) const;
 };
 
 // The pipelines a pass draws the objects with: the engine's own ones by the type of the object, those of the custom

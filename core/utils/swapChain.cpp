@@ -83,7 +83,7 @@ std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
 
     std::vector<uint32_t> buffer(imageInfo.Extent.height * imageInfo.Extent.width, 0);
 
-    Buffer cache(*device, device->device(), sizeof(uint32_t) * imageInfo.Extent.width * imageInfo.Extent.height, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    Buffer cache(*device, sizeof(uint32_t) * imageInfo.Extent.width * imageInfo.Extent.height, Buffer::copySource | Buffer::copyTarget, Buffer::Place::host);
 
     const VkImage image = attachments.at(static_cast<uint32_t>(imageIndex)).image;
     CommandPool(device->device()).submitOnce([&](const CommandBuffer& commandBuffer) {

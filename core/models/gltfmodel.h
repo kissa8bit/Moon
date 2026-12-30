@@ -5,12 +5,9 @@
 #include <string>
 #include <vector>
 
-#include <vulkan.h>
-
 #include <interfaces/model.h>
 
 #include <utils/buffer.h>
-#include <utils/vkdefault.h>
 
 #include <math/linearAlgebra.h>
 
@@ -39,7 +36,7 @@ private:
     void loadAnimations(const tinygltf::Model& gltfModel);
     void loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
 
-    void createDescriptors(const utils::PhysicalDevice& device);
+    void createDescriptors(const utils::Device& device);
     void destroyCache();
 
 public:

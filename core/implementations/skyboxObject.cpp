@@ -16,7 +16,7 @@ SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths) :
 
 void SkyboxObject::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-        texture = texturePaths.empty() ? utils::CubeTexture::createEmpty(device, commandBuffer) : utils::CubeTexture(texturePaths, device, device.device(), commandBuffer);
+        texture = texturePaths.empty() ? utils::CubeTexture::createEmpty(device, commandBuffer) : utils::CubeTexture(texturePaths, device, commandBuffer);
     });
     texture.destroyCache();
 

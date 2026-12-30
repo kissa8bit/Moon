@@ -1,4 +1,5 @@
 #include "vkdefault.h"
+#include "device.h"
 #include "operations.h"
 #include "memory.h"
 
@@ -323,6 +324,18 @@ vkDefault::PipelineLayout::PipelineLayout(
     CHECK(vkCreatePipelineLayout(device, &pipelineLayoutCreateInfo, nullptr, &descriptor));
 }
 
+vkDefault::PipelineLayout::PipelineLayout(VkDevice device, const std::vector<Bindings>& sets, uint32_t pushConstantSize) {
+    // needed only while the pipeline layout is created
+    std::vector<DescriptorSetLayout> layouts;
+    layouts.reserve(sets.size());
+    for (const auto& bindings : sets) layouts.emplace_back(device, bindings);
+
+    std::vector<VkPushConstantRange> pushConstantRanges;
+    if (pushConstantSize > 0) pushConstantRanges.push_back({ VK_SHADER_STAGE_ALL, 0, pushConstantSize });
+
+    *this = PipelineLayout(device, std::vector<VkDescriptorSetLayout>(layouts.begin(), layouts.end()), pushConstantRanges);
+}
+
 vkDefault::PipelineLayout::~PipelineLayout() {
     if (descriptor) vkDestroyPipelineLayout(device, release(descriptor), nullptr);
 }
@@ -610,17 +623,6 @@ DescriptorSets vkDefault::DescriptorPool::allocateDescriptorSets(const vkDefault
     return { descriptorSets.begin(), descriptorSets.end() };
 }
 
-DescriptorSet vkDefault::DescriptorPool::allocateDescriptorSet(const vkDefault::DescriptorSetLayout& descriptorSetLayout) {
-    VkDescriptorSet descriptorSet;
-    VkDescriptorSetAllocateInfo allocInfo{};
-        allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        allocInfo.descriptorPool = descriptor;
-        allocInfo.descriptorSetCount = 1;
-        allocInfo.pSetLayouts = descriptorSetLayout;
-    CHECK(vkAllocateDescriptorSets(device, &allocInfo, &descriptorSet));
-    return descriptorSet;
-}
-
 vkDefault::DescriptorPool::~DescriptorPool() {
     if (descriptor) vkDestroyDescriptorPool(device, release(descriptor), nullptr);
 }
@@ -709,16 +711,42 @@ vkDefault::Buffer::~Buffer() {
     utils::buffer::destroy(device, descriptor, memory);
 }
 
-vkDefault::Buffer::Buffer(
-    VkPhysicalDevice                physicalDevice,
-    VkDevice                        device,
-    VkDeviceSize                    size,
-    VkBufferUsageFlags              usage,
-    VkMemoryPropertyFlags           properties) : memorysize(size), device(device) {
+namespace {
+
+VkBufferUsageFlags usageFlags(uint32_t usage) {
+    using Buffer = vkDefault::Buffer;
+    VkBufferUsageFlags flags = 0;
+    if (usage & Buffer::vertices) flags |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+    if (usage & Buffer::indices) flags |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+    if (usage & Buffer::uniform) flags |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    if (usage & Buffer::storage) flags |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    if (usage & Buffer::indirect) flags |= VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
+    if (usage & Buffer::copySource) flags |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    if (usage & Buffer::copyTarget) flags |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    return flags;
+}
+
+VkMemoryPropertyFlags memoryProperties(vkDefault::Buffer::Place place) {
+    constexpr VkMemoryPropertyFlags device = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+    constexpr VkMemoryPropertyFlags host = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    switch (place) {
+        case vkDefault::Buffer::Place::host: return host;
+        case vkDefault::Buffer::Place::device: return device;
+        case vkDefault::Buffer::Place::shared: return device | host;
+    }
+    return host;
+}
+
+}
+
+vkDefault::Buffer::Buffer(const PhysicalDevice& physicalDevice, size_t size, uint32_t usage, Place place)
+    : memorysize(size), device(physicalDevice.device())
+{
+    const VkMemoryPropertyFlags properties = memoryProperties(place);
     VkBufferCreateInfo bufferInfo{};
         bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
         bufferInfo.size = size;
-        bufferInfo.usage = usage;
+        bufferInfo.usage = usageFlags(usage);
         bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     CHECK(vkCreateBuffer(device, &bufferInfo, nullptr, &descriptor));
 
@@ -738,7 +766,7 @@ vkDefault::Buffer::Buffer(
 
     CHECK(Memory::instance().allocate(physicalDevice, device, requirements, properties, &memory));
     CHECK(vkBindBufferMemory(device, descriptor, memory, 0));
-    if (properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT || properties & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) {
+    if (place != Place::device) {
         CHECK(vkMapMemory(device, memory, 0, size, 0, &memorymap));
     }
 }

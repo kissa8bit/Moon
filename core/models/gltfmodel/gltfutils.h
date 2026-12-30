@@ -5,6 +5,8 @@
 
 #include <math/linearAlgebra.h>
 
+#include <utils/texture.h>
+
 #include "tinyGLTF.h"
 
 namespace moon::models {
@@ -47,30 +49,32 @@ void convert(math::Matrix<T1, n, m>& dst, const std::vector<T2>& src) {
     dst = transpose(dst);
 }
 
-inline VkSamplerAddressMode getVkWrapMode(int32_t wrapMode) {
+inline utils::TextureSampler::AddressMode addressModeOf(int32_t wrapMode) {
+    using AddressMode = utils::TextureSampler::AddressMode;
     switch (wrapMode) {
     case 10497:
-        return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        return AddressMode::repeat;
     case 33071:
-        return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        return AddressMode::clampToEdge;
     case 33648:
-        return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+        return AddressMode::mirroredRepeat;
     };
-    return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    return AddressMode::repeat;
 }
 
-inline VkFilter getVkFilterMode(int32_t filterMode) {
+inline utils::TextureSampler::Filter filterOf(int32_t filterMode) {
+    using Filter = utils::TextureSampler::Filter;
     switch (filterMode) {
     case 9728:
     case 9984:
     case 9985:
-        return VK_FILTER_NEAREST;
+        return Filter::nearest;
     case 9729:
     case 9986:
     case 9987:
-        return VK_FILTER_LINEAR;
+        return Filter::linear;
     }
-    return VK_FILTER_LINEAR;
+    return Filter::linear;
 }
 
 template<typename Type = const void*>
