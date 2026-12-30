@@ -59,10 +59,6 @@ void BaseObject::create(const utils::PhysicalDevice& device, const utils::Comman
     createDescriptors(device, imageCount);
 }
 
-utils::Buffers& BaseObject::buffers() {
-    return uniformBuffer.device;
-}
-
 BaseObject::Buffer& BaseObject::buffer(bool markDirty) {
     if (markDirty) {
         utils::vkDefault::raiseFlags(uniformBuffer.device);

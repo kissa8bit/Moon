@@ -155,7 +155,7 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
             }
 
             utils::vkDefault::DescriptorSets descriptorSets = { lightSource->getDescriptorSet(resourceIndex), object->getDescriptorSet(resourceIndex) };
-            object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline->layout(), descriptorSets);
+            object->render(object->getInstanceNumber(resourceIndex), commandBuffer, *pipeline, descriptorSets);
         }
     }
 

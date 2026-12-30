@@ -85,7 +85,7 @@ void Graphics::AmbientLighting::render(const utils::FrameCommandBuffer& commandB
         parent.descriptorSets.at(resourceIndex.get()),
         (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex)
     });
-    vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+    commandBuffer.draw(6);
 }
 
 }

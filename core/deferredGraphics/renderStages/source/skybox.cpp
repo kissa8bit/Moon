@@ -71,7 +71,7 @@ void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) co
             (*parent.parameters.in.medium)->getDescriptorSet(resourceIndex),
             object->getDescriptorSet(resourceIndex)
         });
-        vkCmdDraw(commandBuffer, 36, 1, 0, 0);
+        commandBuffer.draw(36);
     }
 }
 

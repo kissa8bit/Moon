@@ -137,7 +137,7 @@ void LayersCombiner::record(const utils::FrameCommandBuffer& commandBuffer){
     if (parameters.enable) {
         combiner.pipeline.bind(commandBuffer);
         combiner.pipeline.bindDescriptorSets(commandBuffer, { combiner.descriptorSets.at(frameNumber) });
-        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+        commandBuffer.draw(6);
     }
     if (overlaid) parameters.overlay->draw(commandBuffer);
 

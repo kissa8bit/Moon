@@ -105,7 +105,7 @@ void GaussianBlur::Blur::draw(const utils::FrameCommandBuffer& commandBuffer) co
     pipeline.pushConstants(commandBuffer, parameters.blurDepth);
     pipeline.bind(commandBuffer);
     pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
-    vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+    commandBuffer.draw(6);
 }
 
 void GaussianBlur::record(const utils::FrameCommandBuffer& commandBuffer){

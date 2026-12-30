@@ -94,7 +94,7 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
 
         pipeline.bind(commandBuffer);
 
-        model->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline.layout(), descriptorSets);
+        model->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline, descriptorSets);
     }
 }
 

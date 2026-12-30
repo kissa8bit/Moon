@@ -28,10 +28,6 @@ void BaseCamera::createDescriptors(const utils::PhysicalDevice& device, uint32_t
     }
 }
 
-utils::Buffers& BaseCamera::buffers() {
-    return uniformBuffer.device;
-}
-
 BaseCamera::Buffer& BaseCamera::buffer(bool markDirty) {
 	if (markDirty) {
 		utils::vkDefault::raiseFlags(uniformBuffer.device);

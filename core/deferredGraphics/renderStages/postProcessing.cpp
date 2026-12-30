@@ -90,7 +90,7 @@ void PostProcessing::draw(const utils::FrameCommandBuffer& commandBuffer, const 
     pipeline.pushConstants(commandBuffer, pushConst);
     pipeline.bind(commandBuffer);
     pipeline.bindDescriptorSets(commandBuffer, { descriptorSets.at(commandBuffer.resourceIndex().get()) });
-    vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+    commandBuffer.draw(6);
 }
 
 } // moon::deferredGraphics

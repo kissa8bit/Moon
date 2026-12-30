@@ -46,15 +46,15 @@ utils::vkDefault::DescriptorSetLayout Skeleton::descriptorSetLayout(VkDevice dev
     return utils::vkDefault::DescriptorSetLayout(device, binding);
 }
 
-void Mesh::renderBB(const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void Mesh::renderBB(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const {
     for (const auto& primitive : primitives) {
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptorSets.size()), descriptorSets.data(), 0, nullptr);
-        vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(math::box), (void*)&primitive.bb);
-        vkCmdDraw(commandBuffer, 24, 1, 0, 0);
+        pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
+        pipeline.pushConstants(commandBuffer, primitive.bb);
+        commandBuffer.draw(24);
     }
 }
 
-void Mesh::render(const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+void Mesh::render(const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
     for (const auto& primitive : primitives) {
         if (!CHECK_M(primitive.material, std::string("[ Mesh::render ] material is nullptr"))) continue;
         const auto& material = *primitive.material;
@@ -62,16 +62,15 @@ void Mesh::render(const utils::CommandBuffer& commandBuffer, VkPipelineLayout pi
         auto descriptors = descriptorSets;
         descriptors.push_back(material.descriptorSet);
         descriptors.push_back(primitive.morphDeltas.descriptorSet);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
+        pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
-        const auto buffer = primitiveCount ? material.buffer((*primitiveCount)++) : material.buffer();
-        vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(buffer), &buffer);
+        pipeline.pushConstants(commandBuffer, primitiveCount ? material.buffer((*primitiveCount)++) : material.buffer());
 
         if (primitive.index.range.count > 0) {
-            vkCmdDrawIndexed(commandBuffer, primitive.index.range.count, 1, primitive.index.range.first, 0, 0);
+            commandBuffer.drawIndexed(primitive.index.range.count, primitive.index.range.first);
         }
         else {
-            vkCmdDraw(commandBuffer, primitive.vertex.range.count, 1, primitive.vertex.range.first, 0);
+            commandBuffer.draw(primitive.vertex.range.count, 1, primitive.vertex.range.first);
         }
     }
 }

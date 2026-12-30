@@ -56,8 +56,8 @@ public:
     void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) override;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
-    void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
-    void renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
+    void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const override;
+    void renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const override;
 };
 
 } // moon::models

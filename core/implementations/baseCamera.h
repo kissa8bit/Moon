@@ -37,7 +37,6 @@ private:
     void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
     void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
-    utils::Buffers& buffers() override;
 };
 
 } // moon::implementations

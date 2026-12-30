@@ -42,7 +42,6 @@ public:
 
     CameraMask& cameraMask() { return mask; }
     const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
-    virtual utils::Buffers& buffers() = 0;
     virtual void create(const utils::PhysicalDevice& device, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 

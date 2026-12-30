@@ -2,11 +2,30 @@
 #define MOON_UTILS_COMMANDBUFFER_H
 
 #include <vulkan.h>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "types.h"
 
 namespace moon::utils {
+
+namespace vkDefault {
+    class Buffer;
+}
+
+enum class IndexType {
+    uint16,
+    uint32
+};
+
+// what CommandBuffer::drawIndirect reads from the buffer
+struct DrawArguments {
+    uint32_t vertexCount{ 0 };
+    uint32_t instanceCount{ 0 };
+    uint32_t firstVertex{ 0 };
+    uint32_t firstInstance{ 0 };
+};
 
 // What the commands are recorded into, between begin and end. It is in its pool: a copy is the same buffer.
 class CommandBuffer {
@@ -21,6 +40,15 @@ public:
     void begin() const;
     void beginOnce() const;
     void end() const;
+
+    void bindVertexBuffer(const vkDefault::Buffer& vertices) const;
+    void bindIndexBuffer(const vkDefault::Buffer& indices, IndexType type) const;
+
+    // By the pipeline bound, see Pipeline::bind.
+    void draw(uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0) const;
+    void drawIndexed(uint32_t indexCount, uint32_t firstIndex = 0) const;
+    // offset - of the DrawArguments, in bytes
+    void drawIndirect(const vkDefault::Buffer& arguments, size_t offset) const;
 
     operator const VkCommandBuffer&() const;
 };

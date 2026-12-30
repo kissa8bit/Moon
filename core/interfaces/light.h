@@ -68,10 +68,10 @@ public:
     Scattering getScattering() const;
     const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
 
-    virtual utils::Buffers& buffers() = 0;
     virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
     virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
-    virtual void render(const utils::FrameCommandBuffer& commandBuffer, const utils::vkDefault::DescriptorSets& descriptorSet, VkPipelineLayout pipelineLayout, VkPipeline pipeline) = 0;
+    // draws the shape its light falls within: the pass has bound the pipeline and all the sets
+    virtual void render(const utils::CommandBuffer& commandBuffer) const = 0;
 
     virtual void setTransformation(const math::mat4& transformation) = 0;
     virtual std::optional<math::Frustum> frustum() const { return {}; }

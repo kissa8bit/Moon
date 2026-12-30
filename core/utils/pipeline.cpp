@@ -24,12 +24,4 @@ void Pipeline::pushConstants(const CommandBuffer& commandBuffer, const void* dat
     vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, size, data);
 }
 
-const vkDefault::PipelineLayout& Pipeline::layout() const {
-    return pipelineLayout;
-}
-
-Pipeline::operator const VkPipeline&() const {
-    return pipeline;
-}
-
 } // moon::utils

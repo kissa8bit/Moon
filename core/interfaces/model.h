@@ -10,6 +10,7 @@
 #include <math/linearAlgebra.h>
 
 #include <utils/commandPool.h>
+#include <utils/pipeline.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
 #include <utils/device.h>
@@ -145,13 +146,13 @@ struct Mesh {
 
     void render(
         const utils::CommandBuffer&                 commandBuffer, 
-        VkPipelineLayout                            pipelineLayout, 
+        const utils::Pipeline&                      pipeline, 
         const utils::vkDefault::DescriptorSets&     descriptorSets, 
         uint32_t*                                   primitiveCount = nullptr) const;
     
     void renderBB(
         const utils::CommandBuffer&                 commandBuffer, 
-        VkPipelineLayout                            pipelineLayout, 
+        const utils::Pipeline&                      pipeline, 
         const utils::vkDefault::DescriptorSets&     descriptorSets) const;
 };
 
@@ -228,14 +229,14 @@ public:
     virtual void render(
         uint32_t                                    instanceNumber, 
         const utils::CommandBuffer&                 commandBuffer, 
-        VkPipelineLayout                            pipelineLayout, 
+        const utils::Pipeline&                      pipeline, 
         const utils::vkDefault::DescriptorSets&     descriptorSets, 
         uint32_t*                                   primitiveCounter = nullptr) const = 0;
     
     virtual void renderBB(
         uint32_t                                    instanceNumber, 
         const utils::CommandBuffer&                 commandBuffer, 
-        VkPipelineLayout                            pipelineLayout, 
+        const utils::Pipeline&                      pipeline, 
         const utils::vkDefault::DescriptorSets&     descriptorSets) const = 0;
 
     VertexType vertexType() const { return type; }

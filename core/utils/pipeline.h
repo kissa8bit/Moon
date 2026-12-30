@@ -46,9 +46,6 @@ public:
     void pushConstants(const CommandBuffer& commandBuffer, const Constants& constants) const {
         pushConstants(commandBuffer, &constants, static_cast<uint32_t>(sizeof(Constants)));
     }
-
-    const vkDefault::PipelineLayout& layout() const;
-    operator const VkPipeline&() const;
 };
 
 } // moon::utils

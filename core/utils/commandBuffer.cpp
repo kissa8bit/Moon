@@ -1,6 +1,7 @@
 #include "commandBuffer.h"
 
 #include "result.h"
+#include "vkdefault.h"
 
 namespace moon::utils {
 
@@ -27,6 +28,28 @@ void CommandBuffer::beginOnce() const {
 
 void CommandBuffer::end() const {
     Result(vkEndCommandBuffer(commandBuffer)).check();
+}
+
+void CommandBuffer::bindVertexBuffer(const vkDefault::Buffer& vertices) const {
+    const VkDeviceSize offset = 0;
+    vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offset);
+}
+
+void CommandBuffer::bindIndexBuffer(const vkDefault::Buffer& indices, IndexType type) const {
+    vkCmdBindIndexBuffer(commandBuffer, indices, 0, type == IndexType::uint16 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32);
+}
+
+void CommandBuffer::draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex) const {
+    vkCmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, 0);
+}
+
+void CommandBuffer::drawIndexed(uint32_t indexCount, uint32_t firstIndex) const {
+    vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, 0, 0);
+}
+
+void CommandBuffer::drawIndirect(const vkDefault::Buffer& arguments, size_t offset) const {
+    static_assert(sizeof(DrawArguments) == sizeof(VkDrawIndirectCommand));
+    vkCmdDrawIndirect(commandBuffer, arguments, offset, 1, sizeof(DrawArguments));
 }
 
 CommandBuffer::operator const VkCommandBuffer&() const {

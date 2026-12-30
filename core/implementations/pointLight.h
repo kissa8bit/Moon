@@ -38,9 +38,8 @@ private:
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
-    void render(const utils::FrameCommandBuffer& commandBuffer, const utils::vkDefault::DescriptorSets& descriptorSet, VkPipelineLayout pipelineLayout, VkPipeline pipeline) override;
+    void render(const utils::CommandBuffer& commandBuffer) const override;
     void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
-    utils::Buffers& buffers() override;
 };
 
 } // moon::implementations

@@ -37,7 +37,6 @@ private:
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(const utils::FrameCommandBuffer& commandBuffer) override;
     void createDescriptors(const utils::PhysicalDevice& device, uint32_t imageCount);
-    utils::Buffers& buffers() override;
 };
 
 

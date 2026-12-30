@@ -263,13 +263,10 @@ void GltfModel::create(const utils::PhysicalDevice& device, const utils::Command
     destroyCache();
 }
 
-void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
-    if (VkBuffer(vertices) == VK_NULL_HANDLE) return;
-    VkDeviceSize offsets = 0;
-    vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offsets);
-    if (VkBuffer(indices) != VK_NULL_HANDLE) {
-        vkCmdBindIndexBuffer(commandBuffer, indices, 0, VK_INDEX_TYPE_UINT32);
-    }
+void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+    if (!vertices) return;
+    commandBuffer.bindVertexBuffer(vertices);
+    if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
 
     const auto& instance = instances.at(instanceNumber);
     for (const auto& [nodeId, mesh] : meshes) {
@@ -277,11 +274,11 @@ void GltfModel::render(uint32_t instanceNumber, const utils::CommandBuffer& comm
         auto descriptors = descriptorSets;
         descriptors.push_back(nodeData.skeleton.descriptorSet);
         descriptors.push_back(nodeData.morphWeight.descriptorSet);
-        mesh.render(commandBuffer, pipelineLayout, descriptors, primitiveCount);
+        mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
     }
 }
 
-void GltfModel::renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void GltfModel::renderBB(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const {
     const auto& instance = instances.at(instanceNumber);
     for (const auto& [nodeId, mesh] : meshes) {
         const auto& nodeData = instance.meshNodes.at(nodeId);
@@ -289,7 +286,7 @@ void GltfModel::renderBB(uint32_t instanceNumber, const utils::CommandBuffer& co
         descriptors.push_back(nodeData.skeleton.descriptorSet);
 
         const auto renderBB = (skins.find(nodeId) == skins.end() ? &GltfMesh::renderBB : &GltfMesh::renderNodeBB);
-        (mesh.*renderBB)(commandBuffer, pipelineLayout, descriptors);
+        (mesh.*renderBB)(commandBuffer, pipeline, descriptors);
     }
 }
 

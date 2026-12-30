@@ -7,6 +7,7 @@
 #include <vector.h>
 
 #include <utils/commandPool.h>
+#include <utils/pipeline.h>
 #include <utils/vkdefault.h>
 #include <utils/device.h>
 #include <utils/buffer.h>
@@ -121,7 +122,6 @@ public:
 	bool comparePrimitive(uint32_t primitiveIndex) const;
 	const VkDescriptorSet& getDescriptorSet(utils::ResourceIndex resourceIndex) const;
 
-	virtual utils::Buffers& buffers() = 0;
 	virtual void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) = 0;
 	virtual void update(const utils::FrameCommandBuffer& commandBuffer) = 0;
 
@@ -130,7 +130,7 @@ public:
 	virtual const ObjectShaders* shaders() const { return nullptr; }
 	// Binds the sets, the ones of the pass and the first one of the object, and draws: the model does it. A custom object
 	// may have no model and do it itself. primitiveCount - the number of the next primitive, moved on by those drawn.
-	virtual void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout,
+	virtual void render(uint32_t instanceNumber, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
 		const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount = nullptr) const;
 
 	virtual void setTransformation(const math::mat4& transformation) = 0;

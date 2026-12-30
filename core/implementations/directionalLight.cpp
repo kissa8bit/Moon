@@ -22,19 +22,8 @@ void DirectionalLight::create(const utils::PhysicalDevice& device, const utils::
 void DirectionalLight::setEnable(bool enable) { enabled = enable; }
 bool DirectionalLight::isEnable() const { return enabled; }
 
-void DirectionalLight::render(
-    const utils::FrameCommandBuffer& commandBuffer,
-    const utils::vkDefault::DescriptorSets& descriptorSet,
-    VkPipelineLayout pipelineLayout,
-    VkPipeline pipeline)
-{
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-    descriptors.push_back(descriptorSets.at(commandBuffer.resourceIndex().get()));
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
-    if (enabled) {
-        vkCmdDraw(commandBuffer, 3, 1, 0, 0);
-    }
+void DirectionalLight::render(const utils::CommandBuffer& commandBuffer) const {
+    if (enabled) commandBuffer.draw(3);
 }
 
 void DirectionalLight::update(const utils::FrameCommandBuffer& commandBuffer) {
@@ -50,10 +39,6 @@ void DirectionalLight::createDescriptors(const utils::PhysicalDevice& device, ui
         WRITE_DESCRIPTOR(writes, descriptorSets.at(i), texture.descriptorImageInfo());
         utils::descriptorSet::update(device.device(), writes);
     }
-}
-
-utils::Buffers& DirectionalLight::buffers() {
-    return uniformBuffer.device;
 }
 
 DirectionalLight::Buffer& DirectionalLight::buffer(bool markDirty) {

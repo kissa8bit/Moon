@@ -129,7 +129,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!model) continue;
 
         utils::vkDefault::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex) };
-        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline.layout(), descriptors);
+        model->renderBB(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline, descriptors);
     }
 }
 

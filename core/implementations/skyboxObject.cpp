@@ -42,10 +42,6 @@ void SkyboxObject::update(const utils::FrameCommandBuffer& commandBuffer) {
     uniformBuffer.update(commandBuffer);
 }
 
-utils::Buffers& SkyboxObject::buffers() {
-    return uniformBuffer.device;
-}
-
 SkyboxObject::Buffer& SkyboxObject::buffer(bool markDirty) {
     if (markDirty) {
         utils::vkDefault::raiseFlags(uniformBuffer.device);

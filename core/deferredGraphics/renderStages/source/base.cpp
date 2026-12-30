@@ -161,7 +161,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
         const utils::vkDefault::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(resourceIndex), descriptorSets.at(frameNumber), object->getDescriptorSet(resourceIndex)};
 
         object->primitiveRange().first = primitiveCount;
-        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, pipeline->layout(), descriptors, &primitiveCount);
+        object->render(object->getInstanceNumber(resourceIndex), commandBuffer, *pipeline, descriptors, &primitiveCount);
         object->primitiveRange().setLast(primitiveCount);
     }
 }

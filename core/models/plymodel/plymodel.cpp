@@ -168,22 +168,19 @@ void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandP
     destroyCache();
 }
 
-void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
-    VkDeviceSize offsets = 0;
-    vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offsets);
-    if (VkBuffer(indices) != VK_NULL_HANDLE) {
-        vkCmdBindIndexBuffer(commandBuffer, indices, 0, VK_INDEX_TYPE_UINT32);
-    }
+void PlyModel::render(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets, uint32_t* primitiveCount) const {
+    commandBuffer.bindVertexBuffer(vertices);
+    if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptorSet);
     descriptors.push_back(dummy.morphWeights.descriptorSet);
-    mesh.render(commandBuffer, pipelineLayout, descriptors, primitiveCount);
+    mesh.render(commandBuffer, pipeline, descriptors, primitiveCount);
 }
 
-void PlyModel::renderBB(uint32_t, const utils::CommandBuffer& commandBuffer, VkPipelineLayout pipelineLayout, const utils::vkDefault::DescriptorSets& descriptorSets) const {
+void PlyModel::renderBB(uint32_t, const utils::CommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::vkDefault::DescriptorSets& descriptorSets) const {
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptorSet);
-    mesh.renderBB(commandBuffer, pipelineLayout, descriptors);
+    mesh.renderBB(commandBuffer, pipeline, descriptors);
 }
 
 std::vector<interfaces::Animation*> PlyModel::animations(uint32_t instanceNumber) {

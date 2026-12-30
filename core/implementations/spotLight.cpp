@@ -39,17 +39,8 @@ void SpotLight::create(const utils::PhysicalDevice& device, const utils::Command
 	createDescriptors(device, imageCount);
 }
 
-void SpotLight::render(
-	const utils::FrameCommandBuffer& commandBuffer,
-	const utils::vkDefault::DescriptorSets& descriptorSet,
-	VkPipelineLayout pipelineLayout,
-	VkPipeline pipeline)
-{
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-	utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-	descriptors.push_back(descriptorSets.at(commandBuffer.resourceIndex().get()));
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
-	vkCmdDraw(commandBuffer, 18, 1, 0, 0);
+void SpotLight::render(const utils::CommandBuffer& commandBuffer) const {
+	commandBuffer.draw(18);
 }
 
 void SpotLight::update(const utils::FrameCommandBuffer& commandBuffer) {
@@ -65,10 +56,6 @@ void SpotLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t 
 		WRITE_DESCRIPTOR(writes, descriptorSets.at(i), texture.descriptorImageInfo());
 		utils::descriptorSet::update(device.device(), writes);
 	}
-}
-
-utils::Buffers& SpotLight::buffers() {
-	return uniformBuffer.device;
 }
 
 SpotLight::Buffer& SpotLight::buffer(bool markDirty) {

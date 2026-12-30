@@ -110,7 +110,7 @@ void SSAOGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
         ssao.pipeline.pushConstants(commandBuffer, pushConst);
         ssao.pipeline.bind(commandBuffer);
         ssao.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(resourceIndex), ssao.descriptorSets.at(frameNumber) });
-        vkCmdDraw(commandBuffer, 6, 1, 0, 0);
+        commandBuffer.draw(6);
     }
 
     renderPass.end(commandBuffer);

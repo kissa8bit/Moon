@@ -19,17 +19,8 @@ void PointLight::create(const utils::PhysicalDevice& device, const utils::Comman
     createDescriptors(device, imageCount);
 }
 
-void PointLight::render(
-    const utils::FrameCommandBuffer& commandBuffer,
-    const utils::vkDefault::DescriptorSets& descriptorSet,
-    VkPipelineLayout pipelineLayout,
-    VkPipeline pipeline)
-{
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    utils::vkDefault::DescriptorSets descriptors = descriptorSet;
-    descriptors.push_back(descriptorSets.at(commandBuffer.resourceIndex().get()));
-    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, static_cast<uint32_t>(descriptors.size()), descriptors.data(), 0, nullptr);
-    vkCmdDraw(commandBuffer, kSphereVertexCount, 1, 0, 0);
+void PointLight::render(const utils::CommandBuffer& commandBuffer) const {
+    commandBuffer.draw(kSphereVertexCount);
 }
 
 void PointLight::update(const utils::FrameCommandBuffer& commandBuffer) {
@@ -45,10 +36,6 @@ void PointLight::createDescriptors(const utils::PhysicalDevice& device, uint32_t
         WRITE_DESCRIPTOR(writes, descriptorSets.at(i), texture.descriptorImageInfo());
         utils::descriptorSet::update(device.device(), writes);
     }
-}
-
-utils::Buffers& PointLight::buffers() {
-    return uniformBuffer.device;
 }
 
 PointLight::Buffer& PointLight::buffer(bool markDirty) {

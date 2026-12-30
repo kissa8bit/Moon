@@ -101,15 +101,16 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
         const auto type = mask.type();
 
         const auto& pipeline = pipelines.at(lightSource->getScattering()).at(type);
+        pipeline.bind(commandBuffer);
         pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
-
-        const utils::vkDefault::DescriptorSets descriptors = {
+        pipeline.bindDescriptorSets(commandBuffer, {
             (*parameters.in.camera)->getDescriptorSet(resourceIndex),
             descriptorSets.at(frameNumber),
             depthMap.descriptorSets().at(frameNumber),
-            (*parameters.in.medium)->getDescriptorSet(resourceIndex)
-        };
-        lightSource->render(commandBuffer, descriptors, pipeline.layout(), pipeline);
+            (*parameters.in.medium)->getDescriptorSet(resourceIndex),
+            lightSource->getDescriptorSet(resourceIndex)
+        });
+        lightSource->render(commandBuffer);
     }
 }
 
