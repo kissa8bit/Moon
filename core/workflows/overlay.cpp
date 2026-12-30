@@ -19,7 +19,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
     const VkViewport viewport = utils::vkDefault::viewport({ 0,0 }, parameters->imageInfo.Extent);
     const VkRect2D scissor = utils::vkDefault::scissor({ 0,0 }, parameters->imageInfo.Extent);
     const VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
+    const utils::VertexInput vertexInput(shaders.vertexLayout);
     const VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
     const VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
     const VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
@@ -45,7 +45,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
         pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
         pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
         pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
+        pipelineInfo.back().pVertexInputState = vertexInput;
         pipelineInfo.back().pInputAssemblyState = &inputAssembly;
         pipelineInfo.back().pViewportState = &viewportState;
         pipelineInfo.back().pRasterizationState = &rasterizer;

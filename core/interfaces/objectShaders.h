@@ -7,6 +7,7 @@
 #include <vulkan.h>
 
 #include <utils/pipeline.h>
+#include <utils/vertexLayout.h>
 #include <utils/vkdefault.h>
 
 #include "object.h"
@@ -29,12 +30,8 @@ struct ObjectShaders {
     ObjectLayouts objectLayouts{};
     uint32_t pushConstantSize{ 0 };
 
-    // of the vertex buffers, none - the vertex shader makes the vertices by their numbers
-    std::vector<VkVertexInputBindingDescription> vertexBindings{};
-    std::vector<VkVertexInputAttributeDescription> vertexAttributes{};
+    utils::VertexLayout vertexLayout{};
 
-    // points into the vectors above
-    VkPipelineVertexInputStateCreateInfo vertexInput() const;
     // the sets of the pass come before those of the object
     utils::vkDefault::PipelineLayout createPipelineLayout(VkDevice device, std::vector<VkDescriptorSetLayout> passLayouts) const;
 };

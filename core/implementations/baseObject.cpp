@@ -2,6 +2,17 @@
 
 namespace moon::implementations {
 
+namespace {
+
+utils::VertexLayout vertexLayoutOf(interfaces::ObjectType type) {
+    if (type.has(interfaces::ObjectType::simple)) return interfaces::SimpleVertex::layout();
+    if (type.has(interfaces::ObjectType::pbr)) return interfaces::PBRVertex::layout();
+    if (type.has(interfaces::ObjectType::animated)) return interfaces::Vertex::layout();
+    return {};
+}
+
+}
+
 utils::vkDefault::DescriptorSetLayout BaseObject::createDescriptorSetLayout(VkDevice device) {
     std::vector<VkDescriptorSetLayoutBinding> binding;
     binding.push_back(utils::vkDefault::bufferVertexLayoutBinding(static_cast<uint32_t>(binding.size()), 1));
@@ -25,8 +36,7 @@ interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, c
         shaders.shadow = shadow;
         shaders.objectLayouts = descriptorSetLayouts();
         shaders.pushConstantSize = sizeof(interfaces::Material::Buffer);
-        shaders.vertexBindings = { interfaces::VertexInputBindingDescriptionFromObjectType(type) };
-        shaders.vertexAttributes = interfaces::AttributeDescriptionsFromObjectType(type);
+        shaders.vertexLayout = vertexLayoutOf(type);
     return shaders;
 }
 

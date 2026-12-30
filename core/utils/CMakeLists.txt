@@ -9,6 +9,7 @@ set(INCLUDE_DIRS
 set(SOURCES
     attachments.cpp
     pipeline.cpp
+    vertexLayout.cpp
     pipelineNode.cpp
     descriptorSets.cpp
     operations.cpp
@@ -36,6 +37,7 @@ set(SOURCES
 set(HEADERS
     attachments.h
     pipeline.h
+    vertexLayout.h
     pipelineNode.h
     descriptorSets.h
     operations.h

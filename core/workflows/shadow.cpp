@@ -47,7 +47,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
         shaderStages.push_back(*fragShader);
     }
 
-    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
+    const utils::VertexInput vertexInput(shaders.vertexLayout);
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
     VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
     VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
@@ -70,7 +70,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
         pipelineInfo.back().pNext = nullptr;
         pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
         pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
+        pipelineInfo.back().pVertexInputState = vertexInput;
         pipelineInfo.back().pInputAssemblyState = &inputAssembly;
         pipelineInfo.back().pViewportState = &viewportState;
         pipelineInfo.back().pRasterizationState = &rasterizer;

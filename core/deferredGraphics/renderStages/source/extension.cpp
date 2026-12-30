@@ -19,7 +19,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const uti
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
-    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
+    const utils::VertexInput vertexInput(shaders.vertexLayout);
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
     VkRect2D scissor = utils::vkDefault::scissor({0,0}, parent.parameters.imageInfo.Extent);
@@ -55,7 +55,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const uti
         pipelineInfo.back().pNext = nullptr;
         pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
         pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
+        pipelineInfo.back().pVertexInputState = vertexInput;
         pipelineInfo.back().pInputAssemblyState = &inputAssembly;
         pipelineInfo.back().pViewportState = &viewportState;
         pipelineInfo.back().pRasterizationState = &rasterizer;

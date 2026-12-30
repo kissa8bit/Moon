@@ -77,7 +77,7 @@ utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& 
     VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
     if (parameters.disableFaceCulling) rasterizer.cullMode = VK_CULL_MODE_NONE;
     const VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    const VkPipelineVertexInputStateCreateInfo vertexInputInfo = shaders.vertexInput();
+    const utils::VertexInput vertexInput(shaders.vertexLayout);
 
     const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {
         utils::vkDefault::colorBlendAttachmentState(VK_FALSE),
@@ -94,7 +94,7 @@ utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& 
         pipelineInfo.back().pNext = nullptr;
         pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
         pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
+        pipelineInfo.back().pVertexInputState = vertexInput;
         pipelineInfo.back().pInputAssemblyState = &inputAssembly;
         pipelineInfo.back().pViewportState = &viewportState;
         pipelineInfo.back().pRasterizationState = &rasterizer;

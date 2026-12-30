@@ -2,15 +2,6 @@
 
 namespace moon::interfaces {
 
-VkPipelineVertexInputStateCreateInfo ObjectShaders::vertexInput() const {
-    VkPipelineVertexInputStateCreateInfo info = utils::vkDefault::vertexInputState();
-        info.vertexBindingDescriptionCount = static_cast<uint32_t>(vertexBindings.size());
-        info.pVertexBindingDescriptions = vertexBindings.data();
-        info.vertexAttributeDescriptionCount = static_cast<uint32_t>(vertexAttributes.size());
-        info.pVertexAttributeDescriptions = vertexAttributes.data();
-    return info;
-}
-
 utils::vkDefault::PipelineLayout ObjectShaders::createPipelineLayout(VkDevice device, std::vector<VkDescriptorSetLayout> passLayouts) const {
     // needed only while the pipeline layout is created
     std::vector<utils::vkDefault::DescriptorSetLayout> layouts;

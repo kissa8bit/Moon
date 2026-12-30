@@ -75,49 +75,37 @@ void Mesh::render(const utils::CommandBuffer& commandBuffer, const utils::Pipeli
     }
 }
 
-VkVertexInputBindingDescription SimpleVertex::getBindingDescription() {
-    return VkVertexInputBindingDescription{ 0, sizeof(SimpleVertex), VK_VERTEX_INPUT_RATE_VERTEX };
+utils::VertexLayout SimpleVertex::layout() {
+    using Format = utils::VertexLayout::Format;
+    return { sizeof(SimpleVertex), {
+        { Format::float3, offsetof(SimpleVertex, pos) },
+        { Format::float3, offsetof(SimpleVertex, normal) },
+        { Format::float2, offsetof(SimpleVertex, uv0) },
+    } };
 }
 
-std::vector<VkVertexInputAttributeDescription> SimpleVertex::getAttributeDescriptions() {
-    std::vector<VkVertexInputAttributeDescription> attributeDescriptions;
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(SimpleVertex, pos) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(SimpleVertex, normal) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32_SFLOAT,offsetof(SimpleVertex, uv0) });
-
-    return attributeDescriptions;
+utils::VertexLayout PBRVertex::layout() {
+    using Format = utils::VertexLayout::Format;
+    return { sizeof(PBRVertex), {
+        { Format::float3, offsetof(PBRVertex, pos) },
+        { Format::float3, offsetof(PBRVertex, normal) },
+        { Format::float2, offsetof(PBRVertex, uv0) },
+        { Format::float2, offsetof(PBRVertex, uv1) },
+        { Format::float4, offsetof(PBRVertex, tangent) },
+    } };
 }
 
-VkVertexInputBindingDescription PBRVertex::getBindingDescription() {
-    return VkVertexInputBindingDescription{ 0, sizeof(PBRVertex), VK_VERTEX_INPUT_RATE_VERTEX };
-}
-
-std::vector<VkVertexInputAttributeDescription> PBRVertex::getAttributeDescriptions() {
-    std::vector<VkVertexInputAttributeDescription> attributeDescriptions;
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(PBRVertex, pos) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(PBRVertex, normal) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32_SFLOAT,offsetof(PBRVertex, uv0) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32_SFLOAT,offsetof(PBRVertex, uv1) });
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{ static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32A32_SFLOAT,offsetof(PBRVertex, tangent) });
-
-    return attributeDescriptions;
-}
-
-VkVertexInputBindingDescription Vertex::getBindingDescription(){
-    return VkVertexInputBindingDescription{0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX};
-}
-
-std::vector<VkVertexInputAttributeDescription> Vertex::getAttributeDescriptions(){
-    std::vector<VkVertexInputAttributeDescription> attributeDescriptions;
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(Vertex, pos)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(Vertex, normal)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32_SFLOAT,offsetof(Vertex, uv0)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32_SFLOAT,offsetof(Vertex, uv1)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32A32_SFLOAT,offsetof(Vertex, joint)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32A32_SFLOAT,offsetof(Vertex, weight)});
-    attributeDescriptions.push_back(VkVertexInputAttributeDescription{static_cast<uint32_t>(attributeDescriptions.size()),0,VK_FORMAT_R32G32B32A32_SFLOAT,offsetof(Vertex, tangent)});
-
-    return attributeDescriptions;
+utils::VertexLayout Vertex::layout() {
+    using Format = utils::VertexLayout::Format;
+    return { sizeof(Vertex), {
+        { Format::float3, offsetof(Vertex, pos) },
+        { Format::float3, offsetof(Vertex, normal) },
+        { Format::float2, offsetof(Vertex, uv0) },
+        { Format::float2, offsetof(Vertex, uv1) },
+        { Format::float4, offsetof(Vertex, joint) },
+        { Format::float4, offsetof(Vertex, weight) },
+        { Format::float4, offsetof(Vertex, tangent) },
+    } };
 }
 
 Material::Material(const utils::Texture* emptyTexture) {

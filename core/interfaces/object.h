@@ -60,40 +60,6 @@ inline ObjectType objectTypeFromVertexType(Model::VertexType type)
 	return ObjectType::non;
 }
 
-inline VkVertexInputBindingDescription VertexInputBindingDescriptionFromObjectType(ObjectType type)
-{
-	if (type.has(ObjectType::simple))
-	{
-		return SimpleVertex::getBindingDescription();
-	}
-	if (type.has(ObjectType::pbr))
-	{
-		return PBRVertex::getBindingDescription();
-	}
-	if (type.has(ObjectType::animated))
-	{
-		return Vertex::getBindingDescription();
-	}
-	return VkVertexInputBindingDescription{};
-}
-
-inline std::vector<VkVertexInputAttributeDescription> AttributeDescriptionsFromObjectType(ObjectType type)
-{
-	if (type.has(ObjectType::simple))
-	{
-		return SimpleVertex::getAttributeDescriptions();
-	}
-	if (type.has(ObjectType::pbr))
-	{
-		return PBRVertex::getAttributeDescriptions();
-	}
-	if (type.has(ObjectType::animated))
-	{
-		return Vertex::getAttributeDescriptions();
-	}
-	return {};
-}
-
 // The application adds objects of its own as heirs of this class: with the type custom and shaders, see shaders().
 class Object {
 protected:

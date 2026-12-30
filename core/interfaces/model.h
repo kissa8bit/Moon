@@ -11,6 +11,7 @@
 
 #include <utils/commandPool.h>
 #include <utils/pipeline.h>
+#include <utils/vertexLayout.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
 #include <utils/device.h>
@@ -163,8 +164,7 @@ struct SimpleVertex {
     alignas(16) math::vec3 normal{ 0.0f };
     alignas(8)  math::vec2 uv0{ 0.0f };
 
-    static VkVertexInputBindingDescription getBindingDescription();
-    static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
+    static utils::VertexLayout layout();
 };
 
 using SimpleVertices = std::vector<SimpleVertex>;
@@ -176,8 +176,7 @@ struct PBRVertex {
     alignas(8)  math::vec2 uv1{ 0.0f };
     alignas(16) math::vec4 tangent{ 0.0f, 0.0f, 0.0f, 1.0f };
 
-    static VkVertexInputBindingDescription getBindingDescription();
-    static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
+    static utils::VertexLayout layout();
 };
 
 using PBRVertices = std::vector<PBRVertex>;
@@ -191,8 +190,7 @@ struct Vertex {
     alignas(16) math::vec4 weight{ 1.0f, 0.0f, 0.0f, 0.0f };
     alignas(16) math::vec4 tangent{ 0.0f, 0.0f, 0.0f, 1.0f };
 
-    static VkVertexInputBindingDescription getBindingDescription();
-    static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
+    static utils::VertexLayout layout();
 };
 
 using Vertices = std::vector<Vertex>;
