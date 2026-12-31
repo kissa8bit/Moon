@@ -33,25 +33,22 @@ private:
 
         Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, const interfaces::DepthMaps* depthMaps)
             : parameters(parameters), objects(objects), depthMaps(depthMaps) {};
-        // the pipeline of the type and the one of its outlined objects
-        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
-        // the pipelines of the kinds of the custom objects in the list, those not made yet
-        void createCustoms(VkDevice device, const utils::RenderPass& renderPass);
+        // of the kinds of the objects in the list, those not made yet
+        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
 
     private:
-        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, const utils::RenderPass& renderPass) const;
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const;
     }shadow;
 
     void render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers);
     void updateFramebuffers();
-    void createPipelines();
 
 public:
     ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, const interfaces::DepthMaps* depthMaps = nullptr);
 
     void create(utils::AttachmentsDatabase&) override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};
-    // the pipelines of the new custom objects and the framebuffers of the new lights
+    // the pipelines of the new objects and the framebuffers of the new lights
     void updateScene() override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

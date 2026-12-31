@@ -9,7 +9,6 @@
 #include <interfaces/camera.h>
 #include <interfaces/model.h>
 #include <interfaces/object.h>
-#include <implementations/baseObject.h>
 
 namespace moon::deferredGraphics {
 
@@ -27,28 +26,24 @@ void Graphics::Base::createDescriptors(VkDevice device) {
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
-void Graphics::Base::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
-    const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
-    pipelines.types[type] = createPipeline(shaders, utils::vkDefault::depthStencilEnable(), device, renderPass);
+void Graphics::Base::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+    VkPipelineDepthStencilStateCreateInfo outlinedDepthStencil = utils::vkDefault::depthStencilEnable();
+        outlinedDepthStencil.stencilTestEnable = VK_TRUE;
+        outlinedDepthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
+        outlinedDepthStencil.back.failOp = VK_STENCIL_OP_REPLACE;
+        outlinedDepthStencil.back.depthFailOp = VK_STENCIL_OP_REPLACE;
+        outlinedDepthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
+        outlinedDepthStencil.back.compareMask = 0xff;
+        outlinedDepthStencil.back.writeMask = 0xff;
+        outlinedDepthStencil.back.reference = 1;
+        outlinedDepthStencil.front = outlinedDepthStencil.back;
 
-    VkPipelineDepthStencilStateCreateInfo outliningDepthStencil = utils::vkDefault::depthStencilEnable();
-        outliningDepthStencil.stencilTestEnable = VK_TRUE;
-        outliningDepthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
-        outliningDepthStencil.back.failOp = VK_STENCIL_OP_REPLACE;
-        outliningDepthStencil.back.depthFailOp = VK_STENCIL_OP_REPLACE;
-        outliningDepthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
-        outliningDepthStencil.back.compareMask = 0xff;
-        outliningDepthStencil.back.writeMask = 0xff;
-        outliningDepthStencil.back.reference = 1;
-        outliningDepthStencil.front = outliningDepthStencil.back;
-    pipelines.types[type | interfaces::ObjectType::outlining] = createPipeline(shaders, outliningDepthStencil, device, renderPass);
-}
-
-void Graphics::Base::createCustoms(VkDevice device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
-        if (!shaders || shaders->drawing.empty() || pipelines.customs.count(shaders)) continue;
-        pipelines.customs[shaders] = createPipeline(*shaders, utils::vkDefault::depthStencilEnable(), device, renderPass);
+        if (!shaders || shaders->drawing.empty() || pipelines.count(shaders)) continue;
+
+        pipelines[shaders] = createPipeline(*shaders, utils::vkDefault::depthStencilEnable(), device, renderPass);
+        if (!shaders->outlining.empty()) outlinedPipelines[shaders] = createPipeline(*shaders, outlinedDepthStencil, device, renderPass);
     }
 }
 
@@ -133,20 +128,22 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     for(const auto& object: *objects){
         if(!object) continue;
 
-        if (!object->objectMask().property().has(interfaces::ObjectProperty::enable)) continue;
-        const auto* pipeline = pipelines.find(*object);
-        if (!pipeline) continue;
+        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        const auto& ofKind = interfaces::isOutlined(*object) ? outlinedPipelines : pipelines;
+        const auto found = ofKind.find(object->shaders());
+        if (found == ofKind.end()) continue;
 
         if (cullingCamera && !cullingCamera->isVisible(object->worldBoundingBox())) continue;
 
         // the objects of one kind mostly go one after another
-        if (boundPipeline != pipeline) {
-            boundPipeline = pipeline;
-            pipeline->bind(commandBuffer);
+        const auto& pipeline = found->second;
+        if (boundPipeline != &pipeline) {
+            boundPipeline = &pipeline;
+            pipeline.bind(commandBuffer);
         }
 
         const utils::DescriptorSets descriptors = {parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer)};
-        object->render(commandBuffer, *pipeline, descriptors, object->firstPrimitive());
+        object->render(commandBuffer, pipeline, descriptors, object->firstPrimitive());
     }
 }
 

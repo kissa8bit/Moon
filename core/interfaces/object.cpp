@@ -4,7 +4,7 @@
 
 namespace moon::interfaces {
 
-Object::Object(ObjectMask objectMask, Model* model, uint32_t instance)
+Object::Object(ObjectProperty objectMask, Model* model, uint32_t instance)
     : mask(objectMask), pModel(model), instance(instance)
 {}
 
@@ -20,11 +20,11 @@ uint32_t Object::instanceNumber() const {
     return instance;
 }
 
-ObjectMask& Object::objectMask() {
+ObjectProperty& Object::objectMask() {
     return mask;
 }
 
-const ObjectMask& Object::objectMask() const {
+const ObjectProperty& Object::objectMask() const {
     return mask;
 }
 
@@ -43,6 +43,10 @@ uint32_t Object::firstPrimitive() const {
 
 bool Object::comparePrimitive(uint32_t primitiveIndex) const {
     return !(primitiveIndex < primitive.range.first) && (primitiveIndex < primitive.range.last());
+}
+
+const ObjectShaders* Object::shaders() const {
+    return pModel ? &pModel->shaders() : nullptr;
 }
 
 void Object::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,

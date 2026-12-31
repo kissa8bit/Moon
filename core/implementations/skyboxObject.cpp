@@ -12,7 +12,7 @@ utils::Bindings SkyboxObject::bindings() {
 }
 
 SkyboxObject::SkyboxObject(const utils::vkDefault::Paths& texturePaths) : 
-    UniformElement(interfaces::ObjectMask(interfaces::ObjectType::skybox, interfaces::ObjectProperty::enable)), 
+    UniformElement(interfaces::ObjectProperty(interfaces::ObjectProperty::enable | interfaces::ObjectProperty::skybox)), 
     texturePaths(texturePaths)
 {}
 

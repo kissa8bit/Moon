@@ -7,7 +7,7 @@ Usage:
 
 The lookup key for each SPV file is derived from its path as:
     <parent_directory>/<filename>
-e.g. ".../spv/deferredGraphics/base/baseVert.spv"  ->  "base/baseVert.spv"
+e.g. ".../spv/models/base/baseVert.spv"  ->  "base/baseVert.spv"
 
 The generated header provides:
     namespace moon::shaders::embedded {

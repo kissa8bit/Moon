@@ -21,6 +21,7 @@ namespace moon::models {
 class GltfModel : public interfaces::Model {
 private:
     std::filesystem::path filename;
+    bool animated{ false };     // or it stands still: the vertices and the shaders are simpler then
     GltfMeshes meshes;
     NodeTree tree;
     Clips clips;
@@ -48,6 +49,8 @@ private:
 
 public:
     GltfModel(std::filesystem::path filename, uint32_t instanceCount = 1);
+
+    const interfaces::ObjectShaders& shaders() const override;
 
     std::vector<interfaces::Animation*> animations(uint32_t instanceNumber) override;
     std::vector<std::string> animationNames() const override;

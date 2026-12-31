@@ -68,41 +68,6 @@ void Graphics::createDescriptors() {
 }
 
 void Graphics::createPipelines() {
-    const utils::ShaderNames baseShaderNames = {
-        {utils::ShaderType::Vertex, "base/baseVert.spv"},
-        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
-    };
-    base.create(interfaces::ObjectType::animated, baseShaderNames, device, renderPass);
-
-    const utils::ShaderNames baseSimpleShaderNames = {
-        {utils::ShaderType::Vertex, "base/baseSimpleVert.spv"},
-        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
-    };
-    base.create(interfaces::ObjectType::simple, baseSimpleShaderNames, device, renderPass);
-
-    const utils::ShaderNames basePBRShaderNames = {
-        {utils::ShaderType::Vertex, "base/basePBRVert.spv"},
-        {utils::ShaderType::Fragment, "base/baseFrag.spv"}
-    };
-    base.create(interfaces::ObjectType::pbr, basePBRShaderNames, device, renderPass);
-
-    const utils::ShaderNames outliningShaderNames = {
-        {utils::ShaderType::Vertex, "outlining/outliningVert.spv"},
-        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
-    };
-    outlining.create(interfaces::ObjectType::animated, outliningShaderNames, device, renderPass);
-
-    const utils::ShaderNames outliningSimpleShaderNames = {
-        {utils::ShaderType::Vertex, "outlining/outliningSimpleVert.spv"},
-        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
-    };
-    outlining.create(interfaces::ObjectType::simple, outliningSimpleShaderNames, device, renderPass);
-    const utils::ShaderNames outliningPBRShaderNames = {
-        {utils::ShaderType::Vertex, "outlining/outliningPBRVert.spv"},
-        {utils::ShaderType::Fragment, "outlining/outliningFrag.spv"}
-    };
-    outlining.create(interfaces::ObjectType::pbr, outliningPBRShaderNames, device, renderPass);
-
     lighting.create(device, renderPass);
 
     const utils::ShaderNames ambientLightingShaderNames = {
@@ -127,7 +92,8 @@ void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
 }
 
 void Graphics::updateScene() {
-    base.createCustoms(device, renderPass);
+    base.createPipelines(device, renderPass);
+    outlining.createPipelines(device, renderPass);
 }
 
 void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {

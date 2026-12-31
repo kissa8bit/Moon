@@ -998,9 +998,7 @@ void sceneEditor::spawnObjectFromFile(const std::filesystem::path& filePath, flo
     for (auto& [_, graph] : graphics)
         graph->create(model.get());
 
-    // GltfModel sets vertexType to 'non' only if left at default;
-    // constructor sets 'animated', loadFromFile corrects to pbr or animated.
-    // If load failed, type may still be 'animated' but no geometry exists.
+    // If the load has failed there is no geometry.
     // GltfModel::render guards against NULL vertex buffer, so it's safe
     // to add — the object simply won't be visible.
 

@@ -6,20 +6,24 @@
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/model.h>
-#include <implementations/baseObject.h>
 
 namespace moon::deferredGraphics {
 
 Graphics::OutliningExtension::OutliningExtension(const Graphics::Base& parent) : parent(parent) {}
 
-void Graphics::OutliningExtension::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
-    type = type | interfaces::ObjectType::outlining;
+void Graphics::OutliningExtension::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+    for (const auto* object : *parent.objects) {
+        const auto* shaders = object->shaders();
+        if (!shaders || shaders->outlining.empty() || pipelines.count(shaders)) continue;
+        pipelines[shaders] = createPipeline(*shaders, device, renderPass);
+    }
+}
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
+utils::Pipeline Graphics::OutliningExtension::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parent.parameters.shadersPath / shaders.outlining.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parent.parameters.shadersPath / shaders.outlining.at(utils::ShaderType::Fragment));
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
-    const auto shaders = implementations::BaseObject::meshShaders(type, shadersNames);
     const utils::VertexInput vertexInput(shaders.vertexLayout);
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parent.parameters.imageInfo.Extent);
@@ -67,7 +71,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const uti
         pipelineInfo.back().subpass = 0;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipelines.types[type] = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& commandBuffer) const
@@ -77,19 +81,14 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
     for(const auto& object: *parent.objects){
         if (!object) continue;
 
-        const auto mask = object->objectMask();
-        const auto property = mask.property();
-        const auto type = mask.type();
-        const auto model = object->model();
-
-        if (!model) continue;
-        if (!property.has(interfaces::ObjectProperty::enable)) continue;
-        if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
-        if (!type.has(interfaces::ObjectType::Value::outlining)) continue;
+        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        if (!interfaces::isOutlined(*object)) continue;
 
         const utils::DescriptorSets descriptorSets = { parent.parameters.in.scene->at(commandBuffer), parent.descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
 
-        const auto& pipeline = pipelines.types.at(type);
+        const auto found = pipelines.find(object->shaders());
+        if (found == pipelines.end()) continue;
+        const auto& pipeline = found->second;
 
         pipeline.bind(commandBuffer);
 

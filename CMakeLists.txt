@@ -113,10 +113,10 @@ endif()
 # Convenience target: cmake --build . --target compile_shaders
 if(CUDA_RAY_TRACING)
     add_custom_target(compile_shaders
-        DEPENDS deferredGraphics_compile_shaders workflows_compile_shaders rayTracingGraphics_compile_shaders
+        DEPENDS deferredGraphics_compile_shaders workflows_compile_shaders models_compile_shaders rayTracingGraphics_compile_shaders
     )
 else()
     add_custom_target(compile_shaders
-        DEPENDS deferredGraphics_compile_shaders workflows_compile_shaders
+        DEPENDS deferredGraphics_compile_shaders workflows_compile_shaders models_compile_shaders
     )
 endif()

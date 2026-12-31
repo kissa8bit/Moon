@@ -6,8 +6,6 @@
 #include <utils/vkdefault.h>
 #include <utils/depthMap.h>
 
-#include <implementations/baseObject.h>
-
 namespace moon::workflows {
 
 ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, const interfaces::DepthMaps* depthMaps) :
@@ -23,22 +21,15 @@ void ShadowGraphics::updateFramebuffers() {
     }
 }
 
-void ShadowGraphics::Shadow::create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
-    const auto shaders = implementations::BaseObject::meshShaders(type, {}, shadersNames);
-    pipelines.types[type] = createPipeline(shaders, VK_CULL_MODE_BACK_BIT, device, renderPass);
-    pipelines.types[type | interfaces::ObjectType::outlining] = createPipeline(shaders, VK_CULL_MODE_BACK_BIT, device, renderPass);
-}
-
-void ShadowGraphics::Shadow::createCustoms(VkDevice device, const utils::RenderPass& renderPass) {
+void ShadowGraphics::Shadow::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
-        if (!shaders || shaders->shadow.empty() || pipelines.customs.count(shaders)) continue;
-        // their surfaces may be seen by the light from either side
-        pipelines.customs[shaders] = createPipeline(*shaders, VK_CULL_MODE_NONE, device, renderPass);
+        if (!shaders || shaders->shadow.empty() || pipelines.count(shaders)) continue;
+        pipelines[shaders] = createPipeline(*shaders, device, renderPass);
     }
 }
 
-utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkCullModeFlags cullMode, VkDevice device, const utils::RenderPass& renderPass) const {
+utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.shadow.at(utils::ShaderType::Vertex));
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader };
     std::optional<utils::vkDefault::FragmentShaderModule> fragShader;
@@ -53,7 +44,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
     VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
     VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
-    rasterizer.cullMode = cullMode;
+    rasterizer.cullMode = shaders.shadowOfFrontSides ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
     rasterizer.depthBiasEnable = VK_TRUE;
     rasterizer.depthBiasConstantFactor = 4.0f;
     rasterizer.depthBiasSlopeFactor = 1.5f;
@@ -84,19 +75,12 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
     return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
-void ShadowGraphics::createPipelines() {
-    shadow.create(interfaces::ObjectType::animated, {{utils::ShaderType::Vertex, "shadow/shadowMapVert.spv"}}, device, renderPass);
-    shadow.create(interfaces::ObjectType::simple, {{utils::ShaderType::Vertex, "shadow/shadowMapSimpleVert.spv"}}, device, renderPass);
-    shadow.create(interfaces::ObjectType::pbr, {{utils::ShaderType::Vertex, "shadow/shadowMapPBRVert.spv"}}, device, renderPass);
-}
-
 void ShadowGraphics::create(utils::AttachmentsDatabase&) {
     renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
-    createPipelines();
 }
 
 void ShadowGraphics::updateScene() {
-    shadow.createCustoms(device, renderPass);
+    shadow.createPipelines(device, renderPass);
     updateFramebuffers();
 }
 
@@ -122,22 +106,23 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
         for (const auto& object : *shadow.objects) {
             if (!object) continue;
 
-            const auto property = object->objectMask().property();
+            const auto property = object->objectMask();
             if (!property.has(interfaces::ObjectProperty::enable)) continue;
             if (!property.has(interfaces::ObjectProperty::enableShadow)) continue;
 
-            const auto* pipeline = shadow.pipelines.find(*object);
-            if (!pipeline) continue;
+            const auto found = shadow.pipelines.find(object->shaders());
+            if (found == shadow.pipelines.end()) continue;
             if (!lightSource->isVisible(object->worldBoundingBox())) continue;
 
             // the objects of one kind mostly go one after another
-            if (boundPipeline != pipeline) {
-                boundPipeline = pipeline;
-                pipeline->bind(commandBuffer);
+            const auto& pipeline = found->second;
+            if (boundPipeline != &pipeline) {
+                boundPipeline = &pipeline;
+                pipeline.bind(commandBuffer);
             }
 
             utils::DescriptorSets descriptorSets = { lightSource->getDescriptorSet(commandBuffer), object->getDescriptorSet(commandBuffer) };
-            object->render(commandBuffer, *pipeline, descriptorSets);
+            object->render(commandBuffer, pipeline, descriptorSets);
         }
     }
 

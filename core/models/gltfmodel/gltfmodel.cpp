@@ -10,6 +10,7 @@
 #include "gltfmodel.h"
 #include "gltfutils.h"
 #include "loadVertices.h"
+#include "meshShaders.h"
 
 namespace moon::models {
 
@@ -23,8 +24,12 @@ uint32_t morphTargetCountOf(const tinygltf::Mesh& mesh) {
 
 GltfModel::GltfModel(std::filesystem::path filename, uint32_t instanceCount) :
     filename(filename), instances(instanceCount)
-{
-    type = interfaces::Model::VertexType::animated;
+{}
+
+const interfaces::ObjectShaders& GltfModel::shaders() const {
+    static const auto still = meshShaders("PBR", interfaces::PBRVertex::layout());
+    static const auto moving = meshShaders("", interfaces::Vertex::layout());
+    return animated ? moving : still;
 }
 
 void GltfModel::destroyCache() {
@@ -43,9 +48,8 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
 
     loadMaterials(gltfModel, device, commandBuffer);
 
-    const bool animated = !gltfModel.animations.empty() || !gltfModel.skins.empty() ||
+    animated = !gltfModel.animations.empty() || !gltfModel.skins.empty() ||
         std::any_of(gltfModel.meshes.begin(), gltfModel.meshes.end(), [](const auto& mesh) { return morphTargetCountOf(mesh) > 0; });
-    type = animated ? interfaces::Model::VertexType::animated : interfaces::Model::VertexType::pbr;
 
     if (!(animated ? loadMeshes<interfaces::Vertex>(gltfModel, device, commandBuffer) : loadMeshes<interfaces::PBRVertex>(gltfModel, device, commandBuffer))) return false;
 

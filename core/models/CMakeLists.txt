@@ -11,6 +11,7 @@ set(SOURCES
     gltfmodel/loadMaterials.cpp
     gltfmodel/gltfmodel.cpp
     plymodel/plymodel.cpp
+    meshShaders.cpp
 )
 
 set(HEADERS
@@ -23,6 +24,7 @@ set(HEADERS
     gltfmodel/instance.h
     gltfmodel/animation.h
     gltfmodel.h
+    meshShaders.h
     plymodel.h
 )
 
@@ -30,4 +32,9 @@ set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 add_library(models STATIC ${SOURCES} ${HEADERS})
 target_include_directories(models PUBLIC ${INCLUDE_DIRS} ${ROOT_DIR})
-target_link_libraries(models PUBLIC interfaces utils)
+target_link_libraries(models PUBLIC implementations interfaces utils)
+
+moon_compile_shaders(models
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+    "models"
+)

@@ -71,15 +71,14 @@ private:
         const interfaces::Objects* objects{ nullptr };
 
         interfaces::ObjectPipelines pipelines;
+        interfaces::ObjectPipelines outlinedPipelines;  // they mark where the outline is not to be
         utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/base/gbuffer.glsl; set 0 is that of the scene
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
         void createDescriptors(VkDevice device);
-        // the pipeline of the type and the one of its outlined objects
-        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
-        // the pipelines of the kinds of the custom objects in the list, those not made yet
-        void createCustoms(VkDevice device, const utils::RenderPass& renderPass);
+        // of the kinds of the objects in the list, those not made yet
+        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
         void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
@@ -99,8 +98,11 @@ private:
 
         OutliningExtension(const Base& parent);
 
-        void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
+
+    private:
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const;
     } outlining;
 
     struct Lighting {
@@ -164,7 +166,7 @@ public:
 
     void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
-    // the pipelines of the new custom objects
+    // the pipelines of the new objects
     void updateScene() override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

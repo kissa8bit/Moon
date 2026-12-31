@@ -2,46 +2,12 @@
 
 namespace moon::implementations {
 
-namespace {
-
-utils::VertexLayout vertexLayoutOf(interfaces::ObjectType type) {
-    if (type.has(interfaces::ObjectType::simple)) return interfaces::SimpleVertex::layout();
-    if (type.has(interfaces::ObjectType::pbr)) return interfaces::PBRVertex::layout();
-    if (type.has(interfaces::ObjectType::animated)) return interfaces::Vertex::layout();
-    return {};
-}
-
-}
-
 utils::Bindings BaseObject::bindings() {
     return { { utils::Binding::uniformBuffer, utils::Binding::vertex | utils::Binding::fragment } };
 }
 
-std::vector<utils::Bindings> BaseObject::meshBindings() {
-    return {                                    // set in the G-buffer pass, one less in the shadow one
-        BaseObject::bindings(),                 // 2
-        interfaces::InstanceData::bindings()    // 3
-    };
-}
-
-interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, const utils::ShaderNames& drawing, const utils::ShaderNames& shadow) {
-    interfaces::ObjectShaders shaders;
-        shaders.drawing = drawing;
-        shaders.shadow = shadow;
-        shaders.objectBindings = meshBindings();
-        shaders.pushConstantSize = sizeof(interfaces::Primitive::Constants);
-        shaders.vertexLayout = vertexLayoutOf(type);
-    return shaders;
-}
-
 BaseObject::BaseObject(interfaces::Model* model, uint32_t instance)
-    :   UniformElement(
-            interfaces::ObjectMask(
-                interfaces::objectTypeFromVertexType(model ? model->vertexType() : interfaces::Model::VertexType{}),
-                interfaces::ObjectProperty::enable),
-            model,
-            instance
-        )
+    : UniformElement(interfaces::ObjectProperty::enable, model, instance)
 {}
 
 void BaseObject::create(const utils::PhysicalDevice& device, uint32_t imageCount) {

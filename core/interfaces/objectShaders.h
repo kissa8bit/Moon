@@ -14,11 +14,14 @@ namespace moon::interfaces {
 
 // How the objects of one kind are drawn: their shaders and what these take. An object is drawn in the passes it has
 // shaders for. The names of the shaders are paths: absolute, or from the folder of the shaders of the pass.
-// The sets a shader gets: 0 - the camera, 1 - of the pass, from 2 on - of the object. In the shadow pass: 0 - the
+// The sets a shader gets: 0 - the scene, 1 - of the pass, from 2 on - of the object. In the shadow pass: 0 - the
 // light, from 1 on - of the object.
 struct ObjectShaders {
-    utils::ShaderNames drawing{};  // into the G-buffer: the fragment one writes it by writeGBuffer of deferredGraphics/shaders/base/gbuffer.glsl
-    utils::ShaderNames shadow{};   // the fragment one is optional
+    utils::ShaderNames drawing{};   // into the G-buffer: the fragment one writes it by writeGBuffer of deferredGraphics/shaders/base/gbuffer.glsl
+    utils::ShaderNames shadow{};    // the fragment one is optional
+    utils::ShaderNames outlining{}; // into the G-buffer too, around what is drawn: for the property outlining
+    // only the sides that face the light cast the shadow; otherwise either does
+    bool shadowOfFrontSides{ false };
 
     // The sets of the object, in order. The first one is Object::getDescriptorSet, the rest the object binds itself as
     // it is rendered.
@@ -31,15 +34,11 @@ struct ObjectShaders {
     std::vector<utils::Bindings> allBindings(std::vector<utils::Bindings> passBindings) const;
 };
 
-// The pipelines a pass draws the objects with: the engine's own ones by the type of the object, those of the custom
-// objects by their shaders.
-struct ObjectPipelines {
-    std::unordered_map<ObjectType, utils::Pipeline, ObjectType::Hasher> types;
-    std::unordered_map<const ObjectShaders*, utils::Pipeline> customs;
+// whether an outline is asked for and there are shaders for it
+bool isOutlined(const Object& object);
 
-    // null - the pass does not draw such objects
-    const utils::Pipeline* find(const Object& object) const;
-};
+// The pipelines a pass draws the objects with, of the kinds it has met.
+using ObjectPipelines = std::unordered_map<const ObjectShaders*, utils::Pipeline>;
 
 } // moon::interfaces
 

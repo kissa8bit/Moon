@@ -20,7 +20,7 @@ BaseObject::BaseObject(interfaces::Model* model, uint32_t instance, AnimationCon
 }
 
 bool BaseObject::isEnable() const {
-    return m_object.objectMask().property().has(interfaces::ObjectProperty::enable);
+    return m_object.objectMask().has(interfaces::ObjectProperty::enable);
 }
 
 BaseObject& BaseObject::setEnable(const bool enable) {
@@ -41,7 +41,7 @@ BaseObject& BaseObject::setBloom(std::optional<math::vec4> constant, std::option
 }
 
 BaseObject& BaseObject::setOutlining(const bool enable, const float width, const math::vec4& color) {
-    m_object.objectMask().set(interfaces::ObjectType::outlining, enable);
+    m_object.objectMask().set(interfaces::ObjectProperty::outlining, enable);
     if (width > 0.0f) m_object.change().outlining.width = width;
     if (math::dot(color, color) > 0.0f) m_object.change().outlining.color = color;
     return *this;

@@ -7,13 +7,9 @@ std::vector<utils::Bindings> ObjectShaders::allBindings(std::vector<utils::Bindi
     return passBindings;
 }
 
-const utils::Pipeline* ObjectPipelines::find(const Object& object) const {
-    if (const auto* shaders = object.shaders()) {
-        const auto found = customs.find(shaders);
-        return found != customs.end() ? &found->second : nullptr;
-    }
-    const auto found = types.find(object.objectMask().type());
-    return found != types.end() ? &found->second : nullptr;
+bool isOutlined(const Object& object) {
+    const auto* shaders = object.shaders();
+    return shaders && !shaders->outlining.empty() && object.objectMask().has(ObjectProperty::outlining);
 }
 
 } // moon::interfaces

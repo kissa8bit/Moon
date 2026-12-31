@@ -16,6 +16,8 @@
 
 namespace moon::interfaces {
 
+struct ObjectShaders;   // see objectShaders.h
+
 struct Material {
     struct Buffer {
         math::vec4  baseColorFactor{ 0.0f };
@@ -130,7 +132,7 @@ struct Primitive {
         : indices(indices), material(material), bb(bb)
     {}
 
-    // the push constants it is drawn with, see workflows/shaders/__methods__/instance.glsl
+    // the push constants it is drawn with, see models/shaders/__methods__/instance.glsl
     struct Constants {
         Material::Buffer material;
         MeshPlace place;
@@ -211,15 +213,10 @@ public:
 
 class Model {
 public:
-    enum VertexType : uint32_t
-    {
-        non = 0ul,
-        simple = 1ul << 0,
-        pbr = 1ul << 1,
-        animated = 1ul << 2,
-    };
-
     virtual ~Model() = default;
+
+    // how its objects are drawn, see Object::shaders; known for sure once the model is made
+    virtual const ObjectShaders& shaders() const = 0;
 
     virtual std::vector<Animation*> animations(uint32_t instanceNumber) = 0;
     virtual std::vector<std::string> animationNames() const { return {}; }
@@ -250,8 +247,6 @@ public:
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets) const = 0;
 
-    VertexType vertexType() const { return type; }
-
     virtual math::box boundingBox() const { return {}; }
 
     virtual uint32_t morphTargetCount() const { return 0; }
@@ -260,8 +255,6 @@ public:
     virtual void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) {}
 
 protected:
-    VertexType type{};
-
     utils::Buffer vertices, indices, morphDeltas;
     utils::Textures textures;
     interfaces::Materials materials;

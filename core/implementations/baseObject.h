@@ -4,7 +4,6 @@
 #include <math/linearAlgebra.h>
 
 #include <interfaces/object.h>
-#include <interfaces/objectShaders.h>
 
 #include "uniformElement.h"
 
@@ -35,10 +34,6 @@ public:
     math::box worldBoundingBox() const override;
 
     static utils::Bindings bindings();
-    // of all the sets such an object is drawn with: its own one, then those of its model
-    static std::vector<utils::Bindings> meshBindings();
-    // how the engine draws the objects of the type in the passes by the shaders given
-    static interfaces::ObjectShaders meshShaders(interfaces::ObjectType type, const utils::ShaderNames& drawing, const utils::ShaderNames& shadow = {});
 
 private:
     void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;

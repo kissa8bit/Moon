@@ -13,52 +13,23 @@
 
 namespace moon::interfaces {
 
-struct ObjectShaders;   // see objectShaders.h
-
-// custom - drawn by shaders of its own, see Object::shaders
-#define ObjectType_Value							\
-	enum Value : uint32_t {							\
-		non = 0x0,									\
-		simple = 1ul << 0,							\
-		pbr = 1ul << 1,								\
-		animated = 1ul << 2,						\
-		baseTypes = simple | pbr | animated,		\
-		skybox = 1ul << 3,							\
-		outlining = 1ul << 4,						\
-		custom = 1ul << 5,							\
-	};
-FLAG_GENERATOR(ObjectType, ObjectType_Value)
-#undef ObjectType_Value
-
+// outlining - with an outline, if there are shaders for it
+// skybox - drawn as the sky by the pass of the light: it has no shaders of its own
 #define ObjectProperty_Value		\
 	enum Value : uint32_t {			\
 		non = 0x0,					\
 		enable = 1ul << 0,			\
 		enableShadow = 1ul << 1,	\
+		outlining = 1ul << 2,		\
+		skybox = 1ul << 3,			\
 	};
 FLAG_GENERATOR(ObjectProperty, ObjectProperty_Value)
 #undef ObjectProperty_Value
 
-MASK_GENERATOR(ObjectMask, ObjectType, ObjectProperty)
-
-inline ObjectType objectTypeFromVertexType(Model::VertexType type)
-{
-	switch (type)
-	{
-	case Model::VertexType::simple:
-		return ObjectType::simple;
-	case Model::VertexType::pbr:
-		return ObjectType::pbr;
-	case Model::VertexType::animated:
-		return ObjectType::animated;
-	}
-	return ObjectType::non;
-}
-
-// The application adds objects of its own as heirs of this class: with the type custom and shaders, see shaders().
+// The application adds objects of its own as heirs of this class: with shaders of their own, see shaders().
 class Object : public SceneElement {
 protected:
-	ObjectMask mask{};
+	ObjectProperty mask{};
 
 	Model* pModel{ nullptr };
 	struct { Range range{}; } primitive;
@@ -66,7 +37,7 @@ protected:
 
 public:
 	Object() = default;
-	Object(ObjectMask objectMask, Model* model = nullptr, uint32_t instance = 0);
+	Object(ObjectProperty objectMask, Model* model = nullptr, uint32_t instance = 0);
 
 	virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
@@ -74,8 +45,8 @@ public:
 	const Model* model() const;
 	uint32_t instanceNumber() const;	// of the model
 
-	ObjectMask& objectMask();
-	const ObjectMask& objectMask() const;
+	ObjectProperty& objectMask();
+	const ObjectProperty& objectMask() const;
 
 	// of the model; what has none is one primitive
 	uint32_t primitiveCount() const;
@@ -85,11 +56,12 @@ public:
 	uint32_t firstPrimitive() const;
 	bool comparePrimitive(uint32_t primitiveIndex) const;
 
-	// Of a custom object: how it is drawn. One description for all the objects of a class, it stays where it is as long
-	// as the graphics: the pipelines are made and found by it.
-	virtual const ObjectShaders* shaders() const { return nullptr; }
-	// Binds the sets, the ones of the pass and the first one of the object, and draws: the model does it. A custom object
-	// may have no model and do it itself. firstPrimitive - see Model::render, 0 - the pass writes no numbers.
+	// How it is drawn: as its model says, or as an object without a model does itself; null - the passes leave it out. There
+	// is one description for all the objects of a kind, and it stays where it is as long as the graphics: the pipelines are
+	// made and found by it.
+	virtual const ObjectShaders* shaders() const;
+	// Binds the sets, the ones of the pass and the first one of the object, and draws: the model does it. An object
+	// without a model does it itself. firstPrimitive - see Model::render, 0 - the pass writes no numbers.
 	virtual void render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline,
 		const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const;
 

@@ -405,7 +405,9 @@ void DeferredGraphics::create(interfaces::Model *pModel){
     }
 
     pModel->create(*link.device, commandPool, link.resourceCount);
-    numberPrimitives();     // an object may have been bound before its model is made
+    // an object may have been bound before its model is made
+    numberPrimitives();
+    requestUpdate();
 }
 
 void DeferredGraphics::bind(interfaces::Camera* cameraObject){
@@ -487,10 +489,6 @@ bool DeferredGraphics::remove(interfaces::Light* lightSource){
 void DeferredGraphics::bind(interfaces::Object* object){
     if (!CHECK_M(object, "[ DeferredGraphics::bind ] : object is nullptr") ||
         !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
-        return;
-    }
-    if (object->objectMask().type().has(interfaces::ObjectType::custom) &&
-        !CHECK_M(object->shaders(), "[ DeferredGraphics::bind ] : the custom object has no shaders, see interfaces::Object::shaders")) {
         return;
     }
 

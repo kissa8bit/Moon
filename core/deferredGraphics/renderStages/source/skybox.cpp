@@ -62,8 +62,8 @@ void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) co
         if (!object) continue;
 
         const auto mask = object->objectMask();
-        if (!mask.property().has(interfaces::ObjectProperty::enable)) continue;
-        if (!mask.type().has(interfaces::ObjectType::Value::skybox)) continue;
+        if (!mask.has(interfaces::ObjectProperty::enable)) continue;
+        if (!mask.has(interfaces::ObjectProperty::skybox)) continue;
 
         pipeline.bindDescriptorSets(commandBuffer, {
             parent.parameters.in.scene->at(commandBuffer),

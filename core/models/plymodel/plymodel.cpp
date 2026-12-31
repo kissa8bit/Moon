@@ -1,4 +1,5 @@
 #include "plymodel.h"
+#include "meshShaders.h"
 
 #include <memory>
 #include <fstream>
@@ -24,8 +25,6 @@ PlyModel::PlyModel(
     const interfaces::Material::PbrWorkflow workflow) :
     filename(filename)
 {
-    type = interfaces::Model::VertexType::simple;
-
     auto& mat = materials.emplace_back();
     mat.baseColor.factor = baseColorFactor;
     mat.baseColor.coordSet = 1;
@@ -34,6 +33,11 @@ PlyModel::PlyModel(
     mat.metallicRoughness.factor[interfaces::Material::metallicIndex] = metallicFactor;
     mat.metallicRoughness.factor[interfaces::Material::roughnessIndex] = roughnessFactor;
     mat.pbrWorkflows = workflow;
+}
+
+const interfaces::ObjectShaders& PlyModel::shaders() const {
+    static const auto simple = meshShaders("Simple", interfaces::SimpleVertex::layout());
+    return simple;
 }
 
 interfaces::Material& PlyModel::material() {return materials.back();}

@@ -35,6 +35,8 @@ public:
              const float roughnessFactor = 0.0f,
              const interfaces::Material::PbrWorkflow workflow = interfaces::Material::PbrWorkflow::METALLIC_ROUGHNESS);
 
+    const interfaces::ObjectShaders& shaders() const override;
+
     interfaces::Material& material();
     const interfaces::Material& material() const;
     math::box boundingBox() const override;

@@ -105,11 +105,9 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
     for(const auto& object: *objects){
         if (!object) continue;
 
-        const auto mask = object->objectMask();
-        const auto property = mask.property();
         const auto model = object->model();
 
-        if (!property.has(interfaces::ObjectProperty::enable)) continue;
+        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
         if (!model) continue;
 
         utils::DescriptorSets descriptors = { parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
