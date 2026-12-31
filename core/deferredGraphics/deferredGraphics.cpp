@@ -410,7 +410,7 @@ void DeferredGraphics::create(interfaces::Model *pModel){
         return;
     }
 
-    pModel->create(*link.device, commandPool);
+    pModel->create(*link.device, commandPool, link.resourceCount);
     numberPrimitives();     // an object may have been bound before its model is made
 }
 

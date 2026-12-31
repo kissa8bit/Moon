@@ -62,16 +62,15 @@ protected:
 
 	Model* pModel{ nullptr };
 	struct { Range range{}; } primitive;
-	struct { Range range{}; } instance;
+	uint32_t instance{ 0 };
 
 public:
 	Object() = default;
-	Object(ObjectMask objectMask, Model* model = nullptr, const Range& instanceRange = { 0,1 });
+	Object(ObjectMask objectMask, Model* model = nullptr, uint32_t instance = 0);
 
 	Model* model();
 	const Model* model() const;
-	uint32_t getInstanceNumber(utils::ResourceIndex resourceIndex) const;
-	uint32_t instanceCount() const;
+	uint32_t instanceNumber() const;	// of the model
 
 	ObjectMask& objectMask();
 	const ObjectMask& objectMask() const;

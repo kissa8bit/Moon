@@ -1,6 +1,7 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
+#define INSTANCE_SET 3
+#include "../../../workflows/shaders/__methods__/instance.glsl"
 
 layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     mat4 view;
@@ -21,11 +22,6 @@ layout(set = 2, binding = 0) uniform LocalUniformBuffer {
     Outlining outlining;
 } object;
 
-layout(set = 3, binding = 0) uniform UBONode {
-    mat4 matrix;
-    mat4 jointMatrix[MAX_NUM_JOINTS];
-} node;
-
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec2 inUV0;
@@ -35,7 +31,7 @@ layout(location = 4) in vec4 inTangent;
 layout(location = 0) out vec4 outColor;
 
 void main() {
-    mat4x4 model = object.matrix * node.matrix;
+    mat4x4 model = object.matrix * nodeMatrix();
 
     vec4 position = model * vec4(inPosition, 1.0);
     vec3 normal = normalize(vec3(model * vec4(inNormal, 0.0)));

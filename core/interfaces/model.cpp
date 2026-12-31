@@ -4,39 +4,46 @@
 
 namespace moon::interfaces {
 
-void MorphWeights::createDescriptors(const utils::Device& device) {
-    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
+static_assert(offsetof(Primitive::Constants, place) == 112 && sizeof(Primitive::Constants) == 128,
+    "the shaders take them by these offsets, and more than 128 bytes not every device has");
+
+void InstanceData::create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, uint32_t imageCount) {
+    // a buffer can not be empty
+    if (matrices.empty()) matrices.resize(1);
+    if (weights.empty()) weights.resize(1);
+
+    matrixBuffer = utils::UniformBuffer(device, imageCount, sizeof(math::mat4) * matrices.size());
+    weightBuffer = utils::UniformBuffer(device, imageCount, sizeof(float) * weights.size());
+    sets = device.device().descriptorPool(utils::DescriptorPoolType::Models).allocate(bindings(), imageCount);
+    for (uint32_t i = 0; i < imageCount; i++) {
+        sets.write(i, { matrixBuffer.buffers().at(i), weightBuffer.buffers().at(i), morphDeltas });
+    }
 }
 
-utils::Bindings MorphWeights::bindings() {
-    return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
+void InstanceData::raiseFlags() {
+    matrixBuffer.raiseFlags();
+    weightBuffer.raiseFlags();
 }
 
-void MorphDeltas::createDescriptors(const utils::Device& device) {
-    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
+void InstanceData::update(const utils::FrameCommandBuffer& commandBuffer) {
+    matrixBuffer.update(commandBuffer, matrices.data());
+    weightBuffer.update(commandBuffer, weights.data());
 }
 
-utils::Bindings MorphDeltas::bindings() {
-    return { { utils::Binding::storageBuffer, utils::Binding::vertex } };
+utils::Bindings InstanceData::bindings() {
+    const utils::Binding buffer{ utils::Binding::storageBuffer, utils::Binding::vertex };
+    return utils::Bindings(3, buffer);      // in the order they are written above
 }
 
-void Skeleton::createDescriptors(const utils::Device& device) {
-    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), { deviceBuffer });
-}
-
-utils::Bindings Skeleton::bindings() {
-    return { { utils::Binding::uniformBuffer, utils::Binding::vertex } };
-}
-
-void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
+void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const MeshPlace& place) const {
     for (const auto& primitive : primitives) {
-        pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
-        pipeline.pushConstants(commandBuffer, primitive.bb);
+        pipeline.pushConstants(commandBuffer, BoxConstants{ primitive.bb, place.firstMatrix });
         commandBuffer.draw(24);
     }
 }
 
-void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
+void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets,
+                  const MeshPlace& place, uint32_t firstPrimitive) const {
     for (uint32_t i = 0; i < primitives.size(); i++) {
         const auto& primitive = primitives[i];
         if (!CHECK_M(primitive.material, std::string("[ Mesh::render ] material is nullptr"))) continue;
@@ -44,10 +51,9 @@ void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::P
 
         auto descriptors = descriptorSets;
         descriptors.push_back(material.descriptors.at(commandBuffer));
-        descriptors.push_back(primitive.morphDeltas.descriptors.at(commandBuffer));
         pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
-        pipeline.pushConstants(commandBuffer, material.buffer(firstPrimitive + i));
+        pipeline.pushConstants(commandBuffer, Primitive::Constants{ material.buffer(firstPrimitive + i), place, primitive.morphTargets });
         commandBuffer.drawIndexed(primitive.indices.count, primitive.indices.first);
     }
 }

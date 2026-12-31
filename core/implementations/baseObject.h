@@ -29,7 +29,7 @@ struct BaseObjectData {
 
 class BaseObject : public UniformElement<interfaces::Object, BaseObjectData> {
 public:
-    BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount);
+    BaseObject(interfaces::Model* model, uint32_t instance);
 
     void setTransformation(const math::mat4& transformation);
     math::box worldBoundingBox() const override;
@@ -42,6 +42,7 @@ public:
 
 private:
     void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
+    void update(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 
 } // moon::implementations

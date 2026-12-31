@@ -34,7 +34,7 @@ void GltfModel::destroyCache() {
     cache = Cache();
 }
 
-bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
+bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, uint32_t imageCount) {
     tinygltf::Model gltfModel;
     tinygltf::TinyGLTF gltfContext;
     std::string error{}, warning{};
@@ -52,7 +52,7 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
     if (!(animated ? loadMeshes<interfaces::Vertex>(gltfModel, device, commandBuffer) : loadMeshes<interfaces::PBRVertex>(gltfModel, device, commandBuffer))) return false;
 
     const auto places = loadNodes(gltfModel);
-    for (auto& instance : instances) instance.create(device, tree);
+    for (auto& instance : instances) instance.create(device, tree, morphDeltas, imageCount);
     loadAnimations(gltfModel, places);
 
     return true;
@@ -62,6 +62,7 @@ template <typename VertexT>
 bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
     std::vector<VertexT> hostVertices;
     interfaces::Indices hostIndices;
+    std::vector<math::vec4> hostDeltas;
 
     for (const auto& gltfMesh : gltfModel.meshes) {
         auto& mesh = meshes.emplace_back();
@@ -76,12 +77,14 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
             const auto* material = isValid(gltfPrimitive.material) ? &materials.at(gltfPrimitive.material) : &materials.back();
             math::box box;
             if (const auto& accessor = gltfModel.accessors.at(position->second); accessor.minValues.size() == 3 && accessor.maxValues.size() == 3) {
-                box = { math::vec4(toVector3f(accessor.minValues), -1.0f), math::vec4(toVector3f(accessor.maxValues), -1.0f) };
+                box = { math::vec4(toVector3f(accessor.minValues), 1.0f), math::vec4(toVector3f(accessor.maxValues), 1.0f) };
             }
 
             auto& primitive = mesh.primitives.emplace_back(interfaces::Range{ firstIndex, indexCount }, material, box);
-            primitive.morphDeltas.deviceBuffer = utils::createDeviceBuffer(device, commandBuffer,
-                loadMorphDeltas(gltfModel, gltfPrimitive, firstVertex, vertexCount), utils::Buffer::storage, cache.morphDelta.emplace_back());
+            const uint32_t targetCount = static_cast<uint32_t>(gltfPrimitive.targets.size());
+            // may go below zero and around: with the numbers of its own vertices it comes back
+            primitive.morphTargets = { static_cast<uint32_t>(hostDeltas.size()) - 2 * targetCount * firstVertex, targetCount };
+            loadMorphDeltas(gltfModel, gltfPrimitive, vertexCount, hostDeltas);
 
             if constexpr (std::is_same_v<VertexT, interfaces::Vertex>) {
                 for (uint32_t i = firstVertex; i < hostVertices.size(); i++) mesh.addToJointBoxes(hostVertices[i]);
@@ -98,6 +101,8 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
 
     vertices = utils::createDeviceBuffer(device, commandBuffer, hostVertices, utils::Buffer::vertices, cache.vertices);
     indices = utils::createDeviceBuffer(device, commandBuffer, hostIndices, utils::Buffer::indices, cache.indices);
+    if (hostDeltas.empty()) hostDeltas.resize(1);       // a buffer can not be empty
+    morphDeltas = utils::createDeviceBuffer(device, commandBuffer, hostDeltas, utils::Buffer::storage, cache.morphDeltas);
     return true;
 }
 
@@ -131,35 +136,24 @@ std::vector<uint32_t> GltfModel::loadNodes(const tinygltf::Model& gltfModel) {
         for (size_t i = 0; i < skin.size(); i++) skin[i].inverseBindMatrix = transpose(matrices.data[i]);
     }
 
+    interfaces::MeshPlace place;
     for (uint32_t i = 0; i < gltfNodes.size(); i++) {
         const auto& gltfNode = gltfNodes[i];
         if (isInvalid(gltfNode.mesh)) continue;
 
-        tree.meshNodes.push_back({ places[i], static_cast<uint32_t>(gltfNode.mesh), isValid(gltfNode.skin) ? &tree.skins.at(gltfNode.skin) : nullptr });
+        const Skin* skin = isValid(gltfNode.skin) ? &tree.skins.at(gltfNode.skin) : nullptr;
+        const size_t matrixCount = std::max({ size_t(1), skin ? skin->size() : 0, meshes.at(gltfNode.mesh).jointBoxes.size() });
+        tree.meshNodes.push_back({ places[i], static_cast<uint32_t>(gltfNode.mesh), skin, static_cast<uint32_t>(matrixCount), place });
 
         const auto& gltfMesh = gltfModel.meshes.at(gltfNode.mesh);
         auto& weights = tree.nodes[places[i]].rest.weights;
         if (weights.empty()) weights = toFloats(gltfMesh.weights);
         weights.resize(morphTargetCountOf(gltfMesh), 0.0f);
+
+        place.firstMatrix += static_cast<uint32_t>(matrixCount);
+        place.firstWeight += static_cast<uint32_t>(weights.size());
     }
     return places;
-}
-
-void GltfModel::createDescriptors(const utils::Device& device) {
-    for (auto& instance : instances) {
-        for (auto& buffers : instance.buffers) {
-            buffers.skeleton.createDescriptors(device);
-            buffers.morphWeight.createDescriptors(device);
-        }
-    }
-    for (auto& material : materials) {
-        material.createDescriptors(device);
-    }
-    for (auto& mesh : meshes) {
-        for (auto& primitive : mesh.primitives) {
-            primitive.morphDeltas.createDescriptors(device);
-        }
-    }
 }
 
 math::box GltfModel::boundingBox() const {
@@ -221,13 +215,18 @@ void GltfModel::setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, fl
     instance.update();
 }
 
-void GltfModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) {
+void GltfModel::create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) {
     bool loaded = false;
     commandPool.submitOnce([&](const utils::CommandBuffer& commandBuffer) {
-        loaded = loadFromFile(device, commandBuffer);
+        loaded = loadFromFile(device, commandBuffer, imageCount);
     });
     destroyCache();
-    if (CHECK_M(loaded, "[ GltfModel::create ] failed to load model: " + filename.string())) createDescriptors(device.device());
+    if (!CHECK_M(loaded, "[ GltfModel::create ] failed to load model: " + filename.string())) return;
+    for (auto& material : materials) material.createDescriptors(device.device());
+}
+
+void GltfModel::update(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer) {
+    instances.at(instanceNumber).data.update(commandBuffer);
 }
 
 void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
@@ -235,25 +234,23 @@ void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer&
     commandBuffer.bindVertexBuffer(vertices);
     commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
 
-    const auto& instance = instances.at(instanceNumber);
-    for (size_t i = 0; i < tree.meshNodes.size(); i++) {
-        const auto& mesh = meshes[tree.meshNodes[i].mesh];
-        auto descriptors = descriptorSets;
-        descriptors.push_back(instance.buffers[i].skeleton.descriptors.at(commandBuffer));
-        descriptors.push_back(instance.buffers[i].morphWeight.descriptors.at(commandBuffer));
-        mesh.render(commandBuffer, pipeline, descriptors, firstPrimitive);
+    auto descriptors = descriptorSets;
+    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer));
+    for (const auto& meshNode : tree.meshNodes) {
+        const auto& mesh = meshes[meshNode.mesh];
+        mesh.render(commandBuffer, pipeline, descriptors, meshNode.place, firstPrimitive);
         firstPrimitive += static_cast<uint32_t>(mesh.primitives.size());
     }
 }
 
 void GltfModel::renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
-    const auto& instance = instances.at(instanceNumber);
-    for (size_t i = 0; i < tree.meshNodes.size(); i++) {
-        const auto& meshNode = tree.meshNodes[i];
+    if (!vertices) return;
+    auto descriptors = descriptorSets;
+    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer));
+    pipeline.bindDescriptorSets(commandBuffer, descriptors);
+    for (const auto& meshNode : tree.meshNodes) {
         const auto& mesh = meshes[meshNode.mesh];
-        auto descriptors = descriptorSets;
-        descriptors.push_back(instance.buffers[i].skeleton.descriptors.at(commandBuffer));
-        meshNode.skin ? mesh.renderJointBB(commandBuffer, pipeline, descriptors) : mesh.renderBB(commandBuffer, pipeline, descriptors);
+        meshNode.skin ? mesh.renderJointBB(commandBuffer, pipeline, meshNode.place) : mesh.renderBB(commandBuffer, pipeline, meshNode.place);
     }
 }
 

@@ -33,10 +33,10 @@ private:
     struct Cache {
         utils::Buffer vertices;
         utils::Buffer indices;
-        std::vector<utils::Buffer> morphDelta;
+        utils::Buffer morphDeltas;
     } cache;
 
-    bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
+    bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, uint32_t imageCount);
     template <typename VertexT>
     bool loadMeshes(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
     // return where each node of the file is in the tree
@@ -44,7 +44,6 @@ private:
     void loadAnimations(const tinygltf::Model& gltfModel, const std::vector<uint32_t>& places);
     void loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
 
-    void createDescriptors(const utils::Device& device);
     void destroyCache();
 
 public:
@@ -61,7 +60,8 @@ public:
     float getMorphWeight(uint32_t instanceNumber, uint32_t targetIndex) const override;
     void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) override;
 
-    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
+    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
+    void update(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer) override;
     void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const override;
     void renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const override;
 };

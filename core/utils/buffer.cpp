@@ -24,8 +24,8 @@ UniformBuffer::UniformBuffer(const PhysicalDevice& physicalDevice, uint32_t imag
     : cache(imageCount), device(imageCount), size(size)
 {
     for (uint32_t i = 0; i < imageCount; i++) {
-        cache[i] = Buffer(physicalDevice, size, Buffer::uniform | Buffer::copySource, Buffer::Place::host);
-        device[i] = Buffer(physicalDevice, size, Buffer::uniform | Buffer::copyTarget, Buffer::Place::device);
+        cache[i] = Buffer(physicalDevice, size, Buffer::copySource, Buffer::Place::host);
+        device[i] = Buffer(physicalDevice, size, Buffer::uniform | Buffer::storage | Buffer::copyTarget, Buffer::Place::device);
         Memory::instance().nameMemory(cache[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, cache " + std::to_string(i));
         Memory::instance().nameMemory(device[i], std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", UniformBuffer::UniformBuffer, device " + std::to_string(i));
     }

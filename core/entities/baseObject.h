@@ -28,9 +28,9 @@ public:
         enum class Transition { Smooth, Instant } transition{ Transition::Smooth };
     };
 
-    BaseObject(interfaces::Model* model, uint32_t firstInstance = 0, uint32_t instanceCount = 1)
-        : BaseObject(model, firstInstance, instanceCount, AnimationConfig{}) {}
-    BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount, AnimationConfig animConfig);
+    BaseObject(interfaces::Model* model, uint32_t instance = 0)
+        : BaseObject(model, instance, AnimationConfig{}) {}
+    BaseObject(interfaces::Model* model, uint32_t instance, AnimationConfig animConfig);
 
     BaseObject(const BaseObject&) = delete;
     BaseObject& operator=(const BaseObject&) = delete;
@@ -52,7 +52,7 @@ public:
     void setMorphWeight(uint32_t targetIndex, float weight);
 
     // Called by the rendering system each frame, not part of the user-facing animation API
-    bool updateAnimation(size_t frameNumber, float dtime);
+    bool updateAnimation(float dtime);
 
     struct Animation {
         // Query
@@ -86,12 +86,12 @@ public:
         };
 
         BaseObject& m_owner;
-        std::map<size_t, std::vector<interfaces::Animation*>> m_animationsMap;
+        std::vector<interfaces::Animation*> m_animations;
         std::vector<std::string> m_names;
         std::map<int, Layer> m_layers;
         bool m_paused{ false };
 
-        bool update(size_t frameNumber, float dtime);
+        bool update(float dtime);
 
         friend class BaseObject;
     } animation;

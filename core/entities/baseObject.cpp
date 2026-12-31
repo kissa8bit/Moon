@@ -2,16 +2,14 @@
 
 namespace moon::entities {
 
-BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount, AnimationConfig animConfig)
-    : transformational::Object(), animation(*this), m_object(model, firstInstance, instanceCount)
+BaseObject::BaseObject(interfaces::Model* model, uint32_t instance, AnimationConfig animConfig)
+    : transformational::Object(), animation(*this), m_object(model, instance)
 {
     m_object.objectMask().set(interfaces::ObjectProperty::enable, true);
     m_object.objectMask().set(interfaces::ObjectProperty::enableShadow, true);
 
     if (model) {
-        for (auto instance = 0; instance < static_cast<int>(instanceCount); ++instance) {
-            animation.m_animationsMap[instance] = model->animations(firstInstance + instance);
-        }
+        animation.m_animations = model->animations(instance);
         animation.m_names = model->animationNames();
     }
 
@@ -63,28 +61,21 @@ std::vector<std::string> BaseObject::morphTargetNames() const {
 
 float BaseObject::getMorphWeight(uint32_t targetIndex) const {
     const auto* mdl = static_cast<const interfaces::Object&>(m_object).model();
-    if (!mdl) return 0.0f;
-    uint32_t inst = m_object.getInstanceNumber(utils::ResourceIndex(0));
-    return mdl->getMorphWeight(inst, targetIndex);
+    return mdl ? mdl->getMorphWeight(m_object.instanceNumber(), targetIndex) : 0.0f;
 }
 
 void BaseObject::setMorphWeight(uint32_t targetIndex, float weight) {
-    auto* obj = object();
-    auto* mdl = obj->model();
-    if (!mdl) return;
-    for (uint32_t i = 0; i < obj->instanceCount(); i++) {
-        mdl->setMorphWeight(obj->getInstanceNumber(utils::ResourceIndex(i)), targetIndex, weight);
-    }
+    if (auto* mdl = object()->model()) mdl->setMorphWeight(m_object.instanceNumber(), targetIndex, weight);
 }
 
-bool BaseObject::updateAnimation(size_t frameNumber, float dtime) {
-    return animation.update(frameNumber, dtime);
+bool BaseObject::updateAnimation(float dtime) {
+    return animation.update(dtime);
 }
 
 // --- Animation ---
 
 size_t BaseObject::Animation::count() const {
-    return m_animationsMap.empty() ? 0 : m_animationsMap.begin()->second.size();
+    return m_animations.size();
 }
 
 int BaseObject::Animation::current(int layer) const {
@@ -113,9 +104,7 @@ BaseObject::Animation& BaseObject::Animation::playLayer(int layer, int index, st
     m_paused = false;
     const bool instant = (config.transition == AnimationConfig::Transition::Instant);
     const float resolvedBlend = instant ? 0.0f : blendTime.value_or(config.blendTime);
-    for (auto& [_, animations] : m_animationsMap) {
-        animations.at(index)->setChangeTime(resolvedBlend);
-    }
+    m_animations.at(index)->setChangeTime(resolvedBlend);
     return *this;
 }
 
@@ -152,21 +141,17 @@ BaseObject::Animation& BaseObject::Animation::setSpeed(float speed) {
     return *this;
 }
 
-bool BaseObject::Animation::update(size_t frameNumber, float dtime) {
+bool BaseObject::Animation::update(float dtime) {
     if (m_paused || m_layers.empty()) return false;
 
-    auto it = m_animationsMap.find(frameNumber);
-    if (it == m_animationsMap.end()) return false;
-
-    auto& animations = it->second;
     bool needUpdate = false;
     interfaces::Animation* lastApplied = nullptr;
 
     for (auto& [_, layer] : m_layers) {
         if (layer.paused || layer.animIndex < 0) continue;
-        if (layer.animIndex >= static_cast<int>(animations.size())) continue;
+        if (layer.animIndex >= static_cast<int>(m_animations.size())) continue;
 
-        auto* anim = animations.at(layer.animIndex);
+        auto* anim = m_animations.at(layer.animIndex);
         if (!anim) continue;
 
         layer.time += dtime * config.speed;

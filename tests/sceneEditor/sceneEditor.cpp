@@ -183,7 +183,6 @@ sceneEditor::~sceneEditor() {
 // Accessors
 // ─────────────────────────────────────────────────────────────────────────────
 
-uint32_t sceneEditor::getResourceCount() const { return app.getResourceCount(); }
 
 moon::deferredGraphics::DeferredGraphics* sceneEditor::baseGraphics() const {
     auto it = graphics.find("base");
@@ -294,13 +293,12 @@ void sceneEditor::create() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 void sceneEditor::createModels() {
-    const auto rc          = app.getResourceCount();
     const auto modelPath   = ExternalPath / "dependences/model";
     const auto glTFSamples = modelPath / "glTF-Sample-Models/2.0";
 
-    models["bee"]       = std::make_shared<moon::models::GltfModel>(modelPath / "glb/Bee.glb",       2 * rc);
-    models["butterfly"] = std::make_shared<moon::models::GltfModel>(modelPath / "glb/butterfly.glb", rc);
-    models["robot"]     = std::make_shared<moon::models::GltfModel>(modelPath / "glb/Robot.glb",     rc);
+    models["bee"]       = std::make_shared<moon::models::GltfModel>(modelPath / "glb/Bee.glb");
+    models["butterfly"] = std::make_shared<moon::models::GltfModel>(modelPath / "glb/butterfly.glb");
+    models["robot"]     = std::make_shared<moon::models::GltfModel>(modelPath / "glb/Robot.glb");
     models["ufo"]       = std::make_shared<moon::models::GltfModel>(modelPath / "glb/RetroUFO.glb");
 
     models["sponza"]    = std::make_shared<moon::models::GltfModel>(
@@ -546,24 +544,22 @@ void sceneEditor::syncOutlines() {
 }
 
 void sceneEditor::createObjects() {
-    const auto rc = app.getResourceCount();
-
     // ── Backdrop (locked by default) ────────────────────────────────────────
     objects["sponza"] = std::make_shared<moon::entities::BaseObject>(models["sponza"].get());
     objects["sponza"]->rotate(moon::math::radians(90.0f), {1.0f,0.0f,0.0f}).scale({3.0f,3.0f,3.0f});
 
     // ── Animated objects ─────────────────────────────────────────────────────
-    objects["bee"] = std::make_shared<moon::entities::BaseObject>(models["bee"].get(), 0, rc);
+    objects["bee"] = std::make_shared<moon::entities::BaseObject>(models["bee"].get());
     objects["bee"]->translate({5.0f,0.0f,0.0f})
                   .rotate(moon::math::radians(90.0f),{1.0f,0.0f,0.0f})
                   .scale({0.2f,0.2f,0.2f});
     static_cast<moon::entities::BaseObject*>(objects["bee"].get())->animation.play(0);
 
-    objects["butterfly"] = std::make_shared<moon::entities::BaseObject>(models["butterfly"].get(), 0, rc);
+    objects["butterfly"] = std::make_shared<moon::entities::BaseObject>(models["butterfly"].get());
     objects["butterfly"]->rotate(moon::math::radians(90.0f),{1.0f,0.0f,0.0f}).scale({20.0f,20.0f,20.0f});
     static_cast<moon::entities::BaseObject*>(objects["butterfly"].get())->animation.play(0);
 
-    objects["robot"] = std::make_shared<moon::entities::BaseObject>(models["robot"].get(), 0, rc);
+    objects["robot"] = std::make_shared<moon::entities::BaseObject>(models["robot"].get());
     objects["robot"]->scale(25.0f)
                     .rotate(moon::math::quat(0.5f,0.5f,-0.5f,-0.5f))
                     .rotate(moon::math::radians(180.0f),{0.0f,0.0f,1.0f})
@@ -719,7 +715,7 @@ void sceneEditor::updateFrame(uint32_t frameNumber, float inFrameTime) {
         auto& ps = editorState.pendingSpawn;
         app.deviceWaitIdle();
         try {
-            spawnObjectFromFile(ps.filePath, ps.scale, ps.animated);
+            spawnObjectFromFile(ps.filePath, ps.scale);
         } catch (const std::exception& e) {
             std::fprintf(stderr, "Failed to load model: %s\n", e.what());
         }
@@ -783,9 +779,9 @@ void sceneEditor::updateFrame(uint32_t frameNumber, float inFrameTime) {
     float animDt = animationSpeed * frameTime;
 
     std::for_each(std::execution::par_unseq, objects.begin(), objects.end(),
-        [frameNumber, animDt](auto& pair) {
+        [animDt](auto& pair) {
             auto* obj = dynamic_cast<moon::entities::BaseObject*>(pair.second.get());
-            if (obj) obj->updateAnimation(frameNumber, animDt);
+            if (obj) obj->updateAnimation(animDt);
         });
 }
 
@@ -980,7 +976,7 @@ void sceneEditor::spawnObject(const std::string& modelName) {
 // Spawn: Object from arbitrary file path
 // ─────────────────────────────────────────────────────────────────────────────
 
-void sceneEditor::spawnObjectFromFile(const std::filesystem::path& filePath, float scale, bool animated) {
+void sceneEditor::spawnObjectFromFile(const std::filesystem::path& filePath, float scale) {
     // Derive a short name from the filename stem
     auto u8stem = filePath.stem().u8string();
     std::string stem(u8stem.begin(), u8stem.end());
@@ -993,8 +989,7 @@ void sceneEditor::spawnObjectFromFile(const std::filesystem::path& filePath, flo
     if (ext == ".ply") {
         model = std::make_shared<moon::models::PlyModel>(filePath);
     } else if (ext == ".glb" || ext == ".gltf") {
-        uint32_t instanceCount = animated ? app.getResourceCount() : 1;
-        model = std::make_shared<moon::models::GltfModel>(filePath, instanceCount);
+        model = std::make_shared<moon::models::GltfModel>(filePath);
     } else {
         return;
     }
@@ -1032,8 +1027,7 @@ void sceneEditor::spawnObjectFromFile(const std::filesystem::path& filePath, flo
 
     // Create the object
     auto pos = cameraSpawnPos(cameras, activeCameraName, 5.0f);
-    uint32_t objInstanceCount = animated ? app.getResourceCount() : 1;
-    auto obj = std::make_shared<moon::entities::BaseObject>(model.get(), 0, objInstanceCount);
+    auto obj = std::make_shared<moon::entities::BaseObject>(model.get());
     obj->translate(pos);
     obj->scale({finalScale, finalScale, finalScale});
     objects[modelKey] = obj;
@@ -1627,8 +1621,6 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
     json scene = json::parse(file);
     file.close();
 
-    const auto rc = app.getResourceCount();
-
     // ── Utility models (always needed for markers) ───────────────────────────
     const auto modelPath = ExternalPath / "dependences/model";
     models["cube"]    = std::make_shared<moon::models::PlyModel>(modelPath / "ply/cube.ply");
@@ -1671,8 +1663,6 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
             std::string name = obj["name"].get<std::string>();
             if (!obj.contains("path")) continue;  // skip objects saved without a model path
             std::string path = obj["path"].get<std::string>();
-            bool animated    = obj.value("animated", false);
-            int instances    = obj.value("instances", 1);
 
             if (models.find(name) == models.end()) {
                 auto fullPath = ExternalPath / path;
@@ -1680,8 +1670,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
                 if (ext == ".ply") {
                     models[name] = std::make_shared<moon::models::PlyModel>(fullPath);
                 } else {
-                    uint32_t ic = animated ? std::max(1, instances) * rc : 1;
-                    models[name] = std::make_shared<moon::models::GltfModel>(fullPath, ic);
+                    models[name] = std::make_shared<moon::models::GltfModel>(fullPath);
                 }
                 modelPaths[name] = path;
             }
@@ -1697,10 +1686,8 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
         for (const auto& obj : scene["objects"]) {
             std::string name = obj["name"].get<std::string>();
             if (!obj.contains("path")) continue;  // skip objects saved without a model path
-            bool animated    = obj.value("animated", false);
 
-            uint32_t objInstances = animated ? rc : 1;
-            auto object = std::make_shared<moon::entities::BaseObject>(models[name].get(), 0, objInstances);
+            auto object = std::make_shared<moon::entities::BaseObject>(models[name].get());
 
             // Apply scale
             if (obj.contains("scale")) {
@@ -2163,10 +2150,9 @@ void sceneEditor::saveSceneToJson(const std::filesystem::path& jsonPath) const {
             jobj["scale"]    = { scl[0], scl[1], scl[2] };
         }
 
-        // Check if animated
+        // The animation it plays
         auto* baseObj = dynamic_cast<moon::entities::BaseObject*>(obj.get());
         int curAnim = baseObj ? baseObj->animation.current() : -1;
-        jobj["animated"] = curAnim >= 0;
         if (curAnim >= 0)
             jobj["playAnimation"] = curAnim;
 

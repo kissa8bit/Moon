@@ -87,53 +87,63 @@ struct Range {
     uint32_t last() const {return first + count;}
 };
 
-struct Skeleton {
-    utils::Buffer deviceBuffer;
-    struct Buffer {
-        static constexpr auto maxJoints = 256u;
-        alignas(16) math::mat4 matrix{math::mat4::identity()};
-        alignas(16) math::mat4 jointMatrix[maxJoints]{};
-    } hostBuffer;
-    utils::SharedDescriptorPool::Sets descriptors;
+// What the vertex shaders take of an instance of a model, which is a copy of it in the scene: the matrices and the weights
+// of all its meshes one after another. Each frame has its own buffers and takes there what has changed as it is drawn.
+class InstanceData {
+private:
+    utils::UniformBuffer matrixBuffer;
+    utils::UniformBuffer weightBuffer;
+    utils::SharedDescriptorPool::Sets sets;
 
-    void createDescriptors(const utils::Device& device);
+public:
+    // A mesh has the matrix of its node, or those of the joints that move it. They are transposed for the shaders.
+    std::vector<math::mat4> matrices;
+    std::vector<float> weights;     // of the morph targets
+
+    // the matrices and the weights are as many as they are now; the deltas are of the model
+    void create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, uint32_t imageCount);
+    void raiseFlags();              // the matrices or the weights have changed
+    void update(const utils::FrameCommandBuffer& commandBuffer);
+
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const { return sets.at(commandBuffer); }
 
     static utils::Bindings bindings();
 };
 
-struct MorphWeights {
-    static constexpr uint32_t maxTargets = 256u;
-    utils::Buffer deviceBuffer;
-    struct Buffer {
-        uint32_t count{0};
-        uint32_t _pad[3]{};
-        float weights[maxTargets]{};
-    } hostBuffer;
-    utils::SharedDescriptorPool::Sets descriptors;
-
-    void createDescriptors(const utils::Device& device);
-    static utils::Bindings bindings();
+// Where a mesh finds its own in the data of an instance.
+struct MeshPlace {
+    uint32_t firstMatrix{ 0 };
+    uint32_t firstWeight{ 0 };
 };
 
-struct MorphDeltas {
-    struct Header { uint32_t morphTargetCount, vertexCount, vertexStart, _pad; };
-    utils::Buffer deviceBuffer;
-    utils::SharedDescriptorPool::Sets descriptors;
-
-    void createDescriptors(const utils::Device& device);
-    static utils::Bindings bindings();
+struct MorphTargets {
+    uint32_t firstDelta{ 0 };       // of the vertex 0 of the model: the shaders count the vertices from it
+    uint32_t count{ 0 };
 };
 
 struct Primitive {
     Range indices;
     const interfaces::Material* material{ nullptr };
-    MorphDeltas morphDeltas;
+    MorphTargets morphTargets;
     math::box bb;
 
     Primitive() = default;
     Primitive(const Range& indices, const interfaces::Material* material, math::box bb)
         : indices(indices), material(material), bb(bb)
     {}
+
+    // the push constants it is drawn with, see workflows/shaders/__methods__/instance.glsl
+    struct Constants {
+        Material::Buffer material;
+        MeshPlace place;
+        MorphTargets morphTargets;
+    };
+};
+
+// the push constants a bounding box is drawn with
+struct BoxConstants {
+    math::box box;
+    uint32_t matrix{ 0 };
 };
 
 struct Mesh {
@@ -143,12 +153,13 @@ struct Mesh {
         const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
+        const MeshPlace&                            place, 
         uint32_t                                    firstPrimitive = 0) const;
     
     void renderBB(
         const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
-        const utils::DescriptorSets&                descriptorSets) const;
+        const MeshPlace&                            place) const;
 };
 
 using Indices = std::vector<uint32_t>;
@@ -216,7 +227,13 @@ public:
 
     virtual void create(
         const utils::PhysicalDevice&                device, 
-        const utils::CommandPool&                   commandPool) = 0;
+        const utils::CommandPool&                   commandPool, 
+        uint32_t                                    imageCount) = 0;
+
+    // gives the frame what has changed in the instance: its object does it before it is drawn
+    virtual void update(
+        uint32_t                                    instanceNumber, 
+        const utils::FrameCommandBuffer&            commandBuffer) = 0;
 
     virtual uint32_t primitiveCount() const = 0;
 
@@ -246,7 +263,7 @@ public:
 protected:
     VertexType type{};
 
-    utils::Buffer vertices, indices;
+    utils::Buffer vertices, indices, morphDeltas;
     utils::Textures textures;
     interfaces::Materials materials;
 };

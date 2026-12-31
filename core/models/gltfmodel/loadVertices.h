@@ -164,24 +164,19 @@ std::vector<math::vec3> loadSparseMorphDeltaVec3(
     return deltas;
 }
 
-// {morphTargetCount, vertexCount, vertexStart, pad, posDeltas[], normDeltas[]}, only the header without the targets
-inline std::vector<uint8_t> loadMorphDeltas(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, uint32_t vertexStart, uint32_t vertexCount) {
-    using Header = interfaces::MorphDeltas::Header;
-
-    const uint32_t morphTargetCount = static_cast<uint32_t>(primitive.targets.size());
-    const size_t deltaCount = morphTargetCount * vertexCount;
-    std::vector<uint8_t> buffer(sizeof(Header) + deltaCount * 2 * sizeof(math::vec4), 0);
-    if (morphTargetCount == 0) return buffer;
-
-    *reinterpret_cast<Header*>(buffer.data()) = { morphTargetCount, vertexCount, vertexStart, 0 };
-
-    auto* delta = reinterpret_cast<math::vec4*>(buffer.data() + sizeof(Header));
-    for (const auto& attribute : { "POSITION", "NORMAL" }) {
-        for (const auto& target : primitive.targets) {
-            for (const auto& value : loadSparseMorphDeltaVec3(gltfModel, target, attribute, vertexCount)) *delta++ = math::vec4(value, 0.0f);
+// Adds the deltas of the position and the normal for each target of each vertex of the primitive.
+inline void loadMorphDeltas(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, uint32_t vertexCount, std::vector<math::vec4>& deltas) {
+    const size_t first = deltas.size(), targetCount = primitive.targets.size();
+    deltas.resize(first + 2 * targetCount * vertexCount);
+    for (size_t target = 0; target < targetCount; target++) {
+        const auto positions = loadSparseMorphDeltaVec3(gltfModel, primitive.targets[target], "POSITION", vertexCount);
+        const auto normals = loadSparseMorphDeltaVec3(gltfModel, primitive.targets[target], "NORMAL", vertexCount);
+        for (uint32_t vertex = 0; vertex < vertexCount; vertex++) {
+            const size_t place = first + 2 * (vertex * targetCount + target);
+            deltas[place] = math::vec4(positions[vertex], 0.0f);
+            deltas[place + 1] = math::vec4(normals[vertex], 0.0f);
         }
     }
-    return buffer;
 }
 
 // Adds to the vertices and the indices those of the primitive; one without indices gets them in order.

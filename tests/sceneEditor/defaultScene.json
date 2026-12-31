@@ -2,18 +2,36 @@
     "camera": {
         "fov": 45.0,
         "position": [
-            14.802783966064453,
-            -9.058935165405273,
-            13.833833694458008
+            14.224059104919434,
+            -9.588796615600586,
+            14.845663070678711
         ],
         "rotation": [
-            0.5148712396621704,
-            0.48448464274406433,
-            0.482770711183548,
-            0.5130473971366882
+            -0.5165965557098389,
+            -0.4861103892326355,
+            -0.4810994863510132,
+            -0.5112711191177368
         ]
     },
     "lights": [
+        {
+            "color": [
+                1.0,
+                0.8500000238418579,
+                0.6000000238418579,
+                1.0
+            ],
+            "drop": 0.20000000298023224,
+            "exponent": 4.0,
+            "innerFraction": 0.30000001192092896,
+            "markerSize": 0.07999999821186066,
+            "name": "ufoLight",
+            "parent": "ufo",
+            "power": 10.0,
+            "scattering": "traced",
+            "shadow": true,
+            "type": "spot"
+        },
         {
             "color": [
                 0.30380770564079285,
@@ -52,25 +70,36 @@
                 100.0
             ],
             "power": 3.0,
+            "scattering": "off",
             "shadow": true,
             "type": "directional",
             "width": 300.0
         },
         {
             "color": [
-                1.0,
-                0.8500000238418579,
-                0.6000000238418579,
+                0.17142441868782043,
+                0.592361330986023,
+                0.8529411554336548,
                 1.0
             ],
-            "drop": 0.20000000298023224,
-            "exponent": 4.0,
-            "innerFraction": 0.30000001192092896,
+            "drop": 0.7170000076293945,
+            "exponent": 4.058000087738037,
+            "innerFraction": 0.6740000247955322,
             "markerSize": 0.07999999821186066,
-            "name": "ufoLight",
-            "parent": "ufo",
-            "power": 10.0,
-            "scattering": true,
+            "name": "Spot_1",
+            "position": [
+                -29.579999923706055,
+                2.940000057220459,
+                18.65999984741211
+            ],
+            "power": 72.46399688720703,
+            "rotation": [
+                0.7130281925201416,
+                0.3249031603336334,
+                0.293815553188324,
+                -0.5474036931991577
+            ],
+            "scattering": "traced",
             "shadow": true,
             "type": "spot"
         },
@@ -98,35 +127,7 @@
                 -0.19680970907211304,
                 0.03587403893470764
             ],
-            "scattering": false,
-            "shadow": true,
-            "type": "spot"
-        },
-        {
-            "color": [
-                0.17142441868782043,
-                0.592361330986023,
-                0.8529411554336548,
-                1.0
-            ],
-            "drop": 0.7170000076293945,
-            "exponent": 4.058000087738037,
-            "innerFraction": 0.6740000247955322,
-            "markerSize": 0.07999999821186066,
-            "name": "Spot_1",
-            "position": [
-                -29.579999923706055,
-                2.940000057220459,
-                18.65999984741211
-            ],
-            "power": 72.46399688720703,
-            "rotation": [
-                0.7130281925201416,
-                0.3249031603336334,
-                0.293815553188324,
-                -0.5474036931991577
-            ],
-            "scattering": true,
+            "scattering": "off",
             "shadow": true,
             "type": "spot"
         },
@@ -154,7 +155,7 @@
                 0.4778722822666168,
                 -0.0654686987400055
             ],
-            "scattering": true,
+            "scattering": "traced",
             "shadow": true,
             "type": "spot"
         },
@@ -248,7 +249,7 @@
                 0.4333729147911072,
                 0.013154655694961548
             ],
-            "scattering": true,
+            "scattering": "traced",
             "shadow": true,
             "type": "spot"
         },
@@ -326,13 +327,12 @@
             1.0,
             1.0
         ],
-        "density": 0.02,
+        "density": 0.019999999552965164,
         "height": 0.0,
         "reach": 0.0
     },
     "objects": [
         {
-            "animated": false,
             "name": "sponza",
             "path": "dependences/model/glTF-Sample-Models/2.0/Sponza/glTF/Sponza.gltf",
             "position": [
@@ -353,7 +353,68 @@
             ]
         },
         {
-            "animated": false,
+            "name": "Lantern_dyn_1",
+            "path": "dependences/model/glTF-Sample-Models/2.0/Lantern/glTF-Binary/Lantern.glb",
+            "position": [
+                -19.09000015258789,
+                -11.850000381469727,
+                -0.05000000074505806
+            ],
+            "rotation": [
+                0.4993506669998169,
+                0.4866332411766052,
+                0.5034046173095703,
+                0.5102134943008423
+            ],
+            "scale": [
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896
+            ]
+        },
+        {
+            "name": "robot",
+            "path": "dependences/model/glb/Robot.glb",
+            "playAnimation": 1,
+            "position": [
+                -28.350000381469727,
+                11.899999618530273,
+                10.0
+            ],
+            "rotation": [
+                0.6688679456710815,
+                0.6851922869682312,
+                0.22483210265636444,
+                0.1805066615343094
+            ],
+            "scale": [
+                25.0,
+                25.0,
+                25.0
+            ]
+        },
+        {
+            "name": "bee",
+            "path": "dependences/model/glb/Bee.glb",
+            "playAnimation": 0,
+            "position": [
+                1.850000023841858,
+                1.100000023841858,
+                -0.05000000074505806
+            ],
+            "rotation": [
+                0.7097771167755127,
+                0.7039204239845276,
+                0.011239244602620602,
+                0.014104533940553665
+            ],
+            "scale": [
+                0.20000000298023224,
+                0.20000000298023224,
+                0.20000000298023224
+            ]
+        },
+        {
             "group": {
                 "name": "ufo",
                 "position": [
@@ -388,72 +449,6 @@
             ]
         },
         {
-            "animated": false,
-            "name": "Lantern_dyn_1",
-            "path": "dependences/model/glTF-Sample-Models/2.0/Lantern/glTF-Binary/Lantern.glb",
-            "position": [
-                -19.09000015258789,
-                -11.850000381469727,
-                -0.05000000074505806
-            ],
-            "rotation": [
-                0.4993506669998169,
-                0.4866332411766052,
-                0.5034046173095703,
-                0.5102134943008423
-            ],
-            "scale": [
-                0.30000001192092896,
-                0.30000001192092896,
-                0.30000001192092896
-            ]
-        },
-        {
-            "animated": true,
-            "name": "robot",
-            "path": "dependences/model/glb/Robot.glb",
-            "playAnimation": 1,
-            "position": [
-                -28.350000381469727,
-                11.899999618530273,
-                10.0
-            ],
-            "rotation": [
-                0.6688679456710815,
-                0.6851922869682312,
-                0.22483210265636444,
-                0.1805066615343094
-            ],
-            "scale": [
-                25.0,
-                25.0,
-                25.0
-            ]
-        },
-        {
-            "animated": true,
-            "name": "bee",
-            "path": "dependences/model/glb/Bee.glb",
-            "playAnimation": 0,
-            "position": [
-                1.850000023841858,
-                1.100000023841858,
-                -0.05000000074505806
-            ],
-            "rotation": [
-                0.7097771167755127,
-                0.7039204239845276,
-                0.011239244602620602,
-                0.014104533940553665
-            ],
-            "scale": [
-                0.20000000298023224,
-                0.20000000298023224,
-                0.20000000298023224
-            ]
-        },
-        {
-            "animated": true,
             "name": "butterfly",
             "path": "dependences/model/glb/butterfly.glb",
             "playAnimation": 0,
@@ -475,7 +470,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "helmet",
             "path": "dependences/model/glTF-Sample-Models/2.0/DamagedHelmet/glTF-Binary/DamagedHelmet.glb",
             "position": [
@@ -496,7 +490,6 @@
             ]
         },
         {
-            "animated": true,
             "name": "skeleton_dyn_1",
             "path": "dependences/model/glb/skeleton.glb",
             "playAnimation": 0,
@@ -518,7 +511,6 @@
             ]
         },
         {
-            "animated": true,
             "name": "octopus_dyn_2",
             "path": "dependences/model/glb/octopus.glb",
             "playAnimation": 0,
@@ -540,7 +532,6 @@
             ]
         },
         {
-            "animated": true,
             "name": "MorphStressTest_dyn_1",
             "path": "dependences/model/glTF-Sample-Models/2.0/MorphStressTest/glTF-Binary/MorphStressTest.glb",
             "playAnimation": 1,
@@ -562,7 +553,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "SuzanneMorphSparse_dyn_3",
             "path": "dependences/model/glTF-Sample-Models/2.0/SuzanneMorphSparse/glTF-Binary/SuzanneMorphSparse.glb",
             "position": [
@@ -583,20 +573,19 @@
             ]
         },
         {
-            "animated": true,
             "name": "BrainStem_dyn_4",
             "path": "dependences/model/glTF-Sample-Models/2.0/BrainStem/glTF-Binary/BrainStem.glb",
             "playAnimation": 0,
             "position": [
                 -30.209999084472656,
                 -9.449999809265137,
-                9.979999542236328
+                10.029999732971191
             ],
             "rotation": [
-                0.4760902523994446,
-                -0.4594250023365021,
-                -0.539630115032196,
-                0.5204822421073914
+                -0.4274686276912689,
+                -0.47340744733810425,
+                -0.547018826007843,
+                -0.5420770645141602
             ],
             "scale": [
                 3.0,
@@ -605,7 +594,6 @@
             ]
         },
         {
-            "animated": true,
             "name": "InterpolationTest_dyn_5",
             "path": "dependences/model/glTF-Sample-Models/2.0/InterpolationTest/glTF-Binary/InterpolationTest.glb",
             "playAnimation": 2,
@@ -627,7 +615,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "AlphaBlendModeTest_dyn_6",
             "path": "dependences/model/glTF-Sample-Models/2.0/AlphaBlendModeTest/glTF-Binary/AlphaBlendModeTest.glb",
             "position": [
@@ -648,28 +635,6 @@
             ]
         },
         {
-            "animated": false,
-            "name": "BoomBoxWithAxes_dyn_7",
-            "path": "dependences/model/glTF-Sample-Models/2.0/BoomBoxWithAxes/glTF/BoomBoxWithAxes.gltf",
-            "position": [
-                -16.700199127197266,
-                -5.239999771118164,
-                12.550000190734863
-            ],
-            "rotation": [
-                0.7094879150390625,
-                0.7037525177001953,
-                -0.011110790073871613,
-                0.03655406832695007
-            ],
-            "scale": [
-                30.0,
-                30.0,
-                30.0
-            ]
-        },
-        {
-            "animated": false,
             "name": "Duck_dyn_9",
             "path": "dependences/model/glTF-Sample-Models/2.0/Duck/glTF-Binary/Duck.glb",
             "position": [
@@ -690,7 +655,26 @@
             ]
         },
         {
-            "animated": false,
+            "name": "BoomBoxWithAxes_dyn_7",
+            "path": "dependences/model/glTF-Sample-Models/2.0/BoomBoxWithAxes/glTF/BoomBoxWithAxes.gltf",
+            "position": [
+                -16.700199127197266,
+                -5.239999771118164,
+                12.550000190734863
+            ],
+            "rotation": [
+                0.7094879150390625,
+                0.7037525177001953,
+                -0.011110790073871613,
+                0.03655406832695007
+            ],
+            "scale": [
+                30.0,
+                30.0,
+                30.0
+            ]
+        },
+        {
             "name": "OrientationTest_dyn_8",
             "path": "dependences/model/glTF-Sample-Models/2.0/OrientationTest/glTF-Binary/OrientationTest.glb",
             "position": [
@@ -711,7 +695,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "NormalTangentTest_dyn_10",
             "path": "dependences/model/glTF-Sample-Models/2.0/NormalTangentTest/glTF-Binary/NormalTangentTest.glb",
             "position": [
@@ -732,7 +715,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "NormalTangentMirrorTest_dyn_11",
             "path": "dependences/model/glTF-Sample-Models/2.0/NormalTangentMirrorTest/glTF-Binary/NormalTangentMirrorTest.glb",
             "position": [
@@ -753,7 +735,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "NegativeScaleTest_dyn_12",
             "path": "dependences/model/glTF-Sample-Models/2.0/NegativeScaleTest/glTF-Binary/NegativeScaleTest.glb",
             "position": [
@@ -774,7 +755,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "MultiUVTest_dyn_13",
             "path": "dependences/model/glTF-Sample-Models/2.0/MultiUVTest/glTF-Binary/MultiUVTest.glb",
             "position": [
@@ -795,7 +775,6 @@
             ]
         },
         {
-            "animated": true,
             "name": "RecursiveSkeletons_dyn_14",
             "path": "dependences/model/glTF-Sample-Models/2.0/RecursiveSkeletons/glTF-Binary/RecursiveSkeletons.glb",
             "playAnimation": 0,
@@ -817,7 +796,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "MorphPrimitivesTest_dyn_16",
             "path": "dependences/model/glTF-Sample-Models/2.0/MorphPrimitivesTest/glTF-Binary/MorphPrimitivesTest.glb",
             "position": [
@@ -838,7 +816,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "TextureCoordinateTest_dyn_17",
             "path": "dependences/model/glTF-Sample-Models/2.0/TextureCoordinateTest/glTF-Binary/TextureCoordinateTest.glb",
             "position": [
@@ -859,7 +836,6 @@
             ]
         },
         {
-            "animated": false,
             "name": "TextureSettingsTest_dyn_19",
             "path": "dependences/model/glTF-Sample-Models/2.0/TextureSettingsTest/glTF-Binary/TextureSettingsTest.glb",
             "position": [

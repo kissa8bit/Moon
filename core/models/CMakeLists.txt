@@ -20,8 +20,6 @@ set(HEADERS
     gltfmodel/gltfmesh.h
     gltfmodel/skin.h
     gltfmodel/node.h
-    gltfmodel/gltfskeleton.h
-    gltfmodel/gltfmorph.h
     gltfmodel/instance.h
     gltfmodel/animation.h
     gltfmodel.h

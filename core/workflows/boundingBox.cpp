@@ -21,7 +21,7 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
 
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
     objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::BaseObject::bindings());
-    skeletonDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Skeleton::bindings());
+    instanceDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::InstanceData::bindings());
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
@@ -50,12 +50,12 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
         pushConstantRange.push_back(VkPushConstantRange{});
         pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
         pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(math::box);
+        pushConstantRange.back().size = sizeof(interfaces::BoxConstants);
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
         cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()),
         descriptorSets.layout(),
         objectDescriptorSetLayout,
-        skeletonDescriptorSetLayout
+        instanceDescriptorSetLayout
     };
     auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
 
@@ -123,7 +123,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!model) continue;
 
         utils::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
-        model->renderBB(object->getInstanceNumber(commandBuffer.resourceIndex()), commandBuffer, pipeline, descriptors);
+        model->renderBB(object->instanceNumber(), commandBuffer, pipeline, descriptors);
     }
 }
 

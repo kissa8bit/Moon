@@ -1,6 +1,7 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
+#define INSTANCE_SET 3
+#include "../../../workflows/shaders/__methods__/instance.glsl"
 
 layout(set = 0, binding = 0) uniform GlobalBuffer
 {
@@ -19,12 +20,6 @@ layout (set = 2, binding = 0) uniform ObjectBuffer
     float width;
 } object;
 
-layout (set = 3, binding = 0) uniform NodeBuffer
-{
-    mat4 matrix;
-    mat4 jointMatrix[MAX_NUM_JOINTS];
-} node;
-
 layout(location = 0)	in vec3 inPosition;
 layout(location = 1)	in vec3 inNormal;
 layout(location = 2)	in vec2 inUV0;
@@ -41,7 +36,7 @@ void main()
     outUV0 = inUV0;
     outUV1 = inUV0;
 
-    mat4x4 model = object.matrix * node.matrix;
+    mat4x4 model = object.matrix * nodeMatrix();
 
     outPosition     = model * vec4(inPosition,	1.0);
 

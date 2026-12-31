@@ -70,7 +70,6 @@ struct EditorState {
     struct PendingObjectSpawn {
         std::filesystem::path filePath;
         float scale{ 1.0f };
-        bool animated{ false };
         bool pending{ false };
     };
     PendingObjectSpawn pendingSpawn;
@@ -193,7 +192,7 @@ private:
     void selectObject(moon::transformational::Object* obj, const std::string& name);
     void spawnPointLight();
     void spawnObject(const std::string& modelName);
-    void spawnObjectFromFile(const std::filesystem::path& filePath, float scale, bool animated);
+    void spawnObjectFromFile(const std::filesystem::path& filePath, float scale);
     void spawnSpotLight();
     void spawnDirectionalLight();
     void spawnIsotropicLight();
@@ -233,9 +232,8 @@ public:
     // Called from GUI panels
     void onSpawnPointLight()      { editorState.pendingSpawnType = EditorState::SpawnType::PointLight; }
     void onSpawnObject(const std::string& m) { editorState.pendingSpawnType = EditorState::SpawnType::Object; editorState.pendingSpawnModel = m; }
-    void onSpawnObjectFromFile(const std::filesystem::path& p, float s, bool a) { spawnObjectFromFile(p, s, a); }
+    void onSpawnObjectFromFile(const std::filesystem::path& p, float s) { spawnObjectFromFile(p, s); }
     const std::filesystem::path& getExternalPath() const { return ExternalPath; }
-    uint32_t getResourceCount() const;
     void onSpawnSpotLight()       { editorState.pendingSpawnType = EditorState::SpawnType::SpotLight; }
     void onSpawnDirectionalLight(){ editorState.pendingSpawnType = EditorState::SpawnType::DirectionalLight; }
     void onSpawnIsotropicLight()  { editorState.pendingSpawnType = EditorState::SpawnType::IsotropicLight; }

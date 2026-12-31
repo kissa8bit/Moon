@@ -20,10 +20,8 @@ utils::Bindings BaseObject::bindings() {
 std::vector<utils::Bindings> BaseObject::meshBindings() {
     return {                                    // set in the G-buffer pass, one less in the shadow one
         BaseObject::bindings(),                 // 2
-        interfaces::Skeleton::bindings(),       // 3
-        interfaces::MorphWeights::bindings(),   // 4
-        interfaces::Material::bindings(),       // 5
-        interfaces::MorphDeltas::bindings()     // 6
+        interfaces::InstanceData::bindings(),   // 3
+        interfaces::Material::bindings()        // 4
     };
 }
 
@@ -32,23 +30,28 @@ interfaces::ObjectShaders BaseObject::meshShaders(interfaces::ObjectType type, c
         shaders.drawing = drawing;
         shaders.shadow = shadow;
         shaders.objectBindings = meshBindings();
-        shaders.pushConstantSize = sizeof(interfaces::Material::Buffer);
+        shaders.pushConstantSize = sizeof(interfaces::Primitive::Constants);
         shaders.vertexLayout = vertexLayoutOf(type);
     return shaders;
 }
 
-BaseObject::BaseObject(interfaces::Model* model, uint32_t firstInstance, uint32_t instanceCount)
+BaseObject::BaseObject(interfaces::Model* model, uint32_t instance)
     :   UniformElement(
             interfaces::ObjectMask(
                 interfaces::objectTypeFromVertexType(model ? model->vertexType() : interfaces::Model::VertexType{}),
                 interfaces::ObjectProperty::enable),
             model,
-            { firstInstance, instanceCount }
+            instance
         )
 {}
 
 void BaseObject::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
     uniform.create(device, utils::DescriptorPoolType::Objects, bindings(), imageCount);
+}
+
+void BaseObject::update(const utils::FrameCommandBuffer& commandBuffer) {
+    UniformElement::update(commandBuffer);
+    if (model()) model()->update(instanceNumber(), commandBuffer);
 }
 
 void BaseObject::setTransformation(const math::mat4& transformation) {

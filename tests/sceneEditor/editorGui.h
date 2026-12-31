@@ -1103,7 +1103,6 @@ inline void drawAddObjectDialog(sceneEditor& se) {
     static DirNode dirTree;
     static int selectedFileIdx = -1;
     static float spawnScale = 1.0f;
-    static bool animated = false;
     static bool firstOpen = true;
 
     // Set default path on first open
@@ -1183,19 +1182,12 @@ inline void drawAddObjectDialog(sceneEditor& se) {
 
     // Options
     ImGui::SliderFloat("Scale", &spawnScale, 0.01f, 100.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ImGui::Checkbox("Animated", &animated);
-    ImGui::SameLine();
-    ImGui::TextDisabled("(?)");
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Enable for models with animations.\n"
-                          "Allocates multiple resource buffers to\n"
-                          "prevent conflicts during animation updates.");
 
     // Create button
     bool canCreate = (selectedFileIdx >= 0 && selectedFileIdx < static_cast<int>(foundFiles.size()));
     if (!canCreate) ImGui::BeginDisabled();
     if (ImGui::Button("Create", ImVec2(120, 0))) {
-        st.pendingSpawn = { foundFiles[selectedFileIdx], spawnScale, animated, true };
+        st.pendingSpawn = { foundFiles[selectedFileIdx], spawnScale, true };
         st.showAddObjectDialog = false;
     }
     if (!canCreate) ImGui::EndDisabled();

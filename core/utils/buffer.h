@@ -23,6 +23,7 @@ Buffer createDeviceBuffer(const PhysicalDevice& device, const CommandBuffer& com
 }
 
 // Data the host changes and the shaders read, a buffer for each frame: a frame takes them anew only when they have changed.
+// The shaders may have it as a storage buffer too, when they do not know how much there is.
 class UniformBuffer {
 private:
     Buffers cache;

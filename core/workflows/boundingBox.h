@@ -35,7 +35,7 @@ private:
         utils::PassDescriptorSets descriptorSets;
         utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout skeletonDescriptorSetLayout;
+        utils::vkDefault::DescriptorSetLayout instanceDescriptorSetLayout;
         const interfaces::Objects* objects;
 
         BoundingBox(const BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};

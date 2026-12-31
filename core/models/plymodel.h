@@ -16,10 +16,7 @@ class PlyModel : public interfaces::Model {
 private:
     std::filesystem::path filename;
     interfaces::Mesh mesh;
-    struct {
-        interfaces::Skeleton skeleton;
-        interfaces::MorphWeights morphWeights;
-    } dummy;
+    interfaces::InstanceData data;      // one for all the instances: nothing in it changes
 
     struct Cache {
         utils::Buffer vertices;
@@ -27,7 +24,6 @@ private:
     } cache;
 
     bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
-    void createDescriptors(const utils::Device& device);
     void destroyCache();
 
 public:
@@ -46,7 +42,8 @@ public:
 
     std::vector<interfaces::Animation*> animations(uint32_t instanceNumber) override;
 
-    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool) override;
+    void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
+    void update(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer) override;
     void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const override;
     void renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const override;
 };

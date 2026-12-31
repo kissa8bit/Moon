@@ -1,6 +1,7 @@
 #version 450
 
-#include "../__methods__/defines.glsl"
+#define INSTANCE_SET 2
+#include "../__methods__/instance.glsl"
 
 layout(set = 0, binding = 0) uniform LightBufferObject
 {
@@ -15,19 +16,13 @@ layout (set = 1, binding = 0) uniform LocalUniformBuffer
     mat4 matrix;
 } local;
 
-layout (set = 2, binding = 0) uniform UBONode
-{
-    mat4 matrix;
-    mat4 jointMatrix[MAX_NUM_JOINTS];
-} node;
-
 layout(location = 0)	in  vec3 inPosition;
 layout(location = 1)	in  vec3 inNormal;
 layout(location = 2)	in  vec2 inUV0;
 
 void main()
 {
-    mat4 model = local.matrix * node.matrix;
+    mat4 model = local.matrix * nodeMatrix();
 
     gl_Position = light.proj * light.view * model * vec4(inPosition, 1.0);
 }
