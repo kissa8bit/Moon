@@ -11,11 +11,11 @@ layout (push_constant) uniform PC{
     Material material;
 } pc;
 
-layout(set = 4, binding = 0) uniform sampler2D baseColorTexture;
-layout(set = 4, binding = 1) uniform sampler2D metallicRoughnessTexture;
-layout(set = 4, binding = 2) uniform sampler2D normalTexture;
-layout(set = 4, binding = 3) uniform sampler2D occlusionTexture;
-layout(set = 4, binding = 4) uniform sampler2D emissiveTexture;
+layout(set = 3, binding = 3) uniform sampler2D baseColorTexture;
+layout(set = 3, binding = 4) uniform sampler2D metallicRoughnessTexture;
+layout(set = 3, binding = 5) uniform sampler2D normalTexture;
+layout(set = 3, binding = 6) uniform sampler2D occlusionTexture;
+layout(set = 3, binding = 7) uniform sampler2D emissiveTexture;
 
 layout(location = 0)	in vec4 position;
 layout(location = 1)	in vec3 normal;

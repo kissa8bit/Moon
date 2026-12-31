@@ -35,14 +35,14 @@ struct Instance {
     std::vector<math::mat4> matrices;
     interfaces::InstanceData data;  // of all the mesh nodes
 
-    void create(const utils::PhysicalDevice& device, const NodeTree& nodeTree, const utils::Buffer& morphDeltas, uint32_t imageCount) {
+    void create(const utils::PhysicalDevice& device, const NodeTree& nodeTree, const utils::Buffer& morphDeltas, const interfaces::Materials& materials, uint32_t imageCount) {
         tree = &nodeTree;
         for (const auto& node : tree->nodes) poses.push_back(node.rest);
         for (const auto& meshNode : tree->meshNodes) {
             data.matrices.resize(meshNode.place.firstMatrix + meshNode.matrixCount);
             data.weights.resize(meshNode.place.firstWeight + poses[meshNode.node].weights.size());
         }
-        data.create(device, morphDeltas, imageCount);
+        data.create(device, morphDeltas, materials, imageCount);
         update();
     }
 

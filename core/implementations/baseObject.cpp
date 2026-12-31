@@ -20,8 +20,7 @@ utils::Bindings BaseObject::bindings() {
 std::vector<utils::Bindings> BaseObject::meshBindings() {
     return {                                    // set in the G-buffer pass, one less in the shadow one
         BaseObject::bindings(),                 // 2
-        interfaces::InstanceData::bindings(),   // 3
-        interfaces::Material::bindings()        // 4
+        interfaces::InstanceData::bindings()    // 3
     };
 }
 

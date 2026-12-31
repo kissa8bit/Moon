@@ -140,8 +140,7 @@ void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandP
     if (!loaded) return;
 
     data.matrices = { math::mat4::identity() };
-    data.create(device, morphDeltas, imageCount);
-    material().createDescriptors(device.device());
+    data.create(device, morphDeltas, materials, imageCount);
 }
 
 void PlyModel::update(uint32_t, const utils::FrameCommandBuffer& commandBuffer) {
@@ -151,14 +150,12 @@ void PlyModel::update(uint32_t, const utils::FrameCommandBuffer& commandBuffer) 
 void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
     commandBuffer.bindVertexBuffer(vertices);
     commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
-    auto descriptors = descriptorSets;
-    descriptors.push_back(data.getDescriptorSet(commandBuffer));
-    mesh.render(commandBuffer, pipeline, descriptors, {}, firstPrimitive);
+    mesh.render(commandBuffer, pipeline, descriptorSets, data, {}, firstPrimitive);
 }
 
 void PlyModel::renderBB(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     auto descriptors = descriptorSets;
-    descriptors.push_back(data.getDescriptorSet(commandBuffer));
+    descriptors.push_back(data.getDescriptorSet(commandBuffer, &material()));
     pipeline.bindDescriptorSets(commandBuffer, descriptors);
     mesh.renderBB(commandBuffer, pipeline, {});
 }

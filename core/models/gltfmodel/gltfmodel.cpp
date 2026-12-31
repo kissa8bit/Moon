@@ -22,11 +22,9 @@ uint32_t morphTargetCountOf(const tinygltf::Mesh& mesh) {
 }
 
 GltfModel::GltfModel(std::filesystem::path filename, uint32_t instanceCount) :
-    filename(filename)
+    filename(filename), instances(instanceCount)
 {
     type = interfaces::Model::VertexType::animated;
-
-    instances.resize(instanceCount);
 }
 
 void GltfModel::destroyCache() {
@@ -52,7 +50,7 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
     if (!(animated ? loadMeshes<interfaces::Vertex>(gltfModel, device, commandBuffer) : loadMeshes<interfaces::PBRVertex>(gltfModel, device, commandBuffer))) return false;
 
     const auto places = loadNodes(gltfModel);
-    for (auto& instance : instances) instance.create(device, tree, morphDeltas, imageCount);
+    for (auto& instance : instances) instance.create(device, tree, morphDeltas, materials, imageCount);
     loadAnimations(gltfModel, places);
 
     return true;
@@ -221,8 +219,7 @@ void GltfModel::create(const utils::PhysicalDevice& device, const utils::Command
         loaded = loadFromFile(device, commandBuffer, imageCount);
     });
     destroyCache();
-    if (!CHECK_M(loaded, "[ GltfModel::create ] failed to load model: " + filename.string())) return;
-    for (auto& material : materials) material.createDescriptors(device.device());
+    CHECK_M(loaded, "[ GltfModel::create ] failed to load model: " + filename.string());
 }
 
 void GltfModel::update(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer) {
@@ -234,11 +231,10 @@ void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer&
     commandBuffer.bindVertexBuffer(vertices);
     commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
 
-    auto descriptors = descriptorSets;
-    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer));
+    const auto& data = instances.at(instanceNumber).data;
     for (const auto& meshNode : tree.meshNodes) {
         const auto& mesh = meshes[meshNode.mesh];
-        mesh.render(commandBuffer, pipeline, descriptors, meshNode.place, firstPrimitive);
+        mesh.render(commandBuffer, pipeline, descriptorSets, data, meshNode.place, firstPrimitive);
         firstPrimitive += static_cast<uint32_t>(mesh.primitives.size());
     }
 }
@@ -246,7 +242,7 @@ void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer&
 void GltfModel::renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
     if (!vertices) return;
     auto descriptors = descriptorSets;
-    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer));
+    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer, &materials.front()));    // any has the matrices
     pipeline.bindDescriptorSets(commandBuffer, descriptors);
     for (const auto& meshNode : tree.meshNodes) {
         const auto& mesh = meshes[meshNode.mesh];

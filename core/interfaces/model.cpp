@@ -7,16 +7,21 @@ namespace moon::interfaces {
 static_assert(offsetof(Primitive::Constants, place) == 112 && sizeof(Primitive::Constants) == 128,
     "the shaders take them by these offsets, and more than 128 bytes not every device has");
 
-void InstanceData::create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, uint32_t imageCount) {
+void InstanceData::create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, const Materials& materials, uint32_t imageCount) {
     // a buffer can not be empty
     if (matrices.empty()) matrices.resize(1);
     if (weights.empty()) weights.resize(1);
 
     matrixBuffer = utils::UniformBuffer(device, imageCount, sizeof(math::mat4) * matrices.size());
     weightBuffer = utils::UniformBuffer(device, imageCount, sizeof(float) * weights.size());
-    sets = device.device().descriptorPool(utils::DescriptorPoolType::Models).allocate(bindings(), imageCount);
-    for (uint32_t i = 0; i < imageCount; i++) {
-        sets.write(i, { matrixBuffer.buffers().at(i), weightBuffer.buffers().at(i), morphDeltas });
+
+    auto& pool = device.device().descriptorPool(utils::DescriptorPoolType::Models);
+    for (const auto& material : materials) {
+        const auto& materialSets = sets[&material] = pool.allocate(bindings(), imageCount);
+        for (uint32_t i = 0; i < imageCount; i++) {
+            materialSets.write(i, { matrixBuffer.buffers().at(i), weightBuffer.buffers().at(i), morphDeltas });
+            materialSets.write(i, material.textures(), 3);
+        }
     }
 }
 
@@ -32,7 +37,8 @@ void InstanceData::update(const utils::FrameCommandBuffer& commandBuffer) {
 
 utils::Bindings InstanceData::bindings() {
     const utils::Binding buffer{ utils::Binding::storageBuffer, utils::Binding::vertex };
-    return utils::Bindings(3, buffer);      // in the order they are written above
+    const utils::Binding texture{ utils::Binding::texture, utils::Binding::fragment };
+    return { buffer, buffer, buffer, texture, texture, texture, texture, texture };     // in the order they are written above
 }
 
 void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const MeshPlace& place) const {
@@ -43,17 +49,16 @@ void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils:
 }
 
 void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets,
-                  const MeshPlace& place, uint32_t firstPrimitive) const {
+                  const InstanceData& data, const MeshPlace& place, uint32_t firstPrimitive) const {
     for (uint32_t i = 0; i < primitives.size(); i++) {
         const auto& primitive = primitives[i];
         if (!CHECK_M(primitive.material, std::string("[ Mesh::render ] material is nullptr"))) continue;
-        const auto& material = *primitive.material;
 
         auto descriptors = descriptorSets;
-        descriptors.push_back(material.descriptors.at(commandBuffer));
+        descriptors.push_back(data.getDescriptorSet(commandBuffer, primitive.material));
         pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
-        pipeline.pushConstants(commandBuffer, Primitive::Constants{ material.buffer(firstPrimitive + i), place, primitive.morphTargets });
+        pipeline.pushConstants(commandBuffer, Primitive::Constants{ primitive.material->buffer(firstPrimitive + i), place, primitive.morphTargets });
         commandBuffer.drawIndexed(primitive.indices.count, primitive.indices.first);
     }
 }
@@ -101,20 +106,15 @@ Material::Material(const utils::Texture* emptyTexture) {
     extensions.diffuse = emptyTexture;
 }
 
-void Material::createDescriptors(const utils::Device& device) {
+utils::ShaderResources Material::textures() const {
     const bool metallic = pbrWorkflows == PbrWorkflow::METALLIC_ROUGHNESS;
-    descriptors = device.descriptorPool(utils::DescriptorPoolType::Models).allocateOne(bindings(), {
+    return {
         *(metallic ? baseColor : extensions.diffuse).texture,
         *(metallic ? metallicRoughness : extensions.specularGlossiness).texture,
         *normal.texture,
         *occlusion.texture,
         *emissive.texture
-    });
-}
-
-utils::Bindings Material::bindings() {
-    const utils::Binding texture{ utils::Binding::texture, utils::Binding::fragment };
-    return utils::Bindings(5, texture);     // in the order they are written above
+    };
 }
 
 Material::Buffer::Buffer(const Material& material, uint32_t primitive) 

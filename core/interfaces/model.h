@@ -2,6 +2,7 @@
 #define MOON_INTERFACES_MODEL_H
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <math/linearAlgebra.h>
@@ -68,14 +69,10 @@ struct Material {
     float alphaCutoff{1.0f};
     bool doubleSided{false};
 
-    utils::SharedDescriptorPool::Sets descriptors;
-
     Material() = default;
     Material(const utils::Texture* empty);
-    void createDescriptors(const utils::Device& device);
     Buffer buffer(uint32_t primitive) const;
-
-    static utils::Bindings bindings();
+    utils::ShaderResources textures() const;    // five of them, in the order the shaders have them
 };
 
 using Materials = std::vector<Material>;
@@ -87,25 +84,26 @@ struct Range {
     uint32_t last() const {return first + count;}
 };
 
-// What the vertex shaders take of an instance of a model, which is a copy of it in the scene: the matrices and the weights
-// of all its meshes one after another. Each frame has its own buffers and takes there what has changed as it is drawn.
+// What the shaders take of an instance of a model, which is a copy of it in the scene: the matrices and the weights of all
+// its meshes one after another, and the textures. Each frame has its own buffers and takes there what has changed as it is
+// drawn. The same buffers are in the sets of all the materials.
 class InstanceData {
 private:
     utils::UniformBuffer matrixBuffer;
     utils::UniformBuffer weightBuffer;
-    utils::SharedDescriptorPool::Sets sets;
+    std::unordered_map<const Material*, utils::SharedDescriptorPool::Sets> sets;
 
 public:
     // A mesh has the matrix of its node, or those of the joints that move it. They are transposed for the shaders.
     std::vector<math::mat4> matrices;
     std::vector<float> weights;     // of the morph targets
 
-    // the matrices and the weights are as many as they are now; the deltas are of the model
-    void create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, uint32_t imageCount);
+    // the matrices and the weights are as many as they are now; the deltas and the materials are of the model
+    void create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, const Materials& materials, uint32_t imageCount);
     void raiseFlags();              // the matrices or the weights have changed
     void update(const utils::FrameCommandBuffer& commandBuffer);
 
-    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const { return sets.at(commandBuffer); }
+    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer, const Material* material) const { return sets.at(material).at(commandBuffer); }
 
     static utils::Bindings bindings();
 };
@@ -153,6 +151,7 @@ struct Mesh {
         const utils::FrameCommandBuffer&            commandBuffer, 
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets, 
+        const InstanceData&                         data, 
         const MeshPlace&                            place, 
         uint32_t                                    firstPrimitive = 0) const;
     
