@@ -86,7 +86,7 @@ utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& 
     };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -126,7 +126,6 @@ void Graphics::Base::update(const utils::AttachmentsDatabase& aDatabase)
 void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!objects) return;
-    if (!parameters.in.camera || !*parameters.in.camera) return;
 
     const interfaces::Camera* cullingCamera = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
 
@@ -146,7 +145,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
             pipeline->bind(commandBuffer);
         }
 
-        const utils::DescriptorSets descriptors = {(*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer)};
+        const utils::DescriptorSets descriptors = {parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer)};
         object->render(commandBuffer, *pipeline, descriptors, object->firstPrimitive());
     }
 }

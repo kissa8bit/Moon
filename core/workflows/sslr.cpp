@@ -1,6 +1,5 @@
 #include "sslr.h"
 
-#include <interfaces/camera.h>
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 
@@ -40,8 +39,7 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()), descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, { interfaces::SceneSets::bindings(), bindings }, 0);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -85,13 +83,11 @@ void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 }
 
 void SSLRGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
-    if (!parameters.in.camera || !*parameters.in.camera) return;
-
     renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         sslr.pipeline.bind(commandBuffer);
-        sslr.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(commandBuffer), sslr.descriptorSets.at(commandBuffer) });
+        sslr.pipeline.bindDescriptorSets(commandBuffer, { parameters.in.scene->at(commandBuffer), sslr.descriptorSets.at(commandBuffer) });
         commandBuffer.draw(6);
     }
 

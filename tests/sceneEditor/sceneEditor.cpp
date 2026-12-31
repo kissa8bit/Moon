@@ -1284,9 +1284,6 @@ void sceneEditor::switchToCamera(const std::string& camName) {
 
     activeCameraName = camName;
     graphics["base"]->bind(it->second->camera());
-
-    // Re-record command buffers to bind the new camera's descriptor set
-    graphics["base"]->requestUpdate();
 }
 
 void sceneEditor::setCullingCamera(const std::string& name) {

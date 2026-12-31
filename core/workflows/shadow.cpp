@@ -10,7 +10,7 @@
 
 namespace moon::workflows {
 
-ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, interfaces::DepthMaps* depthMaps) :
+ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, const interfaces::DepthMaps* depthMaps) :
     parameters(parameters), shadow(parameters, objects, depthMaps)
 {}
 
@@ -18,7 +18,7 @@ ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const inter
 void ShadowGraphics::updateFramebuffers() {
     std::erase_if(framebuffersMap, [this](const auto& item) { return shadow.depthMaps->count(item.first) == 0; });
     for (const auto& [light, depthMap] : *shadow.depthMaps) {
-        if (!light || framebuffersMap.count(light)) continue;
+        if (framebuffersMap.count(light)) continue;
         framebuffersMap[light] = utils::Framebuffers(device, renderPass, { &depthMap.attachments() });
     }
 }
@@ -93,10 +93,6 @@ void ShadowGraphics::createPipelines() {
 void ShadowGraphics::create(utils::AttachmentsDatabase&) {
     renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
     createPipelines();
-    for (auto& [light, depthMap] : *shadow.depthMaps) {
-        if(!light) continue;
-        depthMap.update();
-    }
 }
 
 void ShadowGraphics::updateScene() {
@@ -108,8 +104,6 @@ void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
     const interfaces::Camera* cullingCamera = parameters.in.cullingCamera ? *parameters.in.cullingCamera : nullptr;
 
     for(const auto& [light, depthMap] : *shadow.depthMaps){
-        if (!light) continue;
-
         if (cullingCamera && !cullingCamera->isVisible(light->worldBoundingBox())) continue;
 
         render(commandBuffer, light, framebuffersMap.at(light));
@@ -118,7 +112,7 @@ void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {
 
 void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, const interfaces::Light* lightSource, const utils::Framebuffers& framebuffers)
 {
-    if(!shadow.objects || !lightSource) return;
+    if (!shadow.objects) return;
 
     renderPass.begin(commandBuffer, framebuffers);
 

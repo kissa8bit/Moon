@@ -13,7 +13,7 @@
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 #include <interfaces/light.h>
-#include <interfaces/medium.h>
+#include <interfaces/sceneSets.h>
 #include <interfaces/model.h>
 #include <implementations/medium.h>
 
@@ -54,7 +54,6 @@ struct Names {
     static inline const utils::ImageName blackTexture{ "black" };
     static inline const utils::ImageName transparentTexture{ "transparent" };
     static inline const utils::ImageName blackCubeTexture{ "blackCube" };
-	static inline const interfaces::Light* nullDepthMapKey = nullptr;
 
     struct MainGraphics {
         static inline const WorkflowName name{ "MainGraphics" };
@@ -176,8 +175,9 @@ private:
 
     interfaces::Objects objects;
     interfaces::Lights lights;
-    interfaces::DepthMaps depthMaps;
-    utils::DepthMap nullDepthMap;
+    interfaces::SceneSets sceneSets;
+    interfaces::DepthMaps depthMaps;        // of the lights with shadows
+    utils::DepthMap emptyDepthMap;          // of all the others
     utils::TextureMap emptyTextures;
     implementations::Medium emptyMedium;    // no air, while the application binds none
 
@@ -227,8 +227,8 @@ public:
 
     void create(interfaces::Model* pModel);
 
+    // there is always one, another takes its place
     void bind(interfaces::Camera* cameraObject);
-    bool remove(interfaces::Camera* cameraObject);
 
     void bind(interfaces::Medium* mediumObject);
     bool remove(interfaces::Medium* mediumObject);

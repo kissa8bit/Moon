@@ -55,6 +55,10 @@ public:
     LightMask& lightMask();
     const LightMask& lightMask() const;
 
+    virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
+    // after create: the set has it too, a light without shadows is given an empty one
+    virtual void setDepthMap(const utils::DepthMap& depthMap) = 0;
+
     // draws the shape its light falls within: the pass has bound the pipeline and all the sets
     virtual void render(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 

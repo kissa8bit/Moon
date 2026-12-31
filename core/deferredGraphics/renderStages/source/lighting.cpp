@@ -3,16 +3,14 @@
 #include <iostream>
 
 #include <utils/vkdefault.h>
-#include <utils/depthMap.h>
 #include <utils/operations.h>
-#include <interfaces/camera.h>
 
 #include "deferredAttachments.h"
 
 namespace moon::deferredGraphics {
 
-Graphics::Lighting::Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps)
-    : parameters(parameters), layerIndex(layerIndex), lightSources(lightSources), depthMaps(depthMaps)
+Graphics::Lighting::Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources)
+    : parameters(parameters), layerIndex(layerIndex), lightSources(lightSources)
 {}
 
 bool Graphics::Lighting::separateAir() const {
@@ -26,10 +24,7 @@ void Graphics::Lighting::createDescriptors(VkDevice device) {
         { utils::Binding::depthAttachment, utils::Binding::fragment }
     };
 
-    cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings());
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
-    shadowDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, utils::DepthMap::bindings());
-    mediumDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Medium::bindings());
 }
 
 void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& renderPass) {
@@ -93,23 +88,16 @@ const utils::Pipeline& Graphics::Lighting::pipelineOf(const interfaces::LightMas
 void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) const
 {
     if (!lightSources) return;
-    if (!depthMaps) return;
-    if (!parameters.in.camera || !*parameters.in.camera) return;
-    if (!parameters.in.medium || !*parameters.in.medium) return;
 
     for(const auto& lightSource: *lightSources){
         if (!lightSource) continue;
-
-        const auto& depthMap = depthMaps->find(lightSource) != depthMaps->end() ? depthMaps->at(lightSource) : depthMaps->at(parameters.in.nullDepthMapKey);
 
         const auto& pipeline = pipelineOf(lightSource->lightMask());
         pipeline.bind(commandBuffer);
         pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
         pipeline.bindDescriptorSets(commandBuffer, {
-            (*parameters.in.camera)->getDescriptorSet(commandBuffer),
+            parameters.in.scene->at(commandBuffer),
             descriptorSets.at(commandBuffer),
-            depthMap.getDescriptorSet(commandBuffer),
-            (*parameters.in.medium)->getDescriptorSet(commandBuffer),
             lightSource->getDescriptorSet(commandBuffer)
         });
         lightSource->render(commandBuffer);

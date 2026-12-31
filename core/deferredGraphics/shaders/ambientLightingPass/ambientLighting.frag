@@ -20,7 +20,7 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormalTexture;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColorTexture;
 layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inDepthTexture;
-layout(set = 2, binding = 0) uniform MediumBufferObject {
+layout(set = 0, binding = 1) uniform MediumBufferObject {
     Medium medium;
 };
 

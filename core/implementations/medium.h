@@ -22,10 +22,7 @@ struct MediumData {
 // The air the scene stands in: it weakens the light on its way to the eye by exp(-density * way) and scatters towards the
 // eye what it has taken, each light its own and evenly to all sides, see interfaces::Scattering. The density thins out
 // upwards by e every height, 0 - it is the same everywhere, and no sky is seen through it then.
-class Medium : public UniformElement<interfaces::Medium, MediumData> {
-private:
-    void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
-};
+class Medium : public SceneUniform<interfaces::Medium, MediumData> {};
 
 } // moon::implementations
 

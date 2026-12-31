@@ -1,59 +1,36 @@
 #include "depthMap.h"
 #include "vkdefault.h"
-#include "operations.h"
+#include "texture.h"
 
 namespace moon::utils {
 
-DepthMap::Map::Map(const PhysicalDevice& device, const utils::vkDefault::ImageInfo& imageInfo) :
-    attachments(utils::Attachments(
-        device,
+DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo) :
+    map(device,
         device.device(),
         imageInfo,
         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         { {1.0,0} },
-        utils::vkDefault::depthSampler())),
-    descriptorSets(device.device().descriptorPool(DescriptorPoolType::DepthMaps).allocate(bindings(), imageInfo.Count))
-{}
-
-DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo) :
-    map(device, imageInfo),
-    imageInfo(imageInfo)
+        utils::vkDefault::depthSampler())
 {
     const VkClearDepthStencilValue clearValue{ 1.0f, 0 };
     const VkImageSubresourceRange range{ VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
 
     commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
         for (uint32_t i = 0; i < imageInfo.Count; i++) {
-            texture::transitionLayout(commandBuffer, map.attachments.image(i),
+            texture::transitionLayout(commandBuffer, map.image(i),
                 VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 1, 0, 1, VK_IMAGE_ASPECT_DEPTH_BIT);
-            vkCmdClearDepthStencilImage(commandBuffer, map.attachments.image(i),
+            vkCmdClearDepthStencilImage(commandBuffer, map.image(i),
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearValue, 1, &range);
-            texture::transitionLayout(commandBuffer, map.attachments.image(i),
+            texture::transitionLayout(commandBuffer, map.image(i),
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 1, 0, 1, VK_IMAGE_ASPECT_DEPTH_BIT);
         }
     });
 }
 
-const DescriptorSet& DepthMap::getDescriptorSet(const FrameCommandBuffer& commandBuffer) const {
-    return map.descriptorSets.at(commandBuffer);
-}
-
-void DepthMap::update(){
-    CHECK_M(map.attachments.count() == imageInfo.Count, std::string("[ DepthMap::update ] attachments.count() mismatch with imageInfo.Count"));
-
-    for (uint32_t i = 0; i < imageInfo.Count; i++) {
-        map.descriptorSets.write(i, { map.attachments.resource(i) });
-    }
-}
-
 const Attachments& DepthMap::attachments() const {
-    return map.attachments;
-}
-
-Bindings DepthMap::bindings() {
-    return { { Binding::texture, Binding::fragment } };
+    return map;
 }
 
 }

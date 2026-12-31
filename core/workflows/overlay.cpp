@@ -30,7 +30,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
     const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = { over, over };
     const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
 
-    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters->shadersPath / shaders.drawing.at(utils::ShaderType::Fragment));
@@ -56,7 +56,7 @@ utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders&
 }
 
 utils::DescriptorSets OverlayGraphics::passDescriptorSets(const utils::FrameCommandBuffer& commandBuffer) const {
-    return { (*parameters->in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer) };
+    return { parameters->in.scene->at(commandBuffer), descriptorSets.at(commandBuffer) };
 }
 
 void OverlayGraphics::create(VkDevice newDevice, const utils::RenderPass& newRenderPass) {
@@ -76,7 +76,7 @@ void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatab
 }
 
 bool OverlayGraphics::isShown() const {
-    return parameters->enable && parameters->in.camera && *parameters->in.camera;
+    return parameters->enable;
 }
 
 } // moon::workflows

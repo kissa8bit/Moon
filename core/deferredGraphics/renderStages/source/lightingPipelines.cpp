@@ -2,7 +2,6 @@
 
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
-#include <interfaces/camera.h>
 
 namespace moon::deferredGraphics {
 
@@ -45,16 +44,11 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
     const auto blendAttachments = colorBlendAttachments();
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
-    const auto lightDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Light::bindings());
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
-        cameraDescriptorSetLayout,
-        descriptorSets.layout(),
-        shadowDescriptorSetLayout,
-        mediumDescriptorSetLayout,
-        lightDescriptorSetLayout
-    };
-    const std::vector<VkPushConstantRange> pushConstantRange = { { VK_SHADER_STAGE_ALL, 0, sizeof(int32_t) } };     // the steps
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, {
+        interfaces::SceneSets::bindings(),
+        descriptorSets.layout().bindings,
+        interfaces::Light::bindings()
+    }, sizeof(int32_t));    // the steps
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});

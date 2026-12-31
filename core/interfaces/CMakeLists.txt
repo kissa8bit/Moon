@@ -1,12 +1,11 @@
 cmake_minimum_required(VERSION 3.14)
 
 set(SOURCES
-    camera.cpp
     light.cpp
-    medium.cpp
     model.cpp
     object.cpp
     objectShaders.cpp
+    sceneSets.cpp
     workflow.cpp
 )
 
@@ -18,6 +17,7 @@ set(HEADERS
     object.h
     objectShaders.h
     sceneElement.h
+    sceneSets.h
     workflow.h
     masksGeneration.h
 )

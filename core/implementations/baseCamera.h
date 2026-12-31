@@ -16,7 +16,7 @@ struct CameraData {
     alignas(8)  math::vec2 viewport{ 0.0f };
 };
 
-class BaseCamera : public UniformElement<interfaces::Camera, CameraData> {
+class BaseCamera : public SceneUniform<interfaces::Camera, CameraData> {
 public:
     void setTransformation(const math::mat4& transformation);
     void setProjection(const math::mat4& projection);
@@ -24,13 +24,11 @@ public:
     bool isVisible(const math::box& worldBox) const override;
 
 private:
-    using UniformElement::change;   // the matrices go together, see setMatrices
+    using SceneUniform::change;   // the matrices go together, see setMatrices
 
     math::Frustum frustum;
 
     void setMatrices(const math::mat4& view, const math::mat4& proj);
-
-    void create(const utils::PhysicalDevice& device, uint32_t imageCount) override;
 };
 
 } // moon::implementations

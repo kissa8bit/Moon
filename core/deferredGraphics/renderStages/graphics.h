@@ -14,7 +14,7 @@
 #include <interfaces/object.h>
 #include <interfaces/objectShaders.h>
 #include <interfaces/light.h>
-#include <interfaces/medium.h>
+#include <interfaces/sceneSets.h>
 #include <interfaces/workflow.h>
 
 #include "deferredAttachments.h"
@@ -24,10 +24,8 @@ namespace moon::deferredGraphics {
 
 struct GraphicsParameters : interfaces::WorkflowParameters {
     struct{
-        interfaces::Camera** camera{nullptr};
+        const interfaces::SceneSets* scene{nullptr};
         interfaces::Camera** cullingCamera{nullptr};
-        interfaces::Medium** medium{nullptr};
-		const interfaces::Light* nullDepthMapKey = nullptr;
         utils::ImageName emptyCubeTexture;     // for samplerCubeMap of the base pass, nothing writes it yet
     }in;
     struct{
@@ -73,7 +71,7 @@ private:
         const interfaces::Objects* objects{ nullptr };
 
         interfaces::ObjectPipelines pipelines;
-        utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/base/gbuffer.glsl; set 0 is that of the camera
+        utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/base/gbuffer.glsl; set 0 is that of the scene
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
@@ -109,17 +107,13 @@ private:
         const GraphicsParameters& parameters;
         LayerIndex layerIndex{ 0 };
         const interfaces::Lights* lightSources{ nullptr };
-        const interfaces::DepthMaps* depthMaps{ nullptr };
 
         using LightPipelines = std::unordered_map<interfaces::LightType, utils::Pipeline, interfaces::LightType::Hasher>;
 
         std::unordered_map<interfaces::Scattering, LightPipelines> pipelines;
-        utils::vkDefault::DescriptorSetLayout       cameraDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout       shadowDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout       mediumDescriptorSetLayout;
-        utils::PassDescriptorSets                   descriptorSets;
+        utils::PassDescriptorSets descriptorSets;   // set 1, the G-buffer; set 2 is that of the light
 
-        Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources, const interfaces::DepthMaps* depthMaps);
+        Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources);
         bool separateAir() const;
         // of the passes which only add the light: not the bloom, see lightingPipelines.cpp
         std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments() const;
@@ -150,7 +144,6 @@ private:
         const interfaces::Objects* objects{ nullptr };
 
         utils::Pipeline pipeline;
-        utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
 
         Skybox(const Lighting& parent, const interfaces::Objects* objects);
 
@@ -167,8 +160,7 @@ public:
     Graphics(GraphicsParameters& parameters,
              LayerIndex layerIndex,
              const interfaces::Objects* object = nullptr,
-             const interfaces::Lights* lightSources = nullptr,
-             const interfaces::DepthMaps* depthMaps = nullptr);
+             const interfaces::Lights* lightSources = nullptr);
 
     void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;

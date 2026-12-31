@@ -68,6 +68,8 @@ public:
 	Object() = default;
 	Object(ObjectMask objectMask, Model* model = nullptr, uint32_t instance = 0);
 
+	virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
+
 	Model* model();
 	const Model* model() const;
 	uint32_t instanceNumber() const;	// of the model

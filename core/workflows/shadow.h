@@ -27,11 +27,11 @@ private:
     struct Shadow {
         const ShadowGraphicsParameters& parameters;
         const interfaces::Objects* objects{ nullptr };
-        interfaces::DepthMaps* depthMaps{ nullptr };
+        const interfaces::DepthMaps* depthMaps{ nullptr };
 
         interfaces::ObjectPipelines pipelines;
 
-        Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, interfaces::DepthMaps* depthMaps)
+        Shadow(const ShadowGraphicsParameters& parameters, const interfaces::Objects* objects, const interfaces::DepthMaps* depthMaps)
             : parameters(parameters), objects(objects), depthMaps(depthMaps) {};
         // the pipeline of the type and the one of its outlined objects
         void create(interfaces::ObjectType type, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
@@ -47,7 +47,7 @@ private:
     void createPipelines();
 
 public:
-    ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, interfaces::DepthMaps* depthMaps = nullptr);
+    ShadowGraphics(ShadowGraphicsParameters& parameters, const interfaces::Objects* objects = nullptr, const interfaces::DepthMaps* depthMaps = nullptr);
 
     void create(utils::AttachmentsDatabase&) override;
     void updateDescriptors(const utils::AttachmentsDatabase&) override{};

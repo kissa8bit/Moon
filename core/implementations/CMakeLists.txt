@@ -5,7 +5,6 @@ set(SOURCES
     pointLight.cpp
     directionalLight.cpp
     baseCamera.cpp
-    medium.cpp
     baseObject.cpp
     skyboxObject.cpp
 )

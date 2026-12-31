@@ -33,6 +33,11 @@ private:
 
         this->uniform.create(device, utils::DescriptorPoolType::Lights, interfaces::Light::bindings(), imageCount, { texture });
     }
+
+    void setDepthMap(const utils::DepthMap& depthMap) override {
+        const auto& images = depthMap.attachments();
+        for (uint32_t i = 0; i < images.count(); i++) this->uniform.write(i, { images.resource(i) }, 2);
+    }
 };
 
 } // moon::implementations

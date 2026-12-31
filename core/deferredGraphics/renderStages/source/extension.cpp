@@ -48,7 +48,7 @@ void Graphics::OutliningExtension::create(interfaces::ObjectType type, const uti
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Camera::bindings(), parent.descriptorSets.layout().bindings }), shaders.pushConstantSize);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::SceneSets::bindings(), parent.descriptorSets.layout().bindings }), shaders.pushConstantSize);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -87,7 +87,7 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
         if (!type.has_any(interfaces::ObjectType::Value::baseTypes)) continue;
         if (!type.has(interfaces::ObjectType::Value::outlining)) continue;
 
-        const utils::DescriptorSets descriptorSets = { (*parent.parameters.in.camera)->getDescriptorSet(commandBuffer), parent.descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
+        const utils::DescriptorSets descriptorSets = { parent.parameters.in.scene->at(commandBuffer), parent.descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
 
         const auto& pipeline = pipelines.types.at(type);
 

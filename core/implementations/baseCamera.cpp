@@ -2,10 +2,6 @@
 
 namespace moon::implementations {
 
-void BaseCamera::create(const utils::PhysicalDevice& device, uint32_t imageCount) {
-    uniform.create(device, utils::DescriptorPoolType::Cameras, interfaces::Camera::bindings(), imageCount);
-}
-
 void BaseCamera::setTransformation(const math::mat4& transformation) {
     setMatrices(transpose(inverse(transformation)), buffer().proj);
 }

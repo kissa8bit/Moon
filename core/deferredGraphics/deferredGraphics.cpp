@@ -54,11 +54,13 @@ void DeferredGraphics::reset()
     aDatabase.addEmptyTexture(Names::transparentTexture, &emptyTextures[Names::transparentTexture]);
     emptyTextures[Names::blackCubeTexture] = utils::CubeTexture::createEmpty(*link.device, commandPool, utils::Texture::EmptyType::Black);
     aDatabase.addEmptyTexture(Names::blackCubeTexture, &emptyTextures[Names::blackCubeTexture]);
-    if (depthMaps.find(Names::nullDepthMapKey) == depthMaps.end()) {
+    // the lights bound before keep it in their sets
+    if (emptyDepthMap.attachments().count() == 0) {
         const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, {1,1}, VK_SAMPLE_COUNT_1_BIT };
-        depthMaps[Names::nullDepthMapKey] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
-        depthMaps[Names::nullDepthMapKey].update();
+        emptyDepthMap = utils::DepthMap(*link.device, commandPool, shadowsInfo);
     }
+
+    sceneSets = interfaces::SceneSets(link.device->device(), link.resourceCount);
 
     if (!params.mediumObject) bind(&emptyMedium);
 
@@ -84,10 +86,8 @@ void DeferredGraphics::createGraphicsPasses()
         shadowsInfo.Extent = VkExtent2D{ params.shadowsExtent[0], params.shadowsExtent[1] };
         shadowsInfo.Samples = VK_SAMPLE_COUNT_1_BIT;
 
-    graphicsParams.in.camera = &params.cameraObject;
+    graphicsParams.in.scene = &sceneSets;
     graphicsParams.in.cullingCamera = &params.cullingCamera;
-    graphicsParams.in.medium = &params.mediumObject;
-    graphicsParams.in.nullDepthMapKey = Names::nullDepthMapKey;
     graphicsParams.in.emptyCubeTexture = Names::blackCubeTexture;
     graphicsParams.out.image = Names::MainGraphics::image;
     graphicsParams.out.bloom = Names::MainGraphics::bloom;
@@ -120,7 +120,7 @@ void DeferredGraphics::createGraphicsPasses()
     // the first is laid over the surfaces, the second reflects them
     graphicsParams.separateAir = allocated({ Names::SSAO::name, Names::SSLR::name });
 
-    SSLRParams.in.camera = &params.cameraObject;
+    SSLRParams.in.scene = &sceneSets;
     SSLRParams.in.normal = l0 + Names::MainGraphics::GBuffer::normal;
     SSLRParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
     SSLRParams.in.color = l0 + Names::MainGraphics::image;
@@ -128,7 +128,7 @@ void DeferredGraphics::createGraphicsPasses()
     SSLRParams.shadersPath = params.workflowsShadersPath;
     SSLRParams.imageInfo = imageInfo;
 
-    SSAOParams.in.camera = &params.cameraObject;
+    SSAOParams.in.scene = &sceneSets;
     SSAOParams.in.normal = l0 + Names::MainGraphics::GBuffer::normal;
     SSAOParams.in.color = l0 + Names::MainGraphics::GBuffer::color;
     SSAOParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
@@ -162,7 +162,7 @@ void DeferredGraphics::createGraphicsPasses()
     blurParams.shadersPath = params.workflowsShadersPath;
     blurParams.imageInfo = imageInfo;
 
-    bbParams.in.camera = &params.cameraObject;
+    bbParams.in.scene = &sceneSets;
     bbParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
     bbParams.in.defaultDepthTexture = Names::whiteTexture;
     bbParams.out.boundingBox = Names::BoundingBox::output;
@@ -176,7 +176,7 @@ void DeferredGraphics::createGraphicsPasses()
     selectorParams.imageInfo = imageInfo;
 
     overlayParams.in.device = link.device;
-    overlayParams.in.camera = &params.cameraObject;
+    overlayParams.in.scene = &sceneSets;
     overlayParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
     overlayParams.in.defaultDepthTexture = Names::whiteTexture;
     overlayParams.shadersPath = params.workflowsShadersPath;
@@ -215,7 +215,7 @@ void DeferredGraphics::createGraphicsPasses()
     };
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
         const auto key = layerPrefix<WorkflowName>(i) + Names::MainGraphics::name;
-        add(key, std::make_shared<Graphics>(graphicsParams, i, &objects, &lights, &depthMaps));
+        add(key, std::make_shared<Graphics>(graphicsParams, i, &objects, &lights));
     };
     add(Names::LayersCombiner::name, std::make_shared<LayersCombiner>(layersCombinerParams));
     add(Names::Blur::name, std::make_shared<workflows::GaussianBlur>(blurParams));
@@ -342,13 +342,9 @@ std::vector<bool> DeferredGraphics::visibility() const {
     for (const auto* object : objects) {
         const auto worldBox = object->worldBoundingBox();
         result.push_back(isSeen(worldBox));
-        for (const auto& [light, _] : depthMaps) {
-            if (light) result.push_back(light->isVisible(worldBox));
-        }
+        for (const auto& [light, _] : depthMaps) result.push_back(light->isVisible(worldBox));
     }
-    for (const auto& [light, _] : depthMaps) {
-        if (light) result.push_back(isSeen(light->worldBoundingBox()));
-    }
+    for (const auto& [light, _] : depthMaps) result.push_back(isSeen(light->worldBoundingBox()));
     return result;
 }
 
@@ -364,13 +360,9 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
 
     const auto& copying = copyCommandBuffers[resourceIndex];
     copying.beginOnce();
-    if (params.cameraObject) {
-        params.cameraObject->setViewport(float(params.extent[0]), float(params.extent[1]));
-        params.cameraObject->update(copying);
-    }
-    if (params.mediumObject) {
-        params.mediumObject->update(copying);
-    }
+    params.cameraObject->setViewport(float(params.extent[0]), float(params.extent[1]));
+    params.cameraObject->update(copying);
+    params.mediumObject->update(copying);
     for (auto& object : objects) {
         if (!object) continue;
         object->update(copying);
@@ -387,6 +379,8 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
     vkCmdPipelineBarrier(copying, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
         0, 1, &copied, 0, nullptr, 0, nullptr);
     copying.end();
+
+    sceneSets.update(resourceIndex, *params.cameraObject, *params.mediumObject);
 
     // the application draws there what it wants, and it copies its buffers as it is recorded
     if (overlay) requestUpdate(Names::LayersCombiner::name);
@@ -422,19 +416,9 @@ void DeferredGraphics::bind(interfaces::Camera* cameraObject){
 
     params.cameraObject = cameraObject;
     cameraObject->create(*link.device, link.resourceCount);
-}
 
-bool DeferredGraphics::remove(interfaces::Camera* cameraObject){
-    if (!CHECK_M(cameraObject, "[ DeferredGraphics::remove ] : cameraObject is nullptr") ||
-        !CHECK_M(link.device, std::string("[ DeferredGraphics ] device is nullptr"))) {
-        return false;
-    }
-
-    bool res = params.cameraObject == cameraObject;
-    if(res){
-        params.cameraObject = nullptr;
-    }
-    return res;
+    sceneSets.requestUpdate();
+    requestUpdate();
 }
 
 void DeferredGraphics::bind(interfaces::Medium* mediumObject){
@@ -446,7 +430,8 @@ void DeferredGraphics::bind(interfaces::Medium* mediumObject){
     params.mediumObject = mediumObject;
     mediumObject->create(*link.device, link.resourceCount);
 
-    requestUpdate(Names::MainGraphics::name);
+    sceneSets.requestUpdate();
+    requestUpdate();
 }
 
 bool DeferredGraphics::remove(interfaces::Medium* mediumObject){
@@ -470,15 +455,13 @@ void DeferredGraphics::bind(interfaces::Light* lightSource){
     lightSource->create(*link.device, link.resourceCount);
     lights.push_back(lightSource);
 
-    if (depthMaps.find(lightSource) == depthMaps.end()) {
-        const auto lightProps = lightSource->lightMask().property();
-        if (lightProps.has(interfaces::LightProperty::enableShadow)) {
-            const VkExtent2D shadowsExtent{ params.shadowsExtent[0], params.shadowsExtent[1] };
-            const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };
-            depthMaps[lightSource] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
-            depthMaps[lightSource].update();
-        }
+    const bool withShadows = lightSource->lightMask().property().has(interfaces::LightProperty::enableShadow);
+    if (withShadows && !depthMaps.count(lightSource)) {
+        const VkExtent2D shadowsExtent{ params.shadowsExtent[0], params.shadowsExtent[1] };
+        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };
+        depthMaps[lightSource] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
     }
+    lightSource->setDepthMap(withShadows ? depthMaps.at(lightSource) : emptyDepthMap);
 
     requestUpdate(Names::Shadow::name);
     requestUpdate(Names::MainGraphics::name);

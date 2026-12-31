@@ -1,7 +1,6 @@
 #include "graphics.h"
 
 #include <utils/operations.h>
-#include <interfaces/camera.h>
 
 namespace moon::deferredGraphics {
 
@@ -46,13 +45,7 @@ void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, V
     if (separateAir) colorBlendAttachments.push_back(colorBlendAttachment);
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachments.size()), colorBlendAttachments.data());
 
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(LightPassPushConst);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayout = {parent.cameraDescriptorSetLayout, parent.descriptorSets.layout(), parent.mediumDescriptorSetLayout};
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayout, pushConstantRange);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, { interfaces::SceneSets::bindings(), parent.descriptorSets.layout().bindings }, sizeof(LightPassPushConst));
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -80,9 +73,8 @@ void Graphics::AmbientLighting::render(const utils::FrameCommandBuffer& commandB
 
     pipeline.bind(commandBuffer);
     pipeline.bindDescriptorSets(commandBuffer, {
-        (*parent.parameters.in.camera)->getDescriptorSet(commandBuffer),
-        parent.descriptorSets.at(commandBuffer),
-        (*parent.parameters.in.medium)->getDescriptorSet(commandBuffer)
+        parent.parameters.in.scene->at(commandBuffer),
+        parent.descriptorSets.at(commandBuffer)
     });
     commandBuffer.draw(6);
 }

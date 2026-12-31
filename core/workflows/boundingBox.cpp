@@ -3,7 +3,6 @@
 #include <utils/vkdefault.h>
 #include <utils/operations.h>
 
-#include <interfaces/camera.h>
 #include <implementations/BaseObject.h>
 
 namespace moon::workflows {
@@ -20,8 +19,6 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
     const utils::Bindings bindings = { { utils::Binding::texture, utils::Binding::fragment } };
 
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
-    objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::BaseObject::bindings());
-    instanceDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::InstanceData::bindings());
 
     const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
@@ -46,18 +43,12 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
     };
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkPushConstantRange> pushConstantRange;
-        pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(interfaces::BoxConstants);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = {
-        cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()),
-        descriptorSets.layout(),
-        objectDescriptorSetLayout,
-        instanceDescriptorSetLayout
-    };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, {
+        interfaces::SceneSets::bindings(),
+        bindings,
+        implementations::BaseObject::bindings(),
+        interfaces::InstanceData::bindings()
+    }, sizeof(interfaces::BoxConstants));
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
         pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -109,7 +100,6 @@ void BoundingBoxGraphics::record(const utils::FrameCommandBuffer& commandBuffer)
 
 void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& commandBuffer){
     if (!objects) return;
-    if (!parameters.in.camera || !*parameters.in.camera) return;
 
     pipeline.bind(commandBuffer);
     for(const auto& object: *objects){
@@ -122,7 +112,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!property.has(interfaces::ObjectProperty::enable)) continue;
         if (!model) continue;
 
-        utils::DescriptorSets descriptors = { (*parameters.in.camera)->getDescriptorSet(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
+        utils::DescriptorSets descriptors = { parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
         model->renderBB(object->instanceNumber(), commandBuffer, pipeline, descriptors);
     }
 }

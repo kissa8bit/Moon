@@ -13,10 +13,7 @@ namespace moon::utils {
 enum class DescriptorPoolType {
     Objects,
     Lights,
-    Cameras,
-    Mediums,
-    Models,
-    DepthMaps
+    Models
 };
 
 // One pool for many owners of the same kind, taken from the device: device.descriptorPool(type).

@@ -1,6 +1,5 @@
 #include "ssao.h"
 
-#include <interfaces/camera.h>
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 
@@ -47,14 +46,7 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
 
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(SSAOPushConst);
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { cameraDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, interfaces::Camera::bindings()), descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, { interfaces::SceneSets::bindings(), bindings }, sizeof(SSAOPushConst));
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -98,15 +90,13 @@ void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase
 }
 
 void SSAOGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
-    if (!parameters.in.camera || !*parameters.in.camera) return;
-
     renderPass.begin(commandBuffer, framebuffers);
 
     if (parameters.enable) {
         SSAOPushConst pushConst{ parameters.kernelSize, parameters.radius, parameters.aoFactor, parameters.aoPower };
         ssao.pipeline.pushConstants(commandBuffer, pushConst);
         ssao.pipeline.bind(commandBuffer);
-        ssao.pipeline.bindDescriptorSets(commandBuffer, { (*parameters.in.camera)->getDescriptorSet(commandBuffer), ssao.descriptorSets.at(commandBuffer) });
+        ssao.pipeline.bindDescriptorSets(commandBuffer, { parameters.in.scene->at(commandBuffer), ssao.descriptorSets.at(commandBuffer) });
         commandBuffer.draw(6);
     }
 

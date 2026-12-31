@@ -13,10 +13,10 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
 } global;
 
 layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inDepthTexture;
-layout(set = 2, binding = 0) uniform MediumBufferObject {
+layout(set = 0, binding = 1) uniform MediumBufferObject {
     Medium medium;
 };
-layout(set = 3, binding = 1) uniform samplerCube samplerCubeMap;
+layout(set = 2, binding = 1) uniform samplerCube samplerCubeMap;
 
 layout(location = 0) in vec3 inUVW;
 layout(location = 1) in vec4 constColor;

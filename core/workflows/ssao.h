@@ -1,18 +1,17 @@
 #ifndef MOON_WORKFLOWS_SSAO_H
 #define MOON_WORKFLOWS_SSAO_H
 
+#include <interfaces/sceneSets.h>
 #include <interfaces/workflow.h>
 #include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
 
-namespace moon::interfaces { class Camera; }
-
 namespace moon::workflows {
 
 struct SSAOParameters : interfaces::WorkflowParameters{
     struct{
-        interfaces::Camera** camera{nullptr};
+        const interfaces::SceneSets* scene{nullptr};
         utils::AttachmentName normal;
         utils::AttachmentName color;
         utils::AttachmentName depth;
@@ -40,7 +39,6 @@ private:
         const SSAOParameters& parameters;
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
-        utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
         SSAO(const SSAOParameters& parameters) : parameters(parameters) {};
         void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
     } ssao;

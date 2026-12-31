@@ -14,7 +14,8 @@ public:
     // whether any of the box may be seen; what has no box gives an empty one and is always seen
     virtual bool isVisible(const math::box& worldBox) const = 0;
 
-    static utils::Bindings bindings();
+    // its data, for the shaders of the frame
+    virtual utils::ShaderResource resource(uint32_t frame) const = 0;
 };
 
 } // moon::interfaces

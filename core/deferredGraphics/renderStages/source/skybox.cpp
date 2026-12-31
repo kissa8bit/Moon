@@ -1,7 +1,6 @@
 #include "graphics.h"
 
 #include <implementations/skyboxObject.h>
-#include <interfaces/camera.h>
 #include <utils/operations.h>
 
 namespace moon::deferredGraphics {
@@ -29,9 +28,11 @@ void Graphics::Skybox::create(const utils::ShaderNames& shadersNames, VkDevice d
     const auto blendAttachments = parent.colorBlendAttachments();
     VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
 
-    objectDescriptorSetLayout = utils::vkDefault::DescriptorSetLayout(device, implementations::SkyboxObject::bindings());
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { parent.cameraDescriptorSetLayout, parent.descriptorSets.layout(), parent.mediumDescriptorSetLayout, objectDescriptorSetLayout };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
+    utils::vkDefault::PipelineLayout pipelineLayout(device, {
+        interfaces::SceneSets::bindings(),
+        parent.descriptorSets.layout().bindings,
+        implementations::SkyboxObject::bindings()
+    }, 0);
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
     pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -65,9 +66,8 @@ void Graphics::Skybox::render(const utils::FrameCommandBuffer& commandBuffer) co
         if (!mask.type().has(interfaces::ObjectType::Value::skybox)) continue;
 
         pipeline.bindDescriptorSets(commandBuffer, {
-            (*parent.parameters.in.camera)->getDescriptorSet(commandBuffer),
+            parent.parameters.in.scene->at(commandBuffer),
             parent.descriptorSets.at(commandBuffer),
-            (*parent.parameters.in.medium)->getDescriptorSet(commandBuffer),
             object->getDescriptorSet(commandBuffer)
         });
         commandBuffer.draw(36);

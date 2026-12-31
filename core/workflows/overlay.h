@@ -3,8 +3,8 @@
 
 #include <vector>
 
-#include <interfaces/camera.h>
 #include <interfaces/objectShaders.h>
+#include <interfaces/sceneSets.h>
 #include <interfaces/workflow.h>
 #include <utils/passDescriptorSets.h>
 #include <utils/device.h>
@@ -16,7 +16,7 @@ namespace moon::workflows {
 struct OverlayParameters : interfaces::WorkflowParameters {
     struct {
         const utils::PhysicalDevice* device{ nullptr };     // for what an overlay makes itself: buffers, objects
-        interfaces::Camera** camera{ nullptr };
+        const interfaces::SceneSets* scene{ nullptr };
         utils::AttachmentName depth;            // of the scene: what is closer hides the overlay
         utils::ImageName defaultDepthTexture;   // used without the scene, white - nothing is hidden
     } in;
@@ -33,7 +33,7 @@ protected:
     const OverlayParameters* parameters{ nullptr };
     VkDevice device{ VK_NULL_HANDLE };
 
-    utils::PassDescriptorSets descriptorSets;   // set 1: the depth of the scene at 0, then the images of reads(); set 0 is that of the camera
+    utils::PassDescriptorSets descriptorSets;   // set 1: the depth of the scene at 0, then the images of reads(); set 0 is that of the scene
 
     // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
     utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;
@@ -61,7 +61,7 @@ public:
     void create(VkDevice device, const utils::RenderPass& renderPass);
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase);
 
-    // enabled and with a camera: otherwise neither prepare nor draw is called
+    // otherwise neither prepare nor draw is called
     bool isShown() const;
     // before the render pass: the place to copy into the buffers of the frame
     virtual void prepare(const utils::FrameCommandBuffer& commandBuffer) {}

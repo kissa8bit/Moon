@@ -12,7 +12,7 @@ layout(location = 0) in vec4 eyePosition;
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormalTexture;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColorTexture;
 layout(set = 1, input_attachment_index = 2, binding = 2) uniform subpassInput inDepthTexture;
-layout(set = 3, binding = 0) uniform MediumBufferObject {
+layout(set = 0, binding = 1) uniform MediumBufferObject {
     Medium medium;
 };
 
@@ -23,8 +23,8 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     vec2 viewport;
 } global;
 
-layout(set = 2, binding = 0) uniform sampler2D shadowMap;
-layout(set = 4, binding = 1) uniform sampler2D lightTexture;
+layout(set = 2, binding = 2) uniform sampler2D shadowMap;
+layout(set = 2, binding = 1) uniform sampler2D lightTexture;
 
 void main() {
     vec4 normal = subpassLoad(inNormalTexture);

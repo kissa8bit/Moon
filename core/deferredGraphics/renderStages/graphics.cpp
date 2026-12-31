@@ -8,13 +8,12 @@ Graphics::Graphics(
     GraphicsParameters& parameters,
     LayerIndex layerIndex,
     const interfaces::Objects* object,
-    const interfaces::Lights* lightSources,
-    const interfaces::DepthMaps* depthMaps)
+    const interfaces::Lights* lightSources)
     :   parameters(parameters),
         layerIndex(layerIndex),
         base(parameters, layerIndex, object),
         outlining(base),
-        lighting(parameters, layerIndex, lightSources, depthMaps),
+        lighting(parameters, layerIndex, lightSources),
         ambientLighting(lighting),
         skybox(lighting, object)
 {}

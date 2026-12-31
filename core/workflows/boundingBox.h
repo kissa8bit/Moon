@@ -1,8 +1,8 @@
 #ifndef MOON_WORKFLOWS_BOUNDINGBOX_H
 #define MOON_WORKFLOWS_BOUNDINGBOX_H
 
-#include <interfaces/camera.h>
 #include <interfaces/object.h>
+#include <interfaces/sceneSets.h>
 #include <interfaces/workflow.h>
 #include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
@@ -12,7 +12,7 @@ namespace moon::workflows {
 
 struct BoundingBoxParameters : interfaces::WorkflowParameters {
     struct{
-        interfaces::Camera** camera{nullptr};
+        const interfaces::SceneSets* scene{nullptr};
         utils::AttachmentName depth;
         utils::ImageName defaultDepthTexture;
     }in;
@@ -33,9 +33,6 @@ private:
         const BoundingBoxParameters& parameters;
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
-        utils::vkDefault::DescriptorSetLayout cameraDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout objectDescriptorSetLayout;
-        utils::vkDefault::DescriptorSetLayout instanceDescriptorSetLayout;
         const interfaces::Objects* objects;
 
         BoundingBox(const BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};

@@ -9,14 +9,14 @@ layout (set = 0, binding = 0) uniform UniformBuffer
     mat4 proj;
 } camera;
 
-layout (set = 3, binding = 0) uniform LocalUniformBuffer
+layout (set = 2, binding = 0) uniform LocalUniformBuffer
 {
     mat4 matrix;
     vec4 constColor;
     vec4 colorFactor;
 } local;
 
-layout(set = 3, binding = 1) uniform samplerCube samplerCubeMap;
+layout(set = 2, binding = 1) uniform samplerCube samplerCubeMap;
 
 layout(location = 0) out vec3 outUVW;
 layout(location = 1) out vec4 constColor;
