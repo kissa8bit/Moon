@@ -71,6 +71,8 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
 
     if (faces) {
         std::memcpy(host.indices.data(), faces->buffer.get_const(), faces->buffer.size_bytes());
+    } else {
+        for (uint32_t i = 0; i < host.vertices.size(); i++) host.indices.push_back(i);
     }
 
     if(verts){
@@ -116,13 +118,11 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
     material().extensions.diffuse.texture = &emptyTex;
 
     mesh.primitives.push_back(
-        interfaces::Primitive({0, (uint32_t)host.indices.size()}, {0, (uint32_t)host.vertices.size()}, &material(), bb)
+        interfaces::Primitive({0, (uint32_t)host.indices.size()}, &material(), bb)
     );
 
     vertices = utils::createDeviceBuffer(device, commandBuffer, host.vertices, utils::Buffer::vertices, cache.vertices);
-    if (!host.indices.empty()) {
-        indices = utils::createDeviceBuffer(device, commandBuffer, host.indices, utils::Buffer::indices, cache.indices);
-    }
+    indices = utils::createDeviceBuffer(device, commandBuffer, host.indices, utils::Buffer::indices, cache.indices);
 
     dummy.skeleton.deviceBuffer = utils::Buffer(device, sizeof(math::mat4), utils::Buffer::uniform, utils::Buffer::Place::host);
     utils::Memory::instance().nameMemory(dummy.skeleton.deviceBuffer, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", plyModel::loadFromFile, uniformBuffer");
@@ -157,7 +157,7 @@ void PlyModel::create(const utils::PhysicalDevice& device, const utils::CommandP
 
 void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive) const {
     commandBuffer.bindVertexBuffer(vertices);
-    if (indices) commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
+    commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     auto descriptors = descriptorSets;
     descriptors.push_back(dummy.skeleton.descriptors.at(commandBuffer));
     descriptors.push_back(dummy.morphWeights.descriptors.at(commandBuffer));

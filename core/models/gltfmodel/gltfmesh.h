@@ -1,69 +1,38 @@
 #ifndef MOON_MODELS_GLTFMODEL_MESH_H
 #define MOON_MODELS_GLTFMODEL_MESH_H
 
+#include <vector>
+
 #include <math/linearAlgebra.h>
 
 #include <interfaces/model.h>
 
-#include "tinyGLTF.h"
-#include "node.h"
-#include "skin.h"
-
 namespace moon::models {
 
 struct GltfMesh : public interfaces::Mesh {
-    Boxes boxes;
+    std::vector<math::box> jointBoxes;      // of the vertices each joint moves, its number is in w
 
-    GltfMesh() = default;
-    GltfMesh(const tinygltf::Model& gltfModel, const tinygltf::Mesh& mesh, const interfaces::Materials& materials, uint32_t& firstIndex) {
-        for (const tinygltf::Primitive& primitive : mesh.primitives) {
-            const auto posAttributes = primitive.attributes.find("POSITION");
-            if (posAttributes == primitive.attributes.end()) continue;
+    void addToJointBoxes(const interfaces::Vertex& vertex) {
+        const int joint = static_cast<int>(vertex.joint[0]);
+        if (joint < 0) return;
 
-            const auto& [_, poseIndex] = *posAttributes;
-            const auto& posAccessor = gltfModel.accessors.at(poseIndex);
-
-            const interfaces::Material* material = isValid(primitive.material) ? &materials.at(primitive.material) : &materials.back();
-            const uint32_t indexCount = isValid(primitive.indices) ? static_cast<uint32_t>(gltfModel.accessors.at(primitive.indices).count) : 0;
-            const uint32_t vertexCount = static_cast<uint32_t>(posAccessor.count);
-
-            math::box primBB;
-            if (posAccessor.minValues.size() == 3 && posAccessor.maxValues.size() == 3) {
-                primBB = math::box{ math::vec4(toVector3f(posAccessor.minValues), -1.0f), math::vec4(toVector3f(posAccessor.maxValues), -1.0f) };
-            }
-            primitives.emplace_back(
-                interfaces::Primitive({firstIndex, indexCount}, {0, vertexCount}, material, primBB)
-            );
-            firstIndex += indexCount;
-        }
-    };
-
-    void calculateNodeBoxes(const interfaces::Vertices& vertices, const interfaces::Indices& indices, const Skin& skin) {
-        for (const auto& primitive : primitives) {
-            const auto& range = primitive.index.range;
-            for (uint32_t index = range.first; index < range.last(); index++) {
-                const auto& vertex = vertices[indices[index]];
-                const auto& pos = vertex.pos;
-                const int joint = static_cast<int>(vertex.joint[0]);
-                if (joint == -1) continue;
-
-                auto& box = boxes[skin.joints.at(joint).jointedNodeId];
-                box.max = math::vec4(math::max(box.max.dvec(), pos), static_cast<float>(joint));
-                box.min = math::vec4(math::min(box.min.dvec(), pos), static_cast<float>(joint));
-            }
-        }
+        if (jointBoxes.size() <= static_cast<size_t>(joint)) jointBoxes.resize(joint + 1);
+        auto& box = jointBoxes[joint];
+        box.max = math::vec4(math::max(box.max.dvec(), vertex.pos), static_cast<float>(joint));
+        box.min = math::vec4(math::min(box.min.dvec(), vertex.pos), static_cast<float>(joint));
     }
 
-    void renderNodeBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
-        for (const auto& [_, box] : boxes) {
-            pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
+    void renderJointBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
+        pipeline.bindDescriptorSets(commandBuffer, descriptorSets);
+        for (const auto& box : jointBoxes) {
+            if (box.min[0] > box.max[0]) continue;      // it moves nothing
             pipeline.pushConstants(commandBuffer, box);
             commandBuffer.draw(24);
         }
     }
 };
 
-using GltfMeshes = std::unordered_map<Node::Id, GltfMesh>;
+using GltfMeshes = std::vector<GltfMesh>;
 
 } // moon::models
 

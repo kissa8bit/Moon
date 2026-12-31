@@ -29,18 +29,6 @@ struct LoadBuffer {
         }
     }
 
-    LoadBuffer(const std::map<std::string, int>& attributeMap, const tinygltf::Model& gltfModel, const std::string& attribute, int TINYGLTF_TYPE) {
-        if (const auto attributeIt = attributeMap.find(attribute); attributeIt != attributeMap.end()) {
-            const auto& [_, accessorIndex] = *attributeIt;
-            accessor = &gltfModel.accessors.at(accessorIndex);
-            const auto& view = gltfModel.bufferViews.at(accessor->bufferView);
-            const auto byteStride = accessor->ByteStride(view);
-            const auto size = tinygltf::GetComponentSizeInBytes(accessor->componentType);
-            buffer = (const type*)&gltfModel.buffers[view.buffer].data[accessor->byteOffset + view.byteOffset];
-            stride = byteStride ? byteStride / size : tinygltf::GetNumComponentsInType(TINYGLTF_TYPE);
-        }
-    }
-
     template <typename T = type>
     math::vec2 loadVec2(size_t vertex) const {
         auto data = (const T*)buffer + vertex * stride;
@@ -176,155 +164,71 @@ std::vector<math::vec3> loadSparseMorphDeltaVec3(
     return deltas;
 }
 
-// Returns per-primitive SSBO data: {morphTargetCount, vertexCount, vertexStart, pad, posDeltas[], normDeltas[]}
-std::vector<std::vector<uint8_t>> loadMorphDeltasForMesh(
-    const tinygltf::Model& gltfModel,
-    const tinygltf::Mesh& mesh,
-    uint32_t meshVertexStart)
-{
-    std::vector<std::vector<uint8_t>> result;
-    uint32_t primitiveVertexStart = meshVertexStart;
+// {morphTargetCount, vertexCount, vertexStart, pad, posDeltas[], normDeltas[]}, only the header without the targets
+inline std::vector<uint8_t> loadMorphDeltas(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, uint32_t vertexStart, uint32_t vertexCount) {
+    using Header = interfaces::MorphDeltas::Header;
 
-    for (const tinygltf::Primitive& primitive : mesh.primitives) {
-        uint32_t vertexCount = 0;
-        if (const auto it = primitive.attributes.find("POSITION"); it != primitive.attributes.end()) {
-            vertexCount = static_cast<uint32_t>(gltfModel.accessors.at(it->second).count);
+    const uint32_t morphTargetCount = static_cast<uint32_t>(primitive.targets.size());
+    const size_t deltaCount = morphTargetCount * vertexCount;
+    std::vector<uint8_t> buffer(sizeof(Header) + deltaCount * 2 * sizeof(math::vec4), 0);
+    if (morphTargetCount == 0) return buffer;
+
+    *reinterpret_cast<Header*>(buffer.data()) = { morphTargetCount, vertexCount, vertexStart, 0 };
+
+    auto* delta = reinterpret_cast<math::vec4*>(buffer.data() + sizeof(Header));
+    for (const auto& attribute : { "POSITION", "NORMAL" }) {
+        for (const auto& target : primitive.targets) {
+            for (const auto& value : loadSparseMorphDeltaVec3(gltfModel, target, attribute, vertexCount)) *delta++ = math::vec4(value, 0.0f);
         }
-
-        const uint32_t morphTargetCount = static_cast<uint32_t>(primitive.targets.size());
-
-        using Header = interfaces::MorphDeltas::Header;
-
-        if (morphTargetCount == 0 || vertexCount == 0) {
-            std::vector<uint8_t> buf(sizeof(Header), 0);
-            result.push_back(std::move(buf));
-            primitiveVertexStart += vertexCount;
-            continue;
-        }
-
-        const size_t deltaCount = morphTargetCount * vertexCount;
-        const size_t bufSize = sizeof(Header) + deltaCount * 2 * sizeof(math::vec4);
-        std::vector<uint8_t> buf(bufSize, 0);
-
-        Header& header = *reinterpret_cast<Header*>(buf.data());
-        header.morphTargetCount = morphTargetCount;
-        header.vertexCount = vertexCount;
-        header.vertexStart = primitiveVertexStart;
-        header._pad = 0;
-
-        math::vec4* posDeltas  = reinterpret_cast<math::vec4*>(buf.data() + sizeof(Header));
-        math::vec4* normDeltas = posDeltas + deltaCount;
-
-        for (uint32_t t = 0; t < morphTargetCount; t++) {
-            const auto& target = primitive.targets[t];
-
-            const auto pd = loadSparseMorphDeltaVec3(gltfModel, target, "POSITION", vertexCount);
-            for (uint32_t v = 0; v < vertexCount; v++) {
-                posDeltas[t * vertexCount + v] = math::vec4(pd[v], 0.0f);
-            }
-
-            const auto nd = loadSparseMorphDeltaVec3(gltfModel, target, "NORMAL", vertexCount);
-            for (uint32_t v = 0; v < vertexCount; v++) {
-                normDeltas[t * vertexCount + v] = math::vec4(nd[v], 0.0f);
-            }
-        }
-
-        result.push_back(std::move(buf));
-        primitiveVertexStart += vertexCount;
     }
-
-    return result;
+    return buffer;
 }
 
-void loadPBRVertices(const tinygltf::Model& gltfModel, const tinygltf::Mesh& mesh, interfaces::Indices& indices, interfaces::PBRVertices& vertices) {
-    for (const tinygltf::Primitive& primitive: mesh.primitives) {
-        const auto pos  = LoadBuffer<float>(primitive, gltfModel, "POSITION",   TINYGLTF_TYPE_VEC3);
-        const auto norm = LoadBuffer<float>(primitive, gltfModel, "NORMAL",     TINYGLTF_TYPE_VEC3);
-        const auto tex0 = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_0", TINYGLTF_TYPE_VEC2);
-        const auto tex1 = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_1", TINYGLTF_TYPE_VEC2);
-        const auto tan  = LoadBuffer<float>(primitive, gltfModel, "TANGENT",    TINYGLTF_TYPE_VEC4);
+// Adds to the vertices and the indices those of the primitive; one without indices gets them in order.
+template <typename VertexT>
+void loadPrimitive(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, std::vector<VertexT>& vertices, interfaces::Indices& indices) {
+    constexpr bool animated = std::is_same_v<VertexT, interfaces::Vertex>;
 
-        uint32_t vertexStart = static_cast<uint32_t>(vertices.size());
-        uint32_t vertexCount = pos.accessor ? static_cast<uint32_t>(pos.accessor->count) : 0;
-        for (uint32_t index = 0; index < vertexCount; index++) {
-            interfaces::PBRVertex vert{};
-            if (pos.buffer)  vert.pos     = pos.loadVec3(index);
-            if (norm.buffer) vert.normal  = math::normalized(norm.loadVec3(index));
-            if (tex0.buffer) vert.uv0     = tex0.loadVec2(index);
-            if (tex1.buffer) vert.uv1     = tex1.loadVec2(index);
-            if (tan.buffer)  vert.tangent = tan.loadVec4(index);
-            vertices.push_back(vert);
-        }
+    const auto pos    = LoadBuffer<float>(primitive, gltfModel, "POSITION",   TINYGLTF_TYPE_VEC3);
+    const auto norm   = LoadBuffer<float>(primitive, gltfModel, "NORMAL",     TINYGLTF_TYPE_VEC3);
+    const auto tex0   = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_0", TINYGLTF_TYPE_VEC2);
+    const auto tex1   = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_1", TINYGLTF_TYPE_VEC2);
+    const auto tan    = LoadBuffer<float>(primitive, gltfModel, "TANGENT",    TINYGLTF_TYPE_VEC4);
+    const auto weight = LoadBuffer<float>(primitive, gltfModel, "WEIGHTS_0",  TINYGLTF_TYPE_VEC4);
+    const auto joint  = LoadBuffer<void>(primitive, gltfModel, "JOINTS_0",    TINYGLTF_TYPE_VEC4);
 
-        if (isInvalid(primitive.indices)) continue;
-        const GltfBufferExtractor indicesExtract(gltfModel, primitive.indices);
+    const uint32_t vertexStart = static_cast<uint32_t>(vertices.size());
+    const uint32_t indexStart = static_cast<uint32_t>(indices.size());
 
-        uint32_t indexOffset = static_cast<uint32_t>(indices.size());
-#define GLTFMODEL_LOADPBRVERTEXBUFFER_INDEX_CASE(ComponentType, type)                                       \
-    case ComponentType:                                                                                     \
-        pushBackIndex((const type*)indicesExtract.data, indicesExtract.count, vertexStart, indices);        \
-        break;
-
-        switch (indicesExtract.componentType) {
-            GLTFMODEL_LOADPBRVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT, uint32_t)
-            GLTFMODEL_LOADPBRVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT, uint16_t)
-            GLTFMODEL_LOADPBRVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE, uint8_t)
-        }
-#undef GLTFMODEL_LOADPBRVERTEXBUFFER_INDEX_CASE
-        if (!tan.buffer) calculateTangent(indexOffset, vertices, indices);
-    }
-}
-
-void loadVertices(const tinygltf::Model& gltfModel, const tinygltf::Mesh& mesh, interfaces::Indices& indices, interfaces::Vertices& vertices) {
-    for (const tinygltf::Primitive& primitive: mesh.primitives) {
-        const auto pos = LoadBuffer<float>(primitive, gltfModel, "POSITION", TINYGLTF_TYPE_VEC3);
-        const auto norm = LoadBuffer<float>(primitive, gltfModel, "NORMAL",TINYGLTF_TYPE_VEC3);
-        const auto tex0 = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_0", TINYGLTF_TYPE_VEC2);
-        const auto tex1 = LoadBuffer<float>(primitive, gltfModel, "TEXCOORD_1", TINYGLTF_TYPE_VEC2);
-        const auto weight = LoadBuffer<float>(primitive, gltfModel, "WEIGHTS_0",  TINYGLTF_TYPE_VEC4);
-        const auto joint = LoadBuffer<void>(primitive, gltfModel, "JOINTS_0", TINYGLTF_TYPE_VEC4);
-        const auto tan = LoadBuffer<float>(primitive, gltfModel, "TANGENT", TINYGLTF_TYPE_VEC4);
-
-        uint32_t vertexStart = static_cast<uint32_t>(vertices.size());
-        uint32_t vertexCount = pos.accessor ? static_cast<uint32_t>(pos.accessor->count) : 0;
-        for (uint32_t index = 0; index < vertexCount; index++) {
-            interfaces::Vertex vert{};
-            if (pos.buffer) vert.pos = pos.loadVec3(index);
-            if (norm.buffer) vert.normal = math::normalized(norm.loadVec3(index));
-            if (tex0.buffer) vert.uv0 = tex0.loadVec2(index);
-            if (tex1.buffer) vert.uv1 = tex1.loadVec2(index);
-            if (joint.buffer && joint.accessor) {
+    for (size_t i = 0; i < pos.accessor->count; i++) {
+        auto& vertex = vertices.emplace_back();
+        vertex.pos = pos.loadVec3(i);
+        if (norm.buffer) vertex.normal = math::normalized(norm.loadVec3(i));
+        if (tex0.buffer) vertex.uv0 = tex0.loadVec2(i);
+        if (tex1.buffer) vertex.uv1 = tex1.loadVec2(i);
+        if (tan.buffer) vertex.tangent = tan.loadVec4(i);
+        if constexpr (animated) {
+            if (weight.buffer) vertex.weight = weight.loadVec4(i);
+            if (joint.buffer) {
                 switch (joint.accessor->componentType) {
-                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT:
-                        vert.joint = joint.loadVec4<uint16_t>(index);
-                        break;
-                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:
-                        vert.joint = joint.loadVec4<uint8_t>(index);
-                        break;
+                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT: vertex.joint = joint.loadVec4<uint16_t>(i); break;
+                    case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE: vertex.joint = joint.loadVec4<uint8_t>(i); break;
                 }
             }
-            if (weight.buffer) vert.weight = weight.loadVec4(index);
-            if (tan.buffer) vert.tangent = tan.loadVec4(index);
-            vertices.push_back(vert);
         }
-
-        if (isInvalid(primitive.indices)) continue;
-        const GltfBufferExtractor indicesExtract(gltfModel, primitive.indices);
-
-        uint32_t indexOffset = static_cast<uint32_t>(indices.size());
-#define GLTFMODEL_LOADVERTEXBUFFER_INDEX_CASE(ComponentType, type)                                          \
-    case ComponentType:                                                                                     \
-        pushBackIndex((const type*)indicesExtract.data, indicesExtract.count, vertexStart, indices);        \
-        break;
-
-        switch (indicesExtract.componentType) {
-            GLTFMODEL_LOADVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT, uint32_t)
-            GLTFMODEL_LOADVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT, uint16_t)
-            GLTFMODEL_LOADVERTEXBUFFER_INDEX_CASE(TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE, uint8_t)
-        }
-#undef GLTFMODEL_LOADVERTEXBUFFER_INDEX_CASE
-        if (!tan.buffer) calculateTangent(indexOffset, vertices, indices);
     }
+
+    if (isValid(primitive.indices)) {
+        const GltfBufferExtractor extract(gltfModel, primitive.indices);
+        switch (extract.componentType) {
+            case TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT: pushBackIndex((const uint32_t*)extract.data, extract.count, vertexStart, indices); break;
+            case TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT: pushBackIndex((const uint16_t*)extract.data, extract.count, vertexStart, indices); break;
+            case TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE: pushBackIndex((const uint8_t*)extract.data, extract.count, vertexStart, indices); break;
+        }
+    } else {
+        for (uint32_t i = vertexStart; i < vertices.size(); i++) indices.push_back(i);
+    }
+    if (!tan.buffer) calculateTangent(indexStart, vertices, indices);
 }
 
 } // anonymous namespace

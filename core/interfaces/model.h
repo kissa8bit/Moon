@@ -125,15 +125,14 @@ struct MorphDeltas {
 };
 
 struct Primitive {
-    struct { Range range{}; } index;
-    struct { Range range{}; } vertex;
+    Range indices;
     const interfaces::Material* material{ nullptr };
     MorphDeltas morphDeltas;
     math::box bb;
 
     Primitive() = default;
-    Primitive(const Range& indexRange, const Range vertexRange, const interfaces::Material* material, math::box bb)
-        : index({indexRange}), vertex({vertexRange}), material(material), bb(bb)
+    Primitive(const Range& indices, const interfaces::Material* material, math::box bb)
+        : indices(indices), material(material), bb(bb)
     {}
 };
 

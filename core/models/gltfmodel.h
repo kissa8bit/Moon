@@ -13,6 +13,7 @@
 
 #include "gltfmodel/gltfmesh.h"
 #include "gltfmodel/instance.h"
+#include "gltfmodel/animation.h"
 #include "gltfmodel/tinyGLTF.h"
 
 namespace moon::models {
@@ -20,11 +21,14 @@ namespace moon::models {
 class GltfModel : public interfaces::Model {
 private:
     std::filesystem::path filename;
-    Instances instances;
     GltfMeshes meshes;
-    Skins skins;
-    std::vector<std::string> m_animationNames;
+    NodeTree tree;
+    Clips clips;
     std::vector<std::string> m_morphTargetNames;
+
+    // their number does not change: the animations keep pointers to them
+    Instances instances;
+    std::vector<GltfAnimations> instanceAnimations;
 
     struct Cache {
         utils::Buffer vertices;
@@ -33,7 +37,11 @@ private:
     } cache;
 
     bool loadFromFile(const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
-    void loadAnimations(const tinygltf::Model& gltfModel);
+    template <typename VertexT>
+    bool loadMeshes(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
+    // return where each node of the file is in the tree
+    std::vector<uint32_t> loadNodes(const tinygltf::Model& gltfModel);
+    void loadAnimations(const tinygltf::Model& gltfModel, const std::vector<uint32_t>& places);
     void loadMaterials(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer);
 
     void createDescriptors(const utils::Device& device);

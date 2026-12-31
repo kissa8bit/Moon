@@ -1,7 +1,8 @@
 #ifndef MOON_MODELS_GLTFMODEL_NODE_H
 #define MOON_MODELS_GLTFMODEL_NODE_H
 
-#include <numeric>
+#include <limits>
+#include <vector>
 
 #include <math/linearAlgebra.h>
 
@@ -9,53 +10,38 @@
 
 namespace moon::models {
 
-struct Node {
-    using Id = uint32_t;
-    using Children = std::vector<Node*>;
-    const static Id invalidId = std::numeric_limits<Id>::max();
-
-    Node* parent{ nullptr };
-    Children children;
-
-    math::mat4 matrix{ 1.0f };
-    math::mat4 global{ 1.0f };
+// How a node stands to its parent; the animations change it.
+struct Pose {
     math::vec3 translation{ 0.0f };
     math::vec3 scale{ 1.0f };
     math::quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f };
-    std::vector<float> weights;
+    std::vector<float> weights;     // of the morph targets of its mesh
+};
 
-    math::vec3 restTranslation{ 0.0f };
-    math::vec3 restScale{ 1.0f };
-    math::quat restRotation{ 1.0f, 0.0f, 0.0f, 0.0f };
-    std::vector<float> restWeights;
+using Poses = std::vector<Pose>;
 
-    Node() = default;
-    Node(const tinygltf::Node& gltfNode, Node* parent)
-        : parent(parent)
-    {
-        convert(translation, gltfNode.translation);
-        convert(rotation, gltfNode.rotation);
-        convert(scale, gltfNode.scale);
-        convert(global, gltfNode.matrix);
-        restTranslation = translation;
-        restScale = scale;
-        restRotation = rotation;
-        for (double w : gltfNode.weights) restWeights.push_back(static_cast<float>(w));
-        weights = restWeights;
+struct Node {
+    static constexpr uint32_t none = std::numeric_limits<uint32_t>::max();
+
+    uint32_t parent{ none };        // its place in the list
+    math::mat4 matrix{ 1.0f };      // the file gives either it or the pose
+    Pose rest;
+
+    Node(const tinygltf::Node& gltfNode, uint32_t parent) : parent(parent) {
+        convert(matrix, gltfNode.matrix);
+        convert(rest.translation, gltfNode.translation);
+        convert(rest.rotation, gltfNode.rotation);
+        convert(rest.scale, gltfNode.scale);
+        rest.weights = toFloats(gltfNode.weights);
     }
 
-    moon::math::mat4 localMatrix() const {
-        return math::translate(translation) * math::rotate(rotation) * math::scale(scale) * global;
-    }
-
-    void updateMatrix(bool recursive = false) {
-        matrix = (parent ? parent->matrix : math::mat4::identity()) * localMatrix();
-        if (recursive) for (auto child : children) child->updateMatrix(recursive);
+    math::mat4 localMatrix(const Pose& pose) const {
+        return math::translate(pose.translation) * math::rotate(pose.rotation) * math::scale(pose.scale) * matrix;
     }
 };
 
-using Nodes = std::unordered_map<Node::Id, Node>;
-using Boxes = std::unordered_map<Node::Id, math::box>;
+// The parents go before their children, so one pass over the list finds the matrices of all.
+using Nodes = std::vector<Node>;
 
 } // moon::models
 

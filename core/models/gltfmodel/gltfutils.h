@@ -20,6 +20,12 @@ void convert(math::Vector<T1, n>& dst,const std::vector<T2>& src) {
     }
 }
 
+inline std::vector<float> toFloats(const std::vector<double>& src) {
+    std::vector<float> dst;
+    for (const double value : src) dst.push_back(static_cast<float>(value));
+    return dst;
+}
+
 template <typename T>
 math::vec3 toVector3f(const std::vector<T>& src) {
     math::vec3 dst;

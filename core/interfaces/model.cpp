@@ -48,13 +48,7 @@ void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::P
         pipeline.bindDescriptorSets(commandBuffer, descriptors);
 
         pipeline.pushConstants(commandBuffer, material.buffer(firstPrimitive + i));
-
-        if (primitive.index.range.count > 0) {
-            commandBuffer.drawIndexed(primitive.index.range.count, primitive.index.range.first);
-        }
-        else {
-            commandBuffer.draw(primitive.vertex.range.count, 1, primitive.vertex.range.first);
-        }
+        commandBuffer.drawIndexed(primitive.indices.count, primitive.indices.first);
     }
 }
 
