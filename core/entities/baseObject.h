@@ -9,12 +9,14 @@
 
 #include <transformationals/objects.h>
 #include <implementations/baseObject.h>
+#include <interfaces/animated.h>
 
 namespace moon::entities {
 
 class BaseObject : public transformational::Object {
 private:
     implementations::BaseObject m_object;
+    interfaces::Animated* m_animated{ nullptr };     // the model, if it moves by itself
 
     void setTransformation(const math::mat4& transformation) override { m_object.setTransformation(transformation); }
 
@@ -62,6 +64,7 @@ public:
 
         // Control — all return Animation& for fluent chaining
         // play() operates on layer 0, playLayer() on explicit layer
+        // the clips are known once the model is made, what is asked to play before that is not remembered
         Animation& play(int index, std::optional<float> blendTime = std::nullopt);
         Animation& play(std::string_view animName, std::optional<float> blendTime = std::nullopt);
         Animation& playLayer(int layer, int index, std::optional<float> blendTime = std::nullopt);
@@ -86,11 +89,10 @@ public:
         };
 
         BaseObject& m_owner;
-        std::vector<interfaces::Animation*> m_animations;
-        std::vector<std::string> m_names;
         std::map<int, Layer> m_layers;
         bool m_paused{ false };
 
+        interfaces::Animation& clip(int index) const;
         bool update(float dtime);
 
         friend class BaseObject;

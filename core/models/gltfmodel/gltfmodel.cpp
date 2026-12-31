@@ -209,7 +209,7 @@ float GltfModel::getMorphWeight(uint32_t instanceNumber, uint32_t targetIndex) c
 }
 
 void GltfModel::setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) {
-    if (instanceNumber >= instances.size()) return;
+    if (instanceNumber >= instances.size() || tree.nodes.empty()) return;     // or it is not made yet
     auto& instance = instances[instanceNumber];
     for (auto& pose : instance.poses) {
         if (targetIndex < pose.weights.size()) pose.weights[targetIndex] = weight;
@@ -254,18 +254,16 @@ void GltfModel::renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffe
     }
 }
 
-std::vector<std::string> GltfModel::animationNames() const {
-    std::vector<std::string> names;
-    for (const auto& clip : clips) names.push_back(clip.name);
-    return names;
+uint32_t GltfModel::animationCount() const {
+    return static_cast<uint32_t>(clips.size());
 }
 
-std::vector<interfaces::Animation*> GltfModel::animations(uint32_t instanceNumber) {
-    std::vector<interfaces::Animation*> pointers;
-    if (!instanceAnimations.empty()) {
-        for (auto& animation : instanceAnimations.at(instanceNumber)) pointers.push_back(&animation);
-    }
-    return pointers;
+std::string_view GltfModel::animationName(uint32_t index) const {
+    return clips.at(index).name;
+}
+
+interfaces::Animation& GltfModel::animation(uint32_t instanceNumber, uint32_t index) {
+    return instanceAnimations.at(instanceNumber).at(index);
 }
 
 } // moon::models

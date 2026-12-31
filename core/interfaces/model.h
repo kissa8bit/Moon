@@ -1,7 +1,6 @@
 #ifndef MOON_INTERFACES_MODEL_H
 #define MOON_INTERFACES_MODEL_H
 
-#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -201,25 +200,12 @@ struct Vertex {
 
 using Vertices = std::vector<Vertex>;
 
-class Animation {
-public:
-    virtual ~Animation() {};
-    virtual void setChangeTime(float changetime) = 0;
-    virtual bool applyChannels(float time) = 0;
-    virtual void updateNodes() = 0;
-    virtual bool update(float time) = 0;
-    virtual float duration() const = 0;
-};
-
 class Model {
 public:
     virtual ~Model() = default;
 
     // how its objects are drawn, see Object::shaders; known for sure once the model is made
     virtual const ObjectShaders& shaders() const = 0;
-
-    virtual std::vector<Animation*> animations(uint32_t instanceNumber) = 0;
-    virtual std::vector<std::string> animationNames() const { return {}; }
 
     virtual void create(
         const utils::PhysicalDevice&                device, 
@@ -247,12 +233,7 @@ public:
         const utils::Pipeline&                      pipeline, 
         const utils::DescriptorSets&                descriptorSets) const = 0;
 
-    virtual math::box boundingBox() const { return {}; }
-
-    virtual uint32_t morphTargetCount() const { return 0; }
-    virtual std::vector<std::string> morphTargetNames() const { return {}; }
-    virtual float getMorphWeight(uint32_t instanceNumber, uint32_t targetIndex) const { return 0.0f; }
-    virtual void setMorphWeight(uint32_t instanceNumber, uint32_t targetIndex, float weight) {}
+    virtual math::box boundingBox() const = 0;
 
 protected:
     utils::Buffer vertices, indices, morphDeltas;

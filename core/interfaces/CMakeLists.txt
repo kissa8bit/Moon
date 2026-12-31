@@ -10,6 +10,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    animated.h
     camera.h
     light.h
     medium.h

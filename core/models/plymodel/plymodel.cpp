@@ -164,8 +164,4 @@ void PlyModel::renderBB(uint32_t, const utils::FrameCommandBuffer& commandBuffer
     mesh.renderBB(commandBuffer, pipeline, {});
 }
 
-std::vector<interfaces::Animation*> PlyModel::animations(uint32_t instanceNumber) {
-    return {};
-}
-
 }

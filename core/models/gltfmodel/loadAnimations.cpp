@@ -170,12 +170,6 @@ void GltfAnimation::updateNodes() {
     instance->update();
 }
 
-bool GltfAnimation::update(float time) {
-    const bool needUpdate = applyChannels(time);
-    if (needUpdate) updateNodes();
-    return needUpdate;
-}
-
 float GltfAnimation::duration() const {
     return clip->duration;
 }

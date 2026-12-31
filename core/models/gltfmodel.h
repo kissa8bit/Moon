@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include <interfaces/animated.h>
 #include <interfaces/model.h>
 
 #include <utils/buffer.h>
@@ -18,7 +19,7 @@
 
 namespace moon::models {
 
-class GltfModel : public interfaces::Model {
+class GltfModel : public interfaces::Model, public interfaces::Animated {
 private:
     std::filesystem::path filename;
     bool animated{ false };     // or it stands still: the vertices and the shaders are simpler then
@@ -52,8 +53,9 @@ public:
 
     const interfaces::ObjectShaders& shaders() const override;
 
-    std::vector<interfaces::Animation*> animations(uint32_t instanceNumber) override;
-    std::vector<std::string> animationNames() const override;
+    uint32_t animationCount() const override;
+    std::string_view animationName(uint32_t index) const override;
+    interfaces::Animation& animation(uint32_t instanceNumber, uint32_t index) override;
 
     math::box boundingBox() const override;
     uint32_t primitiveCount() const override;

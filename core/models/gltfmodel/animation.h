@@ -6,7 +6,7 @@
 
 #include <math/linearAlgebra.h>
 
-#include <interfaces/model.h>
+#include <interfaces/animated.h>
 
 #include "instance.h"
 
@@ -57,7 +57,6 @@ public:
     void setChangeTime(float changeTime) override;
     bool applyChannels(float time) override;
     void updateNodes() override;
-    bool update(float time) override;
     float duration() const override;
 };
 
