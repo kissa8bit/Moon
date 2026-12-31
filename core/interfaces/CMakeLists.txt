@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.14)
 
 set(SOURCES
     light.cpp
-    model.cpp
     object.cpp
     objectShaders.cpp
     sceneSets.cpp

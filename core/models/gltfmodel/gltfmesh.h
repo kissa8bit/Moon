@@ -6,14 +6,15 @@
 
 #include <math/linearAlgebra.h>
 
-#include <interfaces/model.h>
+#include "mesh.h"
+#include "vertices.h"
 
 namespace moon::models {
 
-struct GltfMesh : public interfaces::Mesh {
+struct GltfMesh : public Mesh {
     std::vector<math::box> jointBoxes;      // of all the joints the vertices name: of the vertices each one moves
 
-    void addToJointBoxes(const interfaces::Vertex& vertex) {
+    void addToJointBoxes(const Vertex& vertex) {
         const auto& joints = vertex.joint;
         if (joints[0] < 0.0f) return;
 

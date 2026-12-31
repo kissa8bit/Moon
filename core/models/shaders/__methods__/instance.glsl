@@ -1,14 +1,14 @@
 #ifndef INSTANCE_GLSL
 #define INSTANCE_GLSL
 
-// What the vertex shaders take of an instance of a model, see interfaces::InstanceData. INSTANCE_SET, the number of its set,
+// What the vertex shaders take of an instance of a model, see models::InstanceData. INSTANCE_SET, the number of its set,
 // is to be defined before.
 
 layout (set = INSTANCE_SET, binding = 0) readonly buffer Matrices { mat4 matrices[]; };
 layout (set = INSTANCE_SET, binding = 1) readonly buffer Weights { float weights[]; };
 layout (set = INSTANCE_SET, binding = 2) readonly buffer MorphDeltas { vec4 morphDeltas[]; };   // of the position and the normal for each target of each vertex
 
-// interfaces::Primitive::Constants
+// models::Primitive::Constants
 layout (push_constant) uniform PrimitiveConstants {
     layout (offset = 112) uint firstMatrix;     // the material is before it
     uint firstWeight;

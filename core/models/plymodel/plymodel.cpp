@@ -1,5 +1,6 @@
 #include "plymodel.h"
 #include "meshShaders.h"
+#include "vertices.h"
 
 #include <memory>
 #include <fstream>
@@ -22,7 +23,7 @@ PlyModel::PlyModel(
     const math::vec4& specularFactor,
     const float metallicFactor,
     const float roughnessFactor,
-    const interfaces::Material::PbrWorkflow workflow) :
+    const Material::PbrWorkflow workflow) :
     filename(filename)
 {
     auto& mat = materials.emplace_back();
@@ -30,18 +31,18 @@ PlyModel::PlyModel(
     mat.baseColor.coordSet = 1;
     mat.extensions.diffuse.factor = diffuseFactor;
     mat.extensions.specularGlossiness.factor = specularFactor;
-    mat.metallicRoughness.factor[interfaces::Material::metallicIndex] = metallicFactor;
-    mat.metallicRoughness.factor[interfaces::Material::roughnessIndex] = roughnessFactor;
+    mat.metallicRoughness.factor[Material::metallicIndex] = metallicFactor;
+    mat.metallicRoughness.factor[Material::roughnessIndex] = roughnessFactor;
     mat.pbrWorkflows = workflow;
 }
 
 const interfaces::ObjectShaders& PlyModel::shaders() const {
-    static const auto simple = meshShaders("Simple", interfaces::SimpleVertex::layout());
+    static const auto simple = meshShaders("Simple", SimpleVertex::layout());
     return simple;
 }
 
-interfaces::Material& PlyModel::material() {return materials.back();}
-const interfaces::Material& PlyModel::material() const { return materials.back(); }
+Material& PlyModel::material() {return materials.back();}
+const Material& PlyModel::material() const { return materials.back(); }
 math::box PlyModel::boundingBox() const { return mesh.primitives.empty() ? math::box() : mesh.primitives.back().bb; }
 std::vector<interfaces::PlacedBox> PlyModel::boxes(uint32_t) const { return { { boundingBox(), math::mat4::identity() } }; }
 uint32_t PlyModel::primitiveCount() const { return static_cast<uint32_t>(mesh.primitives.size()); }
@@ -68,10 +69,10 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
     file.read(file_stream);
 
     struct Host {
-        interfaces::Indices indices;
-        interfaces::SimpleVertices vertices;
+        Indices indices;
+        SimpleVertices vertices;
     };
-    Host host = { interfaces::Indices(faces ? 3 * faces->count : 0), interfaces::SimpleVertices(verts ? verts->count : 0) };
+    Host host = { Indices(faces ? 3 * faces->count : 0), SimpleVertices(verts ? verts->count : 0) };
     math::box bb;
 
     if (faces) {
@@ -123,7 +124,7 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
     material().extensions.diffuse.texture = &emptyTex;
 
     mesh.primitives.push_back(
-        interfaces::Primitive({0, (uint32_t)host.indices.size()}, &material(), bb)
+        Primitive({0, (uint32_t)host.indices.size()}, &material(), bb)
     );
 
     vertices = utils::createDeviceBuffer(device, commandBuffer, host.vertices, utils::Buffer::vertices, cache.vertices);

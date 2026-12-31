@@ -3,7 +3,8 @@
 #include <filesystem>
 
 #include <implementations/baseObject.h>
-#include <interfaces/model.h>
+
+#include "mesh.h"
 
 namespace moon::models {
 
@@ -23,9 +24,9 @@ interfaces::ObjectShaders meshShaders(const std::string& kind, const utils::Vert
         shaders.shadowOfFrontSides = true;
         shaders.objectBindings = {                      // set in the G-buffer pass, one less in the shadow one
             implementations::BaseObject::bindings(),    // 2
-            interfaces::InstanceData::bindings()        // 3
+            InstanceData::bindings()                    // 3
         };
-        shaders.pushConstantSize = sizeof(interfaces::Primitive::Constants);
+        shaders.pushConstantSize = sizeof(Primitive::Constants);
         shaders.vertexLayout = vertexLayout;
     return shaders;
 }

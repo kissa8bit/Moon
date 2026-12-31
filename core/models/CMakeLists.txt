@@ -11,7 +11,10 @@ set(SOURCES
     gltfmodel/loadMaterials.cpp
     gltfmodel/gltfmodel.cpp
     plymodel/plymodel.cpp
+    material.cpp
+    mesh.cpp
     meshShaders.cpp
+    vertices.cpp
 )
 
 set(HEADERS
@@ -24,8 +27,11 @@ set(HEADERS
     gltfmodel/instance.h
     gltfmodel/animation.h
     gltfmodel.h
+    material.h
+    mesh.h
     meshShaders.h
     plymodel.h
+    vertices.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

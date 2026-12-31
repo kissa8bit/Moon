@@ -5,7 +5,6 @@
 
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
-#include <interfaces/model.h>
 
 namespace moon::deferredGraphics {
 

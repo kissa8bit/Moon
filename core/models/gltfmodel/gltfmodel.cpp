@@ -27,8 +27,8 @@ GltfModel::GltfModel(std::filesystem::path filename, uint32_t instanceCount) :
 {}
 
 const interfaces::ObjectShaders& GltfModel::shaders() const {
-    static const auto still = meshShaders("PBR", interfaces::PBRVertex::layout());
-    static const auto moving = meshShaders("", interfaces::Vertex::layout());
+    static const auto still = meshShaders("PBR", PBRVertex::layout());
+    static const auto moving = meshShaders("", Vertex::layout());
     return animated ? moving : still;
 }
 
@@ -51,7 +51,7 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
     animated = !gltfModel.animations.empty() || !gltfModel.skins.empty() ||
         std::any_of(gltfModel.meshes.begin(), gltfModel.meshes.end(), [](const auto& mesh) { return morphTargetCountOf(mesh) > 0; });
 
-    if (!(animated ? loadMeshes<interfaces::Vertex>(gltfModel, device, commandBuffer) : loadMeshes<interfaces::PBRVertex>(gltfModel, device, commandBuffer))) return false;
+    if (!(animated ? loadMeshes<Vertex>(gltfModel, device, commandBuffer) : loadMeshes<PBRVertex>(gltfModel, device, commandBuffer))) return false;
 
     const auto places = loadNodes(gltfModel);
     for (auto& instance : instances) instance.create(device, tree, morphDeltas, materials, imageCount);
@@ -63,7 +63,7 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
 template <typename VertexT>
 bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer) {
     std::vector<VertexT> hostVertices;
-    interfaces::Indices hostIndices;
+    Indices hostIndices;
     std::vector<math::vec4> hostDeltas;
 
     for (const auto& gltfMesh : gltfModel.meshes) {
@@ -88,7 +88,7 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
             primitive.morphTargets = { static_cast<uint32_t>(hostDeltas.size()) - 2 * targetCount * firstVertex, targetCount };
             loadMorphDeltas(gltfModel, gltfPrimitive, vertexCount, hostDeltas);
 
-            if constexpr (std::is_same_v<VertexT, interfaces::Vertex>) {
+            if constexpr (std::is_same_v<VertexT, Vertex>) {
                 for (uint32_t i = firstVertex; i < hostVertices.size(); i++) mesh.addToJointBoxes(hostVertices[i]);
             }
         }
@@ -138,7 +138,7 @@ std::vector<uint32_t> GltfModel::loadNodes(const tinygltf::Model& gltfModel) {
         for (size_t i = 0; i < skin.size(); i++) skin[i].inverseBindMatrix = transpose(matrices.data[i]);
     }
 
-    interfaces::MeshPlace place;
+    MeshPlace place;
     for (uint32_t i = 0; i < gltfNodes.size(); i++) {
         const auto& gltfNode = gltfNodes[i];
         if (isInvalid(gltfNode.mesh)) continue;

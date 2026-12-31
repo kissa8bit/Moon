@@ -13,6 +13,13 @@
 
 namespace moon::interfaces {
 
+struct Range {
+    uint32_t first{ 0 };
+    uint32_t count{ 0 };
+
+    uint32_t last() const {return first + count;}
+};
+
 // outlining - with an outline, if there are shaders for it
 // skybox - drawn as the sky by the pass of the light: it has no shaders of its own
 #define ObjectProperty_Value		\

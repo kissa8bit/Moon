@@ -5,7 +5,7 @@
 
 #include <math/linearAlgebra.h>
 
-#include <interfaces/model.h>
+#include "vertices.h"
 
 namespace moon::models {
 
@@ -49,14 +49,14 @@ struct LoadBuffer {
 };
 
 template <typename type>
-void pushBackIndex(const type* data, size_t count, uint32_t vertexStart, interfaces::Indices& indices) {
+void pushBackIndex(const type* data, size_t count, uint32_t vertexStart, Indices& indices) {
     for (size_t index = 0; index < count; index++) {
         indices.push_back(data[index] + vertexStart);
     }
 }
 
 template<typename VerticesT>
-void calculateTangent(uint32_t indexOffset, VerticesT& vertices, interfaces::Indices& indices) {
+void calculateTangent(uint32_t indexOffset, VerticesT& vertices, Indices& indices) {
     const uint32_t indexCount = static_cast<uint32_t>(indices.size()) - indexOffset;
     if (indexCount < 3) return;
 
@@ -181,8 +181,8 @@ inline void loadMorphDeltas(const tinygltf::Model& gltfModel, const tinygltf::Pr
 
 // Adds to the vertices and the indices those of the primitive; one without indices gets them in order.
 template <typename VertexT>
-void loadPrimitive(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, std::vector<VertexT>& vertices, interfaces::Indices& indices) {
-    constexpr bool animated = std::is_same_v<VertexT, interfaces::Vertex>;
+void loadPrimitive(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, std::vector<VertexT>& vertices, Indices& indices) {
+    constexpr bool animated = std::is_same_v<VertexT, Vertex>;
 
     const auto pos    = LoadBuffer<float>(primitive, gltfModel, "POSITION",   TINYGLTF_TYPE_VEC3);
     const auto norm   = LoadBuffer<float>(primitive, gltfModel, "NORMAL",     TINYGLTF_TYPE_VEC3);

@@ -4,8 +4,7 @@
 #include <algorithm>
 #include <vector>
 
-#include <interfaces/model.h>
-
+#include "mesh.h"
 #include "node.h"
 #include "skin.h"
 
@@ -17,7 +16,7 @@ struct MeshNode {
     uint32_t mesh{ 0 };
     const Skin* skin{ nullptr };
     uint32_t matrixCount{ 1 };      // one for each joint its vertices name
-    interfaces::MeshPlace place;
+    MeshPlace place;
 };
 
 using MeshNodes = std::vector<MeshNode>;
@@ -33,9 +32,9 @@ struct Instance {
     const NodeTree* tree{ nullptr };
     Poses poses;                    // of all the nodes
     std::vector<math::mat4> matrices;
-    interfaces::InstanceData data;  // of all the mesh nodes
+    InstanceData data;              // of all the mesh nodes
 
-    void create(const utils::PhysicalDevice& device, const NodeTree& nodeTree, const utils::Buffer& morphDeltas, const interfaces::Materials& materials, uint32_t imageCount) {
+    void create(const utils::PhysicalDevice& device, const NodeTree& nodeTree, const utils::Buffer& morphDeltas, const Materials& materials, uint32_t imageCount) {
         tree = &nodeTree;
         for (const auto& node : tree->nodes) poses.push_back(node.rest);
         for (const auto& meshNode : tree->meshNodes) {

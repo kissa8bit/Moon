@@ -7,7 +7,6 @@
 #include <utils/texture.h>
 
 #include <interfaces/camera.h>
-#include <interfaces/model.h>
 #include <interfaces/object.h>
 
 namespace moon::deferredGraphics {

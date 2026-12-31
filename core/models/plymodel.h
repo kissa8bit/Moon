@@ -10,13 +10,19 @@
 
 #include <math/linearAlgebra.h>
 
+#include "material.h"
+#include "mesh.h"
+
 namespace moon::models {
 
 class PlyModel : public interfaces::Model {
 private:
     std::filesystem::path filename;
-    interfaces::Mesh mesh;
-    interfaces::InstanceData data;      // one for all the instances: nothing in it changes
+    utils::Buffer vertices, indices, morphDeltas;
+    utils::Textures textures;
+    Materials materials;
+    Mesh mesh;
+    InstanceData data;      // one for all the instances: nothing in it changes
 
     struct Cache {
         utils::Buffer vertices;
@@ -33,12 +39,12 @@ public:
              const math::vec4& specularFactor = math::vec4(1.0f),
              const float metallicFactor = 0.0f,
              const float roughnessFactor = 0.0f,
-             const interfaces::Material::PbrWorkflow workflow = interfaces::Material::PbrWorkflow::METALLIC_ROUGHNESS);
+             const Material::PbrWorkflow workflow = Material::PbrWorkflow::METALLIC_ROUGHNESS);
 
     const interfaces::ObjectShaders& shaders() const override;
 
-    interfaces::Material& material();
-    const interfaces::Material& material() const;
+    Material& material();
+    const Material& material() const;
     math::box boundingBox() const override;
     std::vector<interfaces::PlacedBox> boxes(uint32_t instanceNumber) const override;
     uint32_t primitiveCount() const override;

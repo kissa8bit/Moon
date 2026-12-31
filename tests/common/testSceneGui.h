@@ -117,22 +117,22 @@ inline bool setColors(moon::transformational::Object* object, float width = 300.
 inline bool setPlyMaterial(moon::models::PlyModel* model) {
     if (!model) return false;
     auto& material = model->material();
-    static bool metallic = material.pbrWorkflows == moon::interfaces::Material::METALLIC_ROUGHNESS;
+    static bool metallic = material.pbrWorkflows == moon::models::Material::METALLIC_ROUGHNESS;
     bool update = false;
     if (ImGui::RadioButton("metallic roughbess", metallic)) {
-        material.pbrWorkflows = moon::interfaces::Material::METALLIC_ROUGHNESS;
+        material.pbrWorkflows = moon::models::Material::METALLIC_ROUGHNESS;
         metallic = true;
         update |= true;
     }
     if (ImGui::RadioButton("specular glossiness", !metallic)) {
-        material.pbrWorkflows = moon::interfaces::Material::SPECULAR_GLOSSINESS;
+        material.pbrWorkflows = moon::models::Material::SPECULAR_GLOSSINESS;
         metallic = false;
         update |= true;
     }
     ImGui::SetNextItemWidth(150.0f);
-    update |= ImGui::SliderFloat("metallic", &material.metallicRoughness.factor[moon::interfaces::Material::metallicIndex], 0.0f, 1.0f);
+    update |= ImGui::SliderFloat("metallic", &material.metallicRoughness.factor[moon::models::Material::metallicIndex], 0.0f, 1.0f);
     ImGui::SetNextItemWidth(150.0f);
-    update |= ImGui::SliderFloat("roughness", &material.metallicRoughness.factor[moon::interfaces::Material::roughnessIndex], 0.0f, 1.0f);
+    update |= ImGui::SliderFloat("roughness", &material.metallicRoughness.factor[moon::models::Material::roughnessIndex], 0.0f, 1.0f);
     return update;
 }
 

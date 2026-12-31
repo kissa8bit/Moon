@@ -1,193 +1,17 @@
 #ifndef MOON_INTERFACES_MODEL_H
 #define MOON_INTERFACES_MODEL_H
 
-#include <unordered_map>
 #include <vector>
 
 #include <math/linearAlgebra.h>
 
-#include <utils/buffer.h>
 #include <utils/commandPool.h>
 #include <utils/pipeline.h>
-#include <utils/vertexLayout.h>
-#include <utils/texture.h>
 #include <utils/device.h>
 
 namespace moon::interfaces {
 
 struct ObjectShaders;   // see objectShaders.h
-
-struct Material {
-    struct Buffer {
-        math::vec4  baseColorFactor{ 0.0f };
-        math::vec4  emissiveFactor{ 0.0f };
-        math::vec4  diffuseFactor{ 0.0f };
-        math::vec4  specularFactor{ 0.0f };
-        float       workflow{ 0.0f };
-        int         colorTextureSet{ -1 };
-        int         physicalDescriptorTextureSet{ -1 };
-        int         normalTextureSet{ -1 };
-        int         occlusionTextureSet{ -1 };
-        int         emissiveTextureSet{ -1 };
-        float       metallicFactor{ 0.0f };
-        float       roughnessFactor{ 0.0f };
-        float       alphaMask{ 0.0f };
-        float       alphaMaskCutoff{ 0.0f };
-        float       doubleSided{ 0.0f };
-		uint32_t    primitive{ 0 };     // its number, see Model::render
-
-        Buffer(const Material& material, uint32_t primitive);
-    };
-
-    enum AlphaMode{ ALPHAMODE_OPAQUE, ALPHAMODE_MASK, ALPHAMODE_BLEND };
-    enum PbrWorkflow { METALLIC_ROUGHNESS, SPECULAR_GLOSSINESS };
-
-    static constexpr uint32_t metallicIndex = 0;
-    static constexpr uint32_t roughnessIndex = 1;
-
-    struct TextureParameters {
-        const utils::Texture* texture{ nullptr };
-        math::vec4 factor{ 1.0f };
-        int8_t coordSet{ -1 };
-
-        TextureParameters() = default;
-        TextureParameters(const utils::Texture* texture) : texture(texture) {}
-    };
-
-    AlphaMode alphaMode = ALPHAMODE_OPAQUE;
-    PbrWorkflow pbrWorkflows = METALLIC_ROUGHNESS;
-
-    TextureParameters baseColor;
-    TextureParameters metallicRoughness;
-    TextureParameters normal;
-    TextureParameters occlusion;
-    TextureParameters emissive;
-    struct {
-        TextureParameters specularGlossiness;
-        TextureParameters diffuse;
-    } extensions;
-
-    float alphaCutoff{1.0f};
-    bool doubleSided{false};
-
-    Material() = default;
-    Material(const utils::Texture* empty);
-    Buffer buffer(uint32_t primitive) const;
-    utils::ShaderResources textures() const;    // five of them, in the order the shaders have them
-};
-
-using Materials = std::vector<Material>;
-
-struct Range {
-    uint32_t first{ 0 };
-    uint32_t count{ 0 };
-
-    uint32_t last() const {return first + count;}
-};
-
-// What the shaders take of an instance of a model, which is a copy of it in the scene: the matrices and the weights of all
-// its meshes one after another, and the textures. Each frame has its own buffers and takes there what has changed as it is
-// drawn. The same buffers are in the sets of all the materials.
-class InstanceData {
-private:
-    utils::UniformBuffer matrixBuffer;
-    utils::UniformBuffer weightBuffer;
-    std::unordered_map<const Material*, utils::SharedDescriptorPool::Sets> sets;
-
-public:
-    // A mesh has the matrix of its node, or those of the joints that move it. They are transposed for the shaders.
-    std::vector<math::mat4> matrices;
-    std::vector<float> weights;     // of the morph targets
-
-    // the matrices and the weights are as many as they are now; the deltas and the materials are of the model
-    void create(const utils::PhysicalDevice& device, const utils::Buffer& morphDeltas, const Materials& materials, uint32_t imageCount);
-    void raiseFlags();              // the matrices or the weights have changed
-    void update(const utils::FrameCommandBuffer& commandBuffer);
-
-    const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer, const Material* material) const { return sets.at(material).at(commandBuffer); }
-
-    static utils::Bindings bindings();
-};
-
-// Where a mesh finds its own in the data of an instance.
-struct MeshPlace {
-    uint32_t firstMatrix{ 0 };
-    uint32_t firstWeight{ 0 };
-};
-
-struct MorphTargets {
-    uint32_t firstDelta{ 0 };       // of the vertex 0 of the model: the shaders count the vertices from it
-    uint32_t count{ 0 };
-};
-
-struct Primitive {
-    Range indices;
-    const interfaces::Material* material{ nullptr };
-    MorphTargets morphTargets;
-    math::box bb;
-
-    Primitive() = default;
-    Primitive(const Range& indices, const interfaces::Material* material, math::box bb)
-        : indices(indices), material(material), bb(bb)
-    {}
-
-    // the push constants it is drawn with, see models/shaders/__methods__/instance.glsl
-    struct Constants {
-        Material::Buffer material;
-        MeshPlace place;
-        MorphTargets morphTargets;
-    };
-};
-
-struct Mesh {
-    std::vector<Primitive> primitives;
-
-    void render(
-        const utils::FrameCommandBuffer&            commandBuffer, 
-        const utils::Pipeline&                      pipeline, 
-        const utils::DescriptorSets&                descriptorSets, 
-        const InstanceData&                         data, 
-        const MeshPlace&                            place, 
-        uint32_t                                    firstPrimitive = 0) const;
-};
-
-using Indices = std::vector<uint32_t>;
-
-struct SimpleVertex {
-    alignas(16) math::vec3 pos{ 0.0f };
-    alignas(16) math::vec3 normal{ 0.0f };
-    alignas(8)  math::vec2 uv0{ 0.0f };
-
-    static utils::VertexLayout layout();
-};
-
-using SimpleVertices = std::vector<SimpleVertex>;
-
-struct PBRVertex {
-    alignas(16) math::vec3 pos{ 0.0f };
-    alignas(16) math::vec3 normal{ 0.0f };
-    alignas(8)  math::vec2 uv0{ 0.0f };
-    alignas(8)  math::vec2 uv1{ 0.0f };
-    alignas(16) math::vec4 tangent{ 0.0f, 0.0f, 0.0f, 1.0f };
-
-    static utils::VertexLayout layout();
-};
-
-using PBRVertices = std::vector<PBRVertex>;
-
-struct Vertex {
-    alignas(16) math::vec3 pos{ 0.0f };
-    alignas(16) math::vec3 normal{ 0.0f };
-    alignas(8)  math::vec2 uv0{ 0.0f };
-    alignas(8)  math::vec2 uv1{ 0.0f };
-    alignas(16) math::vec4 joint{ -1.0f };
-    alignas(16) math::vec4 weight{ 1.0f, 0.0f, 0.0f, 0.0f };
-    alignas(16) math::vec4 tangent{ 0.0f, 0.0f, 0.0f, 1.0f };
-
-    static utils::VertexLayout layout();
-};
-
-using Vertices = std::vector<Vertex>;
 
 // The box of a part of something, in the space of the part, and the matrix that puts it where the part is.
 struct PlacedBox {
@@ -225,11 +49,6 @@ public:
     virtual math::box boundingBox() const = 0;
     // of the parts of the instance as they stand now
     virtual std::vector<PlacedBox> boxes(uint32_t instanceNumber) const = 0;
-
-protected:
-    utils::Buffer vertices, indices, morphDeltas;
-    utils::Textures textures;
-    interfaces::Materials materials;
 };
 
 } // moon::interfaces

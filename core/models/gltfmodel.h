@@ -16,12 +16,16 @@
 #include "gltfmodel/instance.h"
 #include "gltfmodel/animation.h"
 #include "gltfmodel/tinyGLTF.h"
+#include "material.h"
 
 namespace moon::models {
 
 class GltfModel : public interfaces::Model, public interfaces::Animated {
 private:
     std::filesystem::path filename;
+    utils::Buffer vertices, indices, morphDeltas;
+    utils::Textures textures;
+    Materials materials;
     bool animated{ false };     // or it stands still: the vertices and the shaders are simpler then
     GltfMeshes meshes;
     NodeTree tree;
