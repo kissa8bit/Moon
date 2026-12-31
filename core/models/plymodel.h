@@ -40,12 +40,12 @@ public:
     interfaces::Material& material();
     const interfaces::Material& material() const;
     math::box boundingBox() const override;
+    std::vector<interfaces::PlacedBox> boxes(uint32_t instanceNumber) const override;
     uint32_t primitiveCount() const override;
 
     void create(const utils::PhysicalDevice& device, const utils::CommandPool& commandPool, uint32_t imageCount) override;
     void update(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer) override;
     void render(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets, uint32_t firstPrimitive = 0) const override;
-    void renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const override;
 };
 
 } // moon::models

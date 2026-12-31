@@ -32,6 +32,7 @@ public:
 
     void setTransformation(const math::mat4& transformation);
     math::box worldBoundingBox() const override;
+    std::vector<interfaces::PlacedBox> worldBoxes() const override;
 
     static utils::Bindings bindings();
 

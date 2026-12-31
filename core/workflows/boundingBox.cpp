@@ -3,9 +3,17 @@
 #include <utils/vkdefault.h>
 #include <utils/operations.h>
 
-#include <implementations/BaseObject.h>
-
 namespace moon::workflows {
+
+namespace {
+
+// the push constants a box is drawn with
+struct BoxConstants {
+    math::box box;
+    math::mat4 matrix;      // transposed for the shader
+};
+
+}
 
 BoundingBoxGraphics::BoundingBoxGraphics(BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), box(parameters, objects) {}
 
@@ -45,10 +53,8 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
 
     utils::vkDefault::PipelineLayout pipelineLayout(device, {
         interfaces::SceneSets::bindings(),
-        bindings,
-        implementations::BaseObject::bindings(),
-        interfaces::InstanceData::bindings()
-    }, sizeof(interfaces::BoxConstants));
+        bindings
+    }, sizeof(BoxConstants));
 
     std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
         pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
@@ -102,16 +108,16 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
     if (!objects) return;
 
     pipeline.bind(commandBuffer);
+    pipeline.bindDescriptorSets(commandBuffer, { parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer) });
     for(const auto& object: *objects){
         if (!object) continue;
-
-        const auto model = object->model();
-
         if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
-        if (!model) continue;
 
-        utils::DescriptorSets descriptors = { parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };
-        model->renderBB(object->instanceNumber(), commandBuffer, pipeline, descriptors);
+        for (const auto& [box, matrix] : object->worldBoxes()) {
+            if (box.min[0] > box.max[0]) continue;      // there is nothing in it
+            pipeline.pushConstants(commandBuffer, BoxConstants{ box, transpose(matrix) });
+            commandBuffer.draw(24);
+        }
     }
 }
 

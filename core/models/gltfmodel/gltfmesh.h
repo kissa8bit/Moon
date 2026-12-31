@@ -23,15 +23,6 @@ struct GltfMesh : public interfaces::Mesh {
         box.max = math::vec4(math::max(box.max.dvec(), vertex.pos), 1.0f);
         box.min = math::vec4(math::min(box.min.dvec(), vertex.pos), 1.0f);
     }
-
-    void renderJointBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const interfaces::MeshPlace& place) const {
-        for (uint32_t i = 0; i < jointBoxes.size(); i++) {
-            const auto& box = jointBoxes[i];
-            if (box.min[0] > box.max[0]) continue;      // it moves nothing
-            pipeline.pushConstants(commandBuffer, interfaces::BoxConstants{ box, place.firstMatrix + i });
-            commandBuffer.draw(24);
-        }
-    }
 };
 
 using GltfMeshes = std::vector<GltfMesh>;

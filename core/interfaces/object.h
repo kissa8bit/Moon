@@ -67,6 +67,8 @@ public:
 
 	// empty - it is always drawn
 	virtual math::box worldBoundingBox() const { return {}; }
+	// of its parts, for those who want to see them
+	virtual std::vector<PlacedBox> worldBoxes() const { return {}; }
 };
 
 using Objects = std::vector<interfaces::Object*>;

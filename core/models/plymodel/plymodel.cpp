@@ -43,6 +43,7 @@ const interfaces::ObjectShaders& PlyModel::shaders() const {
 interfaces::Material& PlyModel::material() {return materials.back();}
 const interfaces::Material& PlyModel::material() const { return materials.back(); }
 math::box PlyModel::boundingBox() const { return mesh.primitives.empty() ? math::box() : mesh.primitives.back().bb; }
+std::vector<interfaces::PlacedBox> PlyModel::boxes(uint32_t) const { return { { boundingBox(), math::mat4::identity() } }; }
 uint32_t PlyModel::primitiveCount() const { return static_cast<uint32_t>(mesh.primitives.size()); }
 
 void PlyModel::destroyCache() {
@@ -155,13 +156,6 @@ void PlyModel::render(uint32_t, const utils::FrameCommandBuffer& commandBuffer, 
     commandBuffer.bindVertexBuffer(vertices);
     commandBuffer.bindIndexBuffer(indices, utils::IndexType::uint32);
     mesh.render(commandBuffer, pipeline, descriptorSets, data, {}, firstPrimitive);
-}
-
-void PlyModel::renderBB(uint32_t, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
-    auto descriptors = descriptorSets;
-    descriptors.push_back(data.getDescriptorSet(commandBuffer, &material()));
-    pipeline.bindDescriptorSets(commandBuffer, descriptors);
-    mesh.renderBB(commandBuffer, pipeline, {});
 }
 
 }

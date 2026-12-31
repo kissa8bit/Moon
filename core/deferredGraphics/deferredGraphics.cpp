@@ -384,6 +384,8 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
 
     // the application draws there what it wants, and it copies its buffers as it is recorded
     if (overlay) requestUpdate(Names::LayersCombiner::name);
+    // the boxes move with the objects
+    if (bbParams.enable) requestUpdate(Names::BoundingBox::name);
     for (auto& [name, workflow] : workflows) {
         commands.at(name).update(resourceIndex, [&workflow = *workflow](const utils::FrameCommandBuffer& commandBuffer) {
             workflow.record(commandBuffer);

@@ -41,13 +41,6 @@ utils::Bindings InstanceData::bindings() {
     return { buffer, buffer, buffer, texture, texture, texture, texture, texture };     // in the order they are written above
 }
 
-void Mesh::renderBB(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const MeshPlace& place) const {
-    for (const auto& primitive : primitives) {
-        pipeline.pushConstants(commandBuffer, BoxConstants{ primitive.bb, place.firstMatrix });
-        commandBuffer.draw(24);
-    }
-}
-
 void Mesh::render(const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets,
                   const InstanceData& data, const MeshPlace& place, uint32_t firstPrimitive) const {
     for (uint32_t i = 0; i < primitives.size(); i++) {

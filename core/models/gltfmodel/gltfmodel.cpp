@@ -183,6 +183,21 @@ math::box GltfModel::boundingBox() const {
     return result;
 }
 
+std::vector<interfaces::PlacedBox> GltfModel::boxes(uint32_t instanceNumber) const {
+    std::vector<interfaces::PlacedBox> result;
+    const auto& matrices = instances.at(instanceNumber).data.matrices;      // transposed for the shaders
+    for (const auto& meshNode : tree.meshNodes) {
+        const auto& mesh = meshes[meshNode.mesh];
+        const uint32_t firstMatrix = meshNode.place.firstMatrix;
+        if (meshNode.skin) {
+            for (uint32_t i = 0; i < mesh.jointBoxes.size(); i++) result.push_back({ mesh.jointBoxes[i], transpose(matrices[firstMatrix + i]) });
+        } else {
+            for (const auto& primitive : mesh.primitives) result.push_back({ primitive.bb, transpose(matrices[firstMatrix]) });
+        }
+    }
+    return result;
+}
+
 uint32_t GltfModel::primitiveCount() const {
     size_t count = 0;
     for (const auto& meshNode : tree.meshNodes) count += meshes[meshNode.mesh].primitives.size();
@@ -240,17 +255,6 @@ void GltfModel::render(uint32_t instanceNumber, const utils::FrameCommandBuffer&
         const auto& mesh = meshes[meshNode.mesh];
         mesh.render(commandBuffer, pipeline, descriptorSets, data, meshNode.place, firstPrimitive);
         firstPrimitive += static_cast<uint32_t>(mesh.primitives.size());
-    }
-}
-
-void GltfModel::renderBB(uint32_t instanceNumber, const utils::FrameCommandBuffer& commandBuffer, const utils::Pipeline& pipeline, const utils::DescriptorSets& descriptorSets) const {
-    if (!vertices) return;
-    auto descriptors = descriptorSets;
-    descriptors.push_back(instances.at(instanceNumber).data.getDescriptorSet(commandBuffer, &materials.front()));    // any has the matrices
-    pipeline.bindDescriptorSets(commandBuffer, descriptors);
-    for (const auto& meshNode : tree.meshNodes) {
-        const auto& mesh = meshes[meshNode.mesh];
-        meshNode.skin ? mesh.renderJointBB(commandBuffer, pipeline, meshNode.place) : mesh.renderBB(commandBuffer, pipeline, meshNode.place);
     }
 }
 

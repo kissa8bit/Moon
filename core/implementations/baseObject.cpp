@@ -47,4 +47,12 @@ math::box BaseObject::worldBoundingBox() const {
     return result;
 }
 
+std::vector<interfaces::PlacedBox> BaseObject::worldBoxes() const {
+    if (!model()) return {};
+    auto boxes = model()->boxes(instanceNumber());
+    const auto worldMatrix = math::transpose(buffer().modelMatrix);
+    for (auto& [_, matrix] : boxes) matrix = worldMatrix * matrix;
+    return boxes;
+}
+
 } // moon::implementations

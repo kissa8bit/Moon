@@ -21,6 +21,7 @@ struct BoundingBoxParameters : interfaces::WorkflowParameters {
     }out;
 };
 
+// The boxes of the objects are in its commands: while it is enabled they are to be recorded for each frame.
 class BoundingBoxGraphics : public interfaces::Workflow
 {
 private:

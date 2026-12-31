@@ -9,21 +9,10 @@ layout(set = 0, binding = 0) uniform GlobalUniformBuffer
     mat4 proj;
 } global;
 
-layout (set = 2, binding = 0) uniform LocalUniformBuffer
-{
-    mat4 matrix;
-    vec4 constColor;
-    vec4 colorFactor;
-    vec4 bloomColor;
-    vec4 bloomFactor;
-} local;
-
-layout (set = 3, binding = 0) readonly buffer Matrices { mat4 matrices[]; };    // see interfaces::InstanceData
-
 layout (push_constant) uniform PushConstants{
     vec4 min;
     vec4 max;
-    uint matrix;
+    mat4 matrix;
 } pushConstants;
 
 void main()
@@ -69,5 +58,5 @@ void main()
         vec3(bmin.x,bmax.y,bmax.z)
     );
 
-    gl_Position = global.proj * global.view * local.matrix * matrices[pushConstants.matrix] * vec4(vertices[gl_VertexIndex], 1.0f);
+    gl_Position = global.proj * global.view * pushConstants.matrix * vec4(vertices[gl_VertexIndex], 1.0f);
 }
