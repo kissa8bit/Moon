@@ -2,7 +2,6 @@
 #define MOON_TEST_WINDOW_H
 
 #include <filesystem>
-#include <vulkan.h>
 #include <glfw3.h>
 
 #include <math/linearAlgebra.h>
@@ -34,8 +33,7 @@ public:
     bool& windowResized();
 
     utils::Extent getFramebufferSize() const override;
-    VkResult createSurface(VkInstance instance, VkSurfaceKHR* surface) const override;
-    std::vector<const char*> getExtensions() const override;
+    void* systemWindow() const override;
 };
 
 }

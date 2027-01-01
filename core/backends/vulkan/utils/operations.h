@@ -8,8 +8,7 @@
 
 #include <utils/check.h>
 #include <utils/imageDescription.h>
-
-#include "window.h"
+#include <utils/window.h>
 
 namespace moon::utils {
 

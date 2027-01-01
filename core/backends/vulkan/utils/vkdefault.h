@@ -258,7 +258,7 @@ public:
 		std::swap(instance, other.instance);
 	}
 
-	Surface(const VkInstance& instance, Window* window);
+	Surface(const VkInstance& instance, const Window& window);
 	operator const VkSurfaceKHR& () const;
 };
 

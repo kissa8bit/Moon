@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "vkdefault.h"
-#include "window.h"
 
 namespace moon::utils {
 
@@ -19,8 +18,8 @@ private:
     } debug;
 
 public:
-    // to draw into the windows like this one
-    explicit Instance(const Window* window);
+    // it can draw into the windows of the system
+    Instance();
 
     operator const VkInstance&() const;
 };

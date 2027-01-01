@@ -1,10 +1,11 @@
 #include "instance.h"
 
 #include "operations.h"
+#include "surface.h"
 
 namespace moon::utils {
 
-Instance::Instance(const Window* window) {
+Instance::Instance() {
     VkApplicationInfo appInfo{};
         appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         appInfo.pApplicationName = "Moon Graphics Manager";
@@ -13,11 +14,7 @@ Instance::Instance(const Window* window) {
         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.apiVersion = VK_API_VERSION_1_0;
 
-    std::vector<const char*> extensions;
-    if(window){
-        extensions = window->getExtensions();
-    }
-
+    auto extensions = surface::extensions();
     const bool enableValidationLayers = validationLayer::checkSupport(debug.validationLayers);
     if(enableValidationLayers){
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);

@@ -1,6 +1,7 @@
 #include "vkdefault.h"
 #include "operations.h"
 #include "memory.h"
+#include "surface.h"
 
 #include <iostream>
 #include <mutex>
@@ -516,10 +517,8 @@ vkDefault::Surface::~Surface() {
     }
 }
 
-vkDefault::Surface::Surface(const VkInstance& instance, Window* window) : instance(instance) {
-    if (window) {
-        CHECK(window->createSurface(instance, &surface));
-    }
+vkDefault::Surface::Surface(const VkInstance& instance, const Window& window) : instance(instance) {
+    CHECK(surface::create(instance, window, &surface));
 }
 
 vkDefault::Surface::operator const VkSurfaceKHR& () const {

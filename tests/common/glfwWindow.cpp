@@ -2,6 +2,10 @@
 
 #include <stb_image.h>
 
+#define NOMINMAX
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <glfw3native.h>
+
 namespace moon::tests {
 
 GlfwWindow::GlfwWindow(const math::vec2u& extent, const std::filesystem::path& iconName)
@@ -76,14 +80,8 @@ utils::Extent GlfwWindow::getFramebufferSize() const {
     return utils::Extent{ static_cast<uint32_t>(width) , static_cast<uint32_t>(height) };
 }
 
-VkResult GlfwWindow::createSurface(VkInstance instance, VkSurfaceKHR* surface) const {
-    return glfwCreateWindowSurface(instance, window, nullptr, surface);
-}
-
-std::vector<const char*> GlfwWindow::getExtensions() const {
-    uint32_t glfwExtensionCount = 0;
-    const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-    return std::vector<const char*>(glfwExtensions, glfwExtensions + glfwExtensionCount);
+void* GlfwWindow::systemWindow() const {
+    return glfwGetWin32Window(window);
 }
 
 }

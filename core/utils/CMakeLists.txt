@@ -39,6 +39,7 @@ set(HEADERS
     uniformSet.h
     depthMap.h
     cursor.h
+    window.h
     types.h
 )
 
@@ -66,6 +67,7 @@ set(BACKEND_SOURCES
     result.cpp
     vkdefault.cpp
     buffer.cpp
+    surface.cpp
     swapChain.cpp
     memory.cpp
     queueFamily.cpp
@@ -91,11 +93,11 @@ set(BACKEND_HEADERS
     result.h
     vkdefault.h
     buffer.h
+    surface.h
     swapChain.h
     memory.h
     queueFamily.h
     sharedDescriptorPool.h
-    window.h
 )
 
 list(TRANSFORM BACKEND_SOURCES PREPEND ${BACKEND_DIR}/utils/)

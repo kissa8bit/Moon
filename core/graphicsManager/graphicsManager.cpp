@@ -8,7 +8,6 @@
 namespace moon::graphicsManager {
 
 GraphicsManager::GraphicsManager(utils::Window* window, uint32_t imageCount, uint32_t resourceCount, const utils::DeviceFeatures& features) :
-    instance(window),
     device(utils::PhysicalDevice::choose(instance, features)),
     imageCount(imageCount),
     resourceCount(resourceCount) {

@@ -11,7 +11,7 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
     device = pdevice;
 
     if (surface == VK_NULL_HANDLE) {
-        surface = utils::vkDefault::Surface(instance, window);
+        surface = utils::vkDefault::Surface(instance, *window);
         CHECK_M(device->presentSupport(surface), "[ SwapChain::reset ] device doesn't support present");
     }
 
