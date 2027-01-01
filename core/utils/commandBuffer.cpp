@@ -126,6 +126,14 @@ void CommandBuffer::clear(VkImage image) const {
     transition({ { image, ImageState::copyTarget, ImageState::read } });
 }
 
+void CommandBuffer::clearDepth(VkImage image) const {
+    transition({ { image, ImageState::unknown, ImageState::copyTarget, true } });
+    const VkClearDepthStencilValue farthest{ 1.0f, 0 };
+    const VkImageSubresourceRange range{ VK_IMAGE_ASPECT_DEPTH_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS };
+    vkCmdClearDepthStencilImage(commandBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &farthest, 1, &range);
+    transition({ { image, ImageState::copyTarget, ImageState::read, true } });
+}
+
 CommandBuffer::operator const VkCommandBuffer&() const {
     return commandBuffer;
 }

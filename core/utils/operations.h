@@ -6,6 +6,7 @@
 #include <string>
 #include <filesystem>
 
+#include "imageDescription.h"
 #include "window.h"
 
 namespace moon::utils {
@@ -197,7 +198,9 @@ namespace image{
 
     constexpr VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;
 
-    VkFormat depthStencilFormat(
+    // of the depth with the marks it is the one the device has
+    VkFormat formatOf(
+            Format                                      format,
             VkPhysicalDevice                            physicalDevice);
 }
 

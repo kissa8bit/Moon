@@ -78,6 +78,8 @@ public:
     void transition(const std::vector<ImageTransition>& transitions) const;
     // Makes transparent black an image that is ready to be read, and it is again.
     void clear(VkImage image) const;
+    // Makes the farthest everywhere a depth, whatever was in it, and it is ready to be read.
+    void clearDepth(VkImage image) const;
 
     operator const VkCommandBuffer&() const;
 };

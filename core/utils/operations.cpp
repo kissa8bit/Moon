@@ -481,11 +481,25 @@ Extent swapChain::queryingExtent(Window* window, const VkSurfaceCapabilitiesKHR&
     };
 }
 
-VkFormat image::depthStencilFormat(VkPhysicalDevice physicalDevice) {
+static VkFormat depthStencilFormat(VkPhysicalDevice physicalDevice) {
     VkFormatProperties properties{};
     vkGetPhysicalDeviceFormatProperties(physicalDevice, VK_FORMAT_D32_SFLOAT_S8_UINT, &properties);
     // every device has at least one of the two
     return properties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT ? VK_FORMAT_D32_SFLOAT_S8_UINT : VK_FORMAT_D24_UNORM_S8_UINT;
+}
+
+VkFormat image::formatOf(Format format, VkPhysicalDevice physicalDevice) {
+    switch (format) {
+        case Format::r8: return VK_FORMAT_R8_UNORM;
+        case Format::rgba8: return VK_FORMAT_R8G8B8A8_UNORM;
+        case Format::rgba8Srgb: return VK_FORMAT_R8G8B8A8_SRGB;
+        case Format::bgra8Srgb: return VK_FORMAT_B8G8R8A8_SRGB;
+        case Format::rgba16Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
+        case Format::rgba32Float: return VK_FORMAT_R32G32B32A32_SFLOAT;
+        case Format::depth: return depthFormat;
+        case Format::depthStencil: return depthStencilFormat(physicalDevice);
+    }
+    return VK_FORMAT_UNDEFINED;
 }
 
 std::vector<char> shaderModule::readFile(const std::filesystem::path& filename) {

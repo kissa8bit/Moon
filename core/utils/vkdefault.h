@@ -18,8 +18,6 @@ namespace moon::utils { class PhysicalDevice; }
 
 namespace moon::utils::vkDefault {
 
-using Paths = std::vector<std::filesystem::path>;
-
 struct SubpassInfo {
 	std::vector<VkAttachmentReference> out;
 	std::vector<VkAttachmentReference> in;

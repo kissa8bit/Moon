@@ -11,12 +11,12 @@ namespace moon::models {
 // The sky from the six sides of a cube. Its object is always around the camera, and there is no end to it: it has no boxes.
 class SkyboxModel : public interfaces::Model {
 private:
-    utils::vkDefault::Paths texturePaths;
+    utils::Paths texturePaths;
     utils::CubeTexture texture;
     utils::SharedDescriptorPool::Sets descriptors;
 
 public:
-    SkyboxModel(const utils::vkDefault::Paths& texturePaths) : texturePaths(texturePaths) {}
+    SkyboxModel(const utils::Paths& texturePaths) : texturePaths(texturePaths) {}
 
     const interfaces::ObjectShaders& shaders() const override;
 

@@ -11,20 +11,6 @@ namespace moon::utils {
 
 namespace {
 
-VkFormat toVulkan(Format format, VkPhysicalDevice physicalDevice) {
-    switch (format) {
-        case Format::r8: return VK_FORMAT_R8_UNORM;
-        case Format::rgba8: return VK_FORMAT_R8G8B8A8_UNORM;
-        case Format::rgba8Srgb: return VK_FORMAT_R8G8B8A8_SRGB;
-        case Format::bgra8Srgb: return VK_FORMAT_B8G8R8A8_SRGB;
-        case Format::rgba16Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
-        case Format::rgba32Float: return VK_FORMAT_R32G32B32A32_SFLOAT;
-        case Format::depth: return image::depthFormat;
-        case Format::depthStencil: return image::depthStencilFormat(physicalDevice);
-    }
-    return VK_FORMAT_UNDEFINED;
-}
-
 VkImageUsageFlags toVulkan(const ImageUses& uses, bool isDepth) {
     VkImageUsageFlags flags = 0;
     for (const auto use : uses) {
@@ -77,7 +63,7 @@ void Attachments::swap(Attachments& other) noexcept {
 }
 
 Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
-    : imageInfo(imageInfo), imageFormat(toVulkan(description.format, physicalDevice))
+    : imageInfo(imageInfo), imageFormat(image::formatOf(description.format, physicalDevice))
 {
     const bool isDepth = description.format == Format::depth || description.format == Format::depthStencil;
     if (isDepth) {

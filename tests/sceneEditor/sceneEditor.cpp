@@ -543,7 +543,7 @@ void sceneEditor::syncOutlines() {
     for (auto& [_, obj] : objects) applyObj(obj);
 }
 
-void sceneEditor::createSkybox(const std::string& name, const moon::utils::vkDefault::Paths& texturePaths, float scale) {
+void sceneEditor::createSkybox(const std::string& name, const moon::utils::Paths& texturePaths, float scale) {
     skyboxModels[name] = std::make_shared<moon::models::SkyboxModel>(texturePaths);
     graphics["base"]->create(skyboxModels[name].get());
 
@@ -1749,7 +1749,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
         std::string skyName = sky.value("name", std::string("skybox"));
         float skyScale = sky.value("scale", 200.0f);
 
-        moon::utils::vkDefault::Paths texPaths;
+        moon::utils::Paths texPaths;
         std::vector<std::string> relPaths;
         for (const auto& t : sky["textures"]) {
             std::string relPath = t.get<std::string>();

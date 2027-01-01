@@ -3,23 +3,21 @@
 #include "operations.h"
 #include "memory.h"
 
-#ifdef USE_STB_IMAGE
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 #endif
-#endif
 
+#include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <memory>
+#include <stdexcept>
 
 namespace moon::utils {
 
 namespace {
 
-VkFormat vulkanOf(TextureFormat format) {
-    return format == TextureFormat::rgba8Srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
-}
+constexpr size_t cubeFaces = 6;
 
 VkFilter vulkanOf(TextureSampler::Filter filter) {
     return filter == TextureSampler::Filter::nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
@@ -33,275 +31,174 @@ VkSamplerAddressMode vulkanOf(TextureSampler::AddressMode mode) {
     }
 }
 
+VkSamplerCreateInfo vulkanOf(const TextureSampler& sampler) {
+    auto info = vkDefault::sampler();
+        info.magFilter = vulkanOf(sampler.magFilter);
+        info.minFilter = vulkanOf(sampler.minFilter);
+        info.addressModeU = vulkanOf(sampler.addressModeU);
+        info.addressModeV = vulkanOf(sampler.addressModeV);
+        info.addressModeW = vulkanOf(sampler.addressModeW);
+    return info;
 }
 
-void TextureImage::swap(TextureImage& other) noexcept {
-    std::swap(image, other.image);
-    std::swap(imageView, other.imageView);
-    std::swap(sampler, other.sampler);
-    std::swap(width, other.width);
-    std::swap(height, other.height);
-    std::swap(channels, other.channels);
-    std::swap(size, other.size);
-    std::swap(cache, other.cache);
-    std::swap(mipLevel, other.mipLevel);
-    std::swap(mipLevels, other.mipLevels);
-}
+// read from a file, four bytes for each pixel
+struct Picture {
+    Extent extent;
+    std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels{ nullptr, &stbi_image_free };
 
-TextureImage::TextureImage(TextureImage&& other) noexcept {
-    swap(other);
-}
+    explicit Picture(const std::filesystem::path& path) {
+        int width = 0, height = 0, channels = 0;
+        pixels.reset(stbi_load(path.string().c_str(), &width, &height, &channels, STBI_rgb_alpha));
+        if (!pixels) throw std::runtime_error("[ Texture ] failed to load " + path.string());
+        extent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
+    }
+};
 
-TextureImage& TextureImage::operator=(TextureImage&& other) noexcept {
-    swap(other);
-    return *this;
-}
-
-TextureImage::~TextureImage() {}
-
-void TextureImage::makeCache(
-        const PhysicalDevice&       device,
-        const std::vector<void*>&   buffers)
-{
-    if(width == -1 || height == -1 || channels == -1) throw std::runtime_error("[TextureImage::makeCache] : texture sizes not init");
-
-    cache = Buffer(device, size, Buffer::copySource, Buffer::Place::host);
-    Memory::instance().nameMemory(cache, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", TextureImage::makeCache, cache");
-
-    for (uint32_t i = 0, ds = 4 * width * height; i < buffers.size(); i++) {
-        cache.copy(buffers[i], i * ds, ds);
+uint32_t pixelOf(Texture::EmptyType type) {
+    switch (type) {
+        case Texture::EmptyType::White: return 0xffffffff;
+        case Texture::EmptyType::Transparent: return 0x00000000;
+        default: return 0xff000000;
     }
 }
 
-VkResult TextureImage::create(
-        const PhysicalDevice&       device,
-        const CommandBuffer&        commandBuffer,
-        VkImageCreateFlags          flags,
-        const uint32_t&             imageCount,
-        TextureFormat               textureFormat,
-        const TextureSampler&       textureSampler,
-        std::optional<uint32_t>     mipLevelsOpt)
-{
-    if (width <= 0 || height <= 0) {
-        throw std::runtime_error("[TextureImage::create] : invalid texture size (width/height must be > 0)");
-    }
+}
 
-    const VkFormat format = vulkanOf(textureFormat);
-    mipLevels = mipLevelsOpt.value_or(static_cast<uint32_t>(std::floor(std::log2(static_cast<float>(std::max(width, height))))) + 1);
-    image = utils::vkDefault::Image(device,
-                                    device.device(),
-                                    flags,
-                                    {static_cast<uint32_t>(width), static_cast<uint32_t>(height), 1},
-                                    imageCount,
-                                    mipLevels,
-                                    format,
+void Texture::create(
+        const PhysicalDevice&           physicalDevice,
+        const CommandBuffer&            commandBuffer,
+        Extent                          extent,
+        const std::vector<const void*>& pictures,
+        Format                          format,
+        const TextureSampler&           sampler,
+        std::optional<uint32_t>         mipLevels)
+{
+    const auto [width, height] = extent;
+    CHECK_M(width > 0 && height > 0, std::string("[ Texture::create ] the size must be > 0"));
+    CHECK_M(format == Format::rgba8 || format == Format::rgba8Srgb, std::string("[ Texture::create ] a pixel must take four bytes"));
+
+    const auto place = std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", Texture::create";
+    const auto layers = static_cast<uint32_t>(pictures.size());
+    const size_t pictureSize = size_t(4) * width * height;
+    cache = Buffer(physicalDevice, layers * pictureSize, Buffer::copySource, Buffer::Place::host);
+    Memory::instance().nameMemory(cache, place + ", cache");
+    for (size_t i = 0; i < pictures.size(); i++) cache.copy(pictures[i], i * pictureSize, pictureSize);
+
+    const auto& device = physicalDevice.device();
+    const bool isCube = pictures.size() == cubeFaces;
+    const VkFormat vulkanFormat = image::formatOf(format, physicalDevice);
+    const VkExtent3D size{ width, height, 1 };
+    const uint32_t levels = mipLevels.value_or(static_cast<uint32_t>(std::floor(std::log2(static_cast<float>(std::max(width, height))))) + 1);
+
+    image = utils::vkDefault::Image(physicalDevice,
+                                    device,
+                                    isCube ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0,
+                                    size,
+                                    layers,
+                                    levels,
+                                    vulkanFormat,
                                     VK_IMAGE_LAYOUT_UNDEFINED,
-                                    VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (mipLevels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0),
+                                    VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (levels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0),
                                     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    Memory::instance().nameMemory(image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", TextureImage::create, image");
+    Memory::instance().nameMemory(image, place + ", image");
 
     commandBuffer.transition({ { image, ImageState::unknown, ImageState::copyTarget } });
-    texture::copy(commandBuffer, cache, image, {static_cast<uint32_t>(width), static_cast<uint32_t>(height), 1}, imageCount);
-
-    if(mipLevels == 1){
+    texture::copy(commandBuffer, cache, image, size, layers);
+    if (levels == 1) {
         commandBuffer.transition({ { image, ImageState::copyTarget, ImageState::read } });
     } else {
-        texture::generateMipmaps(device, commandBuffer, image, format, width, height, mipLevels, 0, imageCount);
+        texture::generateMipmaps(physicalDevice, commandBuffer, image, vulkanFormat, width, height, levels, 0, layers);
     }
 
-    VkSamplerCreateInfo samplerInfo{};
-    samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    samplerInfo.magFilter = vulkanOf(textureSampler.magFilter);
-    samplerInfo.minFilter = vulkanOf(textureSampler.minFilter);
-    samplerInfo.addressModeU = vulkanOf(textureSampler.addressModeU);
-    samplerInfo.addressModeV = vulkanOf(textureSampler.addressModeV);
-    samplerInfo.addressModeW = vulkanOf(textureSampler.addressModeW);
-    samplerInfo.anisotropyEnable = VK_FALSE;
-    samplerInfo.maxAnisotropy = 1.0f;
-    samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK;
-    samplerInfo.unnormalizedCoordinates = VK_FALSE;
-    samplerInfo.compareEnable = VK_FALSE;
-    samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
-    samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-    samplerInfo.minLod = 0.0f;
-    samplerInfo.maxLod = VK_LOD_CLAMP_NONE; // the view holds exactly mipLevels
-    samplerInfo.mipLodBias = 0.0f;
-
-    const VkImageViewType type = (flags & VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT) ? VK_IMAGE_VIEW_TYPE_CUBE : VK_IMAGE_VIEW_TYPE_2D;
-    imageView = utils::vkDefault::ImageView(device.device(), image, type, format, VK_IMAGE_ASPECT_COLOR_BIT, mipLevels, 0, imageCount);
-    sampler = utils::vkDefault::Sampler(device.device(), samplerInfo);
-    return VK_SUCCESS;
-}
-
-Texture::Texture(const utils::vkDefault::Paths& path) : paths(path) {}
-
-void Texture::swap(Texture& other) noexcept {
-    std::swap(paths, other.paths);
-    std::swap(image, other.image);
-}
-
-Texture::Texture(Texture&& other) noexcept {
-    swap(other);
-}
-
-Texture& Texture::operator=(Texture&& other) noexcept {
-    swap(other);
-    return *this;
-}
-
-void Texture::destroyCache(){
-    image.cache = Buffer();
+    view = utils::vkDefault::ImageView(device, image, isCube ? VK_IMAGE_VIEW_TYPE_CUBE : VK_IMAGE_VIEW_TYPE_2D, vulkanFormat, VK_IMAGE_ASPECT_COLOR_BIT, levels, 0, layers);
+    textureSampler = utils::vkDefault::Sampler(device, vulkanOf(sampler));
 }
 
 Texture::Texture(
-        const PhysicalDevice&   device,
-        const CommandBuffer&    commandBuffer,
-        int                     width,
-        int                     height,
-        void*                   buffer,
-        TextureFormat           format,
-        const TextureSampler&   textureSampler,
-        std::optional<uint32_t> mipLevels)
+        const PhysicalDevice&           device,
+        const CommandBuffer&            commandBuffer,
+        Extent                          extent,
+        const void*                     pixels,
+        Format                          format,
+        const TextureSampler&           sampler,
+        std::optional<uint32_t>         mipLevels)
 {
-    image.width = width;
-    image.height = height;
-    image.channels = 4;
-    image.size = 4 * image.width * image.height;
-    image.makeCache(device, { buffer });
-    CHECK(image.create(device, commandBuffer, 0, 1, format, textureSampler, mipLevels));
+    create(device, commandBuffer, extent, { pixels }, format, sampler, mipLevels);
 }
 
-#ifdef USE_STB_IMAGE
 Texture::Texture(
         const std::filesystem::path&    path,
         const PhysicalDevice&           device,
         const CommandBuffer&            commandBuffer,
-        TextureFormat                   format,
-        const TextureSampler&           textureSampler,
-        std::optional<uint32_t>         mipLevels) : paths({ path })
+        Format                          format,
+        const TextureSampler&           sampler,
+        std::optional<uint32_t>         mipLevels)
 {
-    if(paths.empty()) throw std::runtime_error("[Texture::create] : no paths to texture");
-
-    stbi_uc* buffer = stbi_load(paths.front().string().c_str(), &image.width, &image.height, &image.channels, STBI_rgb_alpha);
-    image.size = 4 * image.width * image.height;
-    if(!buffer) throw std::runtime_error("[Texture::create] : failed to load texture image!");
-    image.makeCache(device, { buffer });
-    stbi_image_free(buffer);
-
-    CHECK(image.create(device, commandBuffer, 0, 1, format, textureSampler, mipLevels));
-}
-#endif
-
-VkImageView Texture::imageView() const {return image.imageView;}
-VkSampler Texture::sampler() const {return image.sampler;}
-
-CubeTexture::CubeTexture(Texture&& texture) : Texture(std::move(texture)){}
-
-CubeTexture::CubeTexture(
-    const PhysicalDevice&           device,
-    const CommandBuffer&            commandBuffer,
-    int                             width,
-    int                             height,
-    const std::vector<void*>&       buffers,
-    TextureFormat                   format,
-    const TextureSampler&           textureSampler,
-    std::optional<uint32_t>         mipLevels) 
-{
-    if (buffers.size() != 6) throw std::runtime_error("[CubeTexture::CubeTexture] : must be 6 images");
-
-    image.width = width;
-    image.height = height;
-    image.channels = 4;
-    image.size = 6 * 4 * image.width * image.height;   // the cache holds all the faces
-    image.makeCache(device, buffers);
-    CHECK(image.create(device, commandBuffer, VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT, 6, format, textureSampler, mipLevels));
+    const Picture picture(path);
+    create(device, commandBuffer, picture.extent, { picture.pixels.get() }, format, sampler, mipLevels);
 }
 
-#ifdef USE_STB_IMAGE
+void Texture::destroyCache() { cache = Buffer(); }
+
+VkImageView Texture::imageView() const { return view; }
+VkSampler Texture::sampler() const { return textureSampler; }
+
+Texture Texture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, EmptyType type) {
+    Texture texture;
+    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) { texture = createEmpty(device, commandBuffer, type); });
+    texture.destroyCache();
+    return texture;
+}
+
+Texture Texture::createEmpty(const PhysicalDevice& device, const CommandBuffer& commandBuffer, EmptyType type) {
+    const uint32_t pixel = pixelOf(type);
+    return Texture(device, commandBuffer, { 1, 1 }, &pixel);
+}
+
 CubeTexture::CubeTexture(
-        const utils::vkDefault::Paths&  path, 
         const PhysicalDevice&           device,
         const CommandBuffer&            commandBuffer,
-        TextureFormat                   format,
-        const TextureSampler&           textureSampler,
-        std::optional<uint32_t>         mipLevels) : 
-    Texture(path)
+        Extent                          extent,
+        const std::vector<const void*>& faces,
+        Format                          format,
+        const TextureSampler&           sampler,
+        std::optional<uint32_t>         mipLevels)
 {
-    if (paths.size() != 6) throw std::runtime_error("[CubeTexture::CubeTexture] : must be 6 images");
-
-    int maxWidth = -1, maxHeight = -1, maxChannels = -1;
-    std::vector<void*> buffers;
-    for(uint32_t i = 0; i < 6; i++) {
-        buffers.push_back(stbi_load(paths[i].string().c_str(), &image.width, &image.height, &image.channels, STBI_rgb_alpha));
-        image.size += 4 * image.width * image.height;
-        if (!buffers.back()) throw std::runtime_error("[CubeTexture::CubeTexture] : failed to load texture image!");
-
-        if (maxWidth == -1 && maxHeight == -1 && maxChannels == -1) {
-            maxWidth = image.width; maxHeight = image.height; maxChannels = image.channels;
-        }
-        else if (maxWidth != image.width && maxHeight != image.height && maxChannels != image.channels) {
-            throw std::runtime_error("[CubeTexture::CubeTexture] : images must be same size!");
-        }
-    }
-
-    image.makeCache(device, buffers);
-    for(auto& buffer : buffers) stbi_image_free(buffer);
-
-    CHECK(image.create(device, commandBuffer, VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT, 6, format, textureSampler, mipLevels));
-}
-#endif
-
-Texture Texture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, Texture::EmptyType type) {
-    Texture tex;
-    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
-        tex = Texture::createEmpty(device, commandBuffer, type);
-    });
-    tex.destroyCache();
-    return tex;
-};
-
-Texture Texture::createEmpty(const PhysicalDevice& device, const CommandBuffer& commandBuffer, Texture::EmptyType type) {
-    uint32_t buffer = 0;
-    switch (type) {
-        case Texture::EmptyType::Black:
-            buffer = 0xff000000; // RGBA for black
-            break;
-        case Texture::EmptyType::White:
-            buffer = 0xffffffff; // RGBA for white
-            break;
-        case Texture::EmptyType::Transparent:
-            buffer = 0x00000000;
-            break;
-	}
-    const int width = 1, height = 1;
-    return Texture(device, commandBuffer, width, height, &buffer);
+    CHECK_M(faces.size() == cubeFaces, std::string("[ CubeTexture::CubeTexture ] must be 6 images"));
+    create(device, commandBuffer, extent, faces, format, sampler, mipLevels);
 }
 
-CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, Texture::EmptyType type) {
-    CubeTexture tex;
-    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
-        tex = CubeTexture::createEmpty(device, commandBuffer, type);
-    });
-    tex.destroyCache();
-    return tex;
-};
+CubeTexture::CubeTexture(
+        const Paths&                    paths,
+        const PhysicalDevice&           device,
+        const CommandBuffer&            commandBuffer,
+        Format                          format,
+        const TextureSampler&           sampler,
+        std::optional<uint32_t>         mipLevels)
+{
+    CHECK_M(paths.size() == cubeFaces, std::string("[ CubeTexture::CubeTexture ] must be 6 images"));
 
-CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, const CommandBuffer& commandBuffer, Texture::EmptyType type) {
-    uint32_t buffer = 0;
-    switch (type) {
-    case Texture::EmptyType::Black:
-        buffer = 0xff000000; // RGBA for black
-        break;
-    case Texture::EmptyType::White:
-        buffer = 0xffffffff; // RGBA for white
-        break;
-    case Texture::EmptyType::Transparent:
-        buffer = 0x00000000;
-        break;
+    std::vector<Picture> pictures;
+    std::vector<const void*> faces;
+    for (const auto& path : paths) {
+        const auto& [extent, pixels] = pictures.emplace_back(path);
+        const auto& first = pictures.front().extent;
+        CHECK_M(extent.width == first.width && extent.height == first.height, std::string("[ CubeTexture::CubeTexture ] images must be same size"));
+        faces.push_back(pixels.get());
     }
-    const std::vector<void*> buffers(6, &buffer);
-    const int width = 1, height = 1;
-    return CubeTexture(device, commandBuffer, width, height, buffers);
-};
+    create(device, commandBuffer, pictures.front().extent, faces, format, sampler, mipLevels);
+}
+
+CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, const CommandPool& commandPool, EmptyType type) {
+    CubeTexture texture;
+    commandPool.submitOnce([&](const CommandBuffer& commandBuffer) { texture = createEmpty(device, commandBuffer, type); });
+    texture.destroyCache();
+    return texture;
+}
+
+CubeTexture CubeTexture::createEmpty(const PhysicalDevice& device, const CommandBuffer& commandBuffer, EmptyType type) {
+    const uint32_t pixel = pixelOf(type);
+    return CubeTexture(device, commandBuffer, { 1, 1 }, std::vector<const void*>(cubeFaces, &pixel));
+}
 
 }

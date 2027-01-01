@@ -19,6 +19,7 @@
 #include <math/quaternion.h>
 
 #include <implementations/medium.h>
+#include <utils/texture.h>
 
 namespace moon::interfaces { class Model; class Object; }
 namespace moon::graphicsManager { class GraphicsManager; }
@@ -172,7 +173,7 @@ private:
     // Internals
     void create();
     void createModels();
-    void createSkybox(const std::string& name, const moon::utils::vkDefault::Paths& texturePaths, float scale);
+    void createSkybox(const std::string& name, const moon::utils::Paths& texturePaths, float scale);
     void createObjects();
     void createLights();
     void loadSceneFromJson(const std::filesystem::path& jsonPath);

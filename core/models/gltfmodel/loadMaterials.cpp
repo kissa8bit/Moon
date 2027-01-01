@@ -7,7 +7,7 @@ namespace moon::models {
 
 namespace {
 
-utils::Texture loadTexture(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, utils::TextureFormat format, int texIndex) {
+utils::Texture loadTexture(const tinygltf::Model& gltfModel, const utils::PhysicalDevice& device, const utils::CommandBuffer& commandBuffer, utils::Format format, int texIndex) {
     const tinygltf::Texture& tex = gltfModel.textures[texIndex];
     const tinygltf::Image& gltfimage = gltfModel.images[tex.source];
 
@@ -38,7 +38,7 @@ utils::Texture loadTexture(const tinygltf::Model& gltfModel, const utils::Physic
         textureSampler.addressModeV = textureSampler.addressModeW = addressModeOf(samplers.wrapT);
         textureSampler.addressModeU = addressModeOf(samplers.wrapS);
     }
-    return utils::Texture(device, commandBuffer, width, height, buffer.data(), format, textureSampler);
+    return utils::Texture(device, commandBuffer, { width, height }, buffer.data(), format, textureSampler);
 }
 
 class Extractor {
@@ -52,7 +52,7 @@ public:
     {}
 
     template<typename TextureInfo, typename FactorType = double>
-    Material::TextureParameters operator()(const TextureInfo& textureInfo, utils::TextureFormat format, const std::vector<FactorType>& factor = {}) const {
+    Material::TextureParameters operator()(const TextureInfo& textureInfo, utils::Format format, const std::vector<FactorType>& factor = {}) const {
         Material::TextureParameters textureParameters(emptyTexture);
 
         if (const auto index = textureInfo.index; isValid(index)) {
@@ -70,7 +70,7 @@ public:
         return textureParameters;
     }
 
-    Material::TextureParameters operator()(const tinygltf::Value& extensions, const std::string& texName, utils::TextureFormat format, const std::string& factorName = "") const {
+    Material::TextureParameters operator()(const tinygltf::Value& extensions, const std::string& texName, utils::Format format, const std::string& factorName = "") const {
         Material::TextureParameters textureParameters(emptyTexture);
 
         if (extensions.Has(texName)) {
@@ -89,7 +89,7 @@ public:
     }
 
 private:
-    void getTexure(Material::TextureParameters& textureParameters, const tinygltf::Value& texture, utils::TextureFormat format) const {
+    void getTexure(Material::TextureParameters& textureParameters, const tinygltf::Value& texture, utils::Format format) const {
         const auto& index = texture.Get("index");
         if (index == nullValue) return;
 		const int indexValue = index.Get<int>();
@@ -136,13 +136,13 @@ void GltfModel::loadMaterials(const tinygltf::Model& gltfModel, const utils::Phy
         const auto& pbr = mat.pbrMetallicRoughness;
 
         auto& material = materials.emplace_back();
-        material.baseColor = extractor(pbr.baseColorTexture, utils::TextureFormat::rgba8Srgb, pbr.baseColorFactor);
-        material.metallicRoughness = extractor(pbr.metallicRoughnessTexture, utils::TextureFormat::rgba8);
+        material.baseColor = extractor(pbr.baseColorTexture, utils::Format::rgba8Srgb, pbr.baseColorFactor);
+        material.metallicRoughness = extractor(pbr.metallicRoughnessTexture, utils::Format::rgba8);
         material.metallicRoughness.factor[Material::metallicIndex] = static_cast<float>(pbr.metallicFactor);
         material.metallicRoughness.factor[Material::roughnessIndex] = static_cast<float>(pbr.roughnessFactor);
-        material.normal = extractor(mat.normalTexture, utils::TextureFormat::rgba8);
-        material.emissive = extractor(mat.emissiveTexture, utils::TextureFormat::rgba8Srgb, mat.emissiveFactor);
-        material.occlusion = extractor(mat.occlusionTexture, utils::TextureFormat::rgba8);
+        material.normal = extractor(mat.normalTexture, utils::Format::rgba8);
+        material.emissive = extractor(mat.emissiveTexture, utils::Format::rgba8Srgb, mat.emissiveFactor);
+        material.occlusion = extractor(mat.occlusionTexture, utils::Format::rgba8);
         material.alphaMode = alphaModeMap.at(mat.alphaMode);
         material.alphaCutoff = static_cast<float>(mat.alphaCutoff);
         material.doubleSided = mat.doubleSided;
@@ -154,8 +154,8 @@ void GltfModel::loadMaterials(const tinygltf::Model& gltfModel, const utils::Phy
                 material.pbrWorkflows = Material::PbrWorkflow::SPECULAR_GLOSSINESS;
             }
 
-            material.extensions.specularGlossiness = extractor(extensions, "specularGlossinessTexture", utils::TextureFormat::rgba8, "specularFactor");
-            material.extensions.diffuse = extractor(extensions, "diffuseTexture", utils::TextureFormat::rgba8Srgb, "diffuseFactor");
+            material.extensions.specularGlossiness = extractor(extensions, "specularGlossinessTexture", utils::Format::rgba8, "specularFactor");
+            material.extensions.diffuse = extractor(extensions, "diffuseTexture", utils::Format::rgba8Srgb, "diffuseFactor");
         }
     }
     auto& emptyMaterial = materials.emplace_back(extractor.getEmptyTexture());
