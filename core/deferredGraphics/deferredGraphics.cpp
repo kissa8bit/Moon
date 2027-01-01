@@ -459,7 +459,7 @@ void DeferredGraphics::bind(interfaces::Light* lightSource){
     lightSource->create(*link.device, link.resourceCount);
     lights.push_back(lightSource);
 
-    const bool withShadows = lightSource->lightMask().property().has(interfaces::LightProperty::enableShadow);
+    const bool withShadows = lightSource->properties().enableShadow;
     if (withShadows && !depthMaps.count(lightSource)) {
         const VkExtent2D shadowsExtent{ params.shadowsExtent[0], params.shadowsExtent[1] };
         const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };

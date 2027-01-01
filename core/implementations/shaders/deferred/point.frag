@@ -4,8 +4,8 @@
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/medium.glsl"
 
-#include "../__methods__/lightOutput.glsl"
-#include "pointLightingBase.glsl"
+#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
+#include "point.glsl"
 
 layout(location = 0) in vec4 eyePosition;
 

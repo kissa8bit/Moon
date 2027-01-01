@@ -7,7 +7,7 @@
 #include "../../../workflows/shaders/__methods__/pbr.glsl"
 #include "../../../workflows/shaders/__methods__/shadow.glsl"
 #include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../__methods__/lightOutput.glsl"
+#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
 
 layout(location = 0) in vec4 eyePosition;
 

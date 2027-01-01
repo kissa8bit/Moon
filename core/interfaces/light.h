@@ -5,55 +5,47 @@
 #include <unordered_map>
 
 #include <utils/depthMap.h>
+#include <utils/pipeline.h>
 
 #include <math/linearAlgebra.h>
 
-#include "masksGeneration.h"
 #include "sceneElement.h"
 
 namespace moon::interfaces {
 
-#define LightType_Value		            \
-	enum Value : uint32_t {		        \
-        spotCircle = 1ul << 0,          \
-        spotSquare = 1ul << 1,          \
-        pointLight = 1ul << 2,          \
-        directional = 1ul << 3,         \
-	};
-FLAG_GENERATOR(LightType, LightType_Value)
-#undef LightType_Value
-
-#define LightProperty_Value		        \
-	enum Value : uint32_t {			    \
-		non = 0x0,					    \
-		enableShadow = 1ul << 0,		\
-		simpleScattering = 1ul << 1,	\
-		tracedScattering = 1ul << 2,	\
-	};
-FLAG_GENERATOR(LightProperty, LightProperty_Value)
-#undef LightProperty_Value
-
-MASK_GENERATOR(LightMask, LightType, LightProperty)
-
-// How the air on the way scatters the light towards the eye, one of the ways: the mask keeps it as a property.
+// How the air on the way scatters the light towards the eye, one of the ways.
 // The shaders know them by these numbers, see defines.glsl
 enum class Scattering {
     off,
     simple,     // by the medium of the scene, in the pass of the light itself; as if nothing cast shadows in the air
     traced      // by steps along the ray, through the shadow map, see Parameters::scatteringSteps; of the spot lights only so far
 };
-Scattering scatteringOf(const LightMask& mask);
-void setScattering(LightMask& mask, Scattering scattering);
 
+// How the lights of one kind are drawn. The names of the shaders are paths: absolute, or from the folder of the shaders of
+// the pass. The sets they get: 0 - the scene, 1 - the G-buffer, 2 - the light, see Light::bindings.
+struct LightShaders {
+    utils::ShaderNames drawing{};   // the fragment one writes by writeLight of deferredGraphics/shaders/__methods__/lightOutput.glsl
+    // what it can do with the air, off is among them always: the fragment one gets the way as the constant 0
+    std::vector<Scattering> scatterings{ Scattering::off };
+};
+
+struct LightProperties {
+    bool enableShadow{ false };     // is looked at as the light is bound to the graphics
+    Scattering scattering{ Scattering::off };
+};
+
+// The application adds lights of its own as heirs of this class: with shaders of their own, see shaders().
 class Light : public SceneElement {
-protected:
-    LightMask mask{};
+private:
+    LightProperties lightProperties{};
 
 public:
-    Light(LightMask lightMask);
+    LightProperties& properties() { return lightProperties; }
+    const LightProperties& properties() const { return lightProperties; }
 
-    LightMask& lightMask();
-    const LightMask& lightMask() const;
+    // There is one description for all the lights of a kind, and it stays where it is as long as the graphics: the pipelines
+    // are made and found by it.
+    virtual const LightShaders& shaders() const = 0;
 
     virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
     // after create: the set has it too, a light without shadows is given an empty one

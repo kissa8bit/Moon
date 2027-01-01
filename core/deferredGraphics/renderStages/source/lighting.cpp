@@ -27,40 +27,12 @@ void Graphics::Lighting::createDescriptors(VkDevice device) {
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
-void Graphics::Lighting::create(VkDevice device, const utils::RenderPass& renderPass) {
-    {
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
-            {utils::ShaderType::Fragment, "spotLightingPass/spotLightingCircleFrag.spv"}
-        };
-        createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::off, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::simple, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::spotCircle, interfaces::Scattering::traced, shaderNames, device, renderPass);
-    }
-    {
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "spotLightingPass/spotLightingVert.spv"},
-            {utils::ShaderType::Fragment, "spotLightingPass/spotLightingSquareFrag.spv"}
-        };
-        createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::off, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::simple, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::spotSquare, interfaces::Scattering::traced, shaderNames, device, renderPass);
-    }
-    {
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "pointLightingPass/pointLightingVert.spv"},
-            {utils::ShaderType::Fragment, "pointLightingPass/pointLightingFrag.spv"}
-        };
-        createPipeline(interfaces::LightType::pointLight, interfaces::Scattering::off, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::pointLight, interfaces::Scattering::simple, shaderNames, device, renderPass);
-    }
-    {
-        const utils::ShaderNames shaderNames = {
-            {utils::ShaderType::Vertex, "directionalLightingPass/directionalLightingVert.spv"},
-            {utils::ShaderType::Fragment, "directionalLightingPass/directionalLightingFrag.spv"}
-        };
-        createPipeline(interfaces::LightType::directional, interfaces::Scattering::off, shaderNames, device, renderPass);
-        createPipeline(interfaces::LightType::directional, interfaces::Scattering::simple, shaderNames, device, renderPass);
+void Graphics::Lighting::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+    for (const auto* lightSource : *lightSources) {
+        const auto& shaders = lightSource->shaders();
+        if (pipelines.count(&shaders)) continue;
+
+        for (const auto scattering : shaders.scatterings) pipelines[&shaders][scattering] = createPipeline(shaders.drawing, scattering, device, renderPass);
     }
 }
 
@@ -76,13 +48,13 @@ void Graphics::Lighting::update(const utils::AttachmentsDatabase& aDatabase)
     }
 }
 
-const utils::Pipeline& Graphics::Lighting::pipelineOf(const interfaces::LightMask& mask) const {
-    const auto& ofScattering = pipelines.at(interfaces::scatteringOf(mask));
-    const auto found = ofScattering.find(mask.type());
-    if (found != ofScattering.end()) return found->second;
+const utils::Pipeline& Graphics::Lighting::pipelineOf(const interfaces::Light& light) const {
+    const auto& ofKind = pipelines.at(&light.shaders());
+    const auto found = ofKind.find(light.properties().scattering);
+    if (found != ofKind.end()) return found->second;
 
-    std::cerr << "[ Lighting::pipelineOf ] the lights of this type have no such scattering, going without it" << std::endl;
-    return pipelines.at(interfaces::Scattering::off).at(mask.type());
+    std::cerr << "[ Lighting::pipelineOf ] the lights of this kind have no such scattering, going without it" << std::endl;
+    return ofKind.at(interfaces::Scattering::off);
 }
 
 void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) const
@@ -92,7 +64,7 @@ void Graphics::Lighting::render(const utils::FrameCommandBuffer& commandBuffer) 
     for(const auto& lightSource: *lightSources){
         if (!lightSource) continue;
 
-        const auto& pipeline = pipelineOf(lightSource->lightMask());
+        const auto& pipeline = pipelineOf(*lightSource);
         pipeline.bind(commandBuffer);
         pipeline.pushConstants(commandBuffer, parameters.scatteringSteps);
         pipeline.bindDescriptorSets(commandBuffer, {

@@ -1,12 +1,13 @@
 #include "directionalLight.h"
 
-#include <utils/operations.h>
+#include "lightShaders.h"
 
 namespace moon::implementations {
 
-DirectionalLight::DirectionalLight()
-    : TexturedLight(interfaces::LightMask(interfaces::LightType::directional))
-{}
+const interfaces::LightShaders& DirectionalLight::shaders() const {
+    static const auto shaders = lightShaders("directional", "directional", { interfaces::Scattering::off, interfaces::Scattering::simple });
+    return shaders;
+}
 
 void DirectionalLight::setEnable(bool enable) { enabled = enable; }
 bool DirectionalLight::isEnable() const { return enabled; }

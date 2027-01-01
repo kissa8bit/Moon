@@ -4,8 +4,8 @@
 #include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
 #include "../../../workflows/shaders/__methods__/medium.glsl"
 
-#include "../__methods__/lightOutput.glsl"
-#include "spotLightingBase.glsl"
+#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
+#include "spot.glsl"
 
 layout(location = 0) in vec4 eyePosition;
 
@@ -41,8 +41,8 @@ void main() {
 
     vec4 surface = color;
     if (!outlining) {
-        surface = calcLight(worldPos, decodeSphericalNormal(normal.xy), normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE);
+        surface = calcLight(worldPos, decodeSphericalNormal(normal.xy), normal.b, color, eyePosition, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_CIRCLE);
         surface.rgb *= throughMedium(medium, eye, ray, way);
     }
-    writeLight(surface, calcLightAir(medium, eye, ray, way, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_SQUARE));
+    writeLight(surface, calcLightAir(medium, eye, ray, way, shadowMap, lightTexture, SPOT_LIGHTING_TYPE_CIRCLE));
 }

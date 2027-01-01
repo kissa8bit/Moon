@@ -44,12 +44,12 @@ DirectionalLight& DirectionalLight::setDrop(float drop) {
 }
 
 DirectionalLight& DirectionalLight::setEnableShadow(bool enable) {
-    m_light.lightMask().set(interfaces::LightProperty::enableShadow, enable);
+    m_light.properties().enableShadow = enable;
     return *this;
 }
 
 DirectionalLight& DirectionalLight::setScattering(interfaces::Scattering scattering) {
-    interfaces::setScattering(m_light.lightMask(), scattering);
+    m_light.properties().scattering = scattering;
     return *this;
 }
 
@@ -71,13 +71,13 @@ DirectionalLight& DirectionalLight::setFar(float far) {
 math::vec4 DirectionalLight::getColor() const    { return m_light.buffer().color; }
 float      DirectionalLight::getPower() const    { return m_light.buffer().props.powerFactor; }
 float      DirectionalLight::getDrop() const     { return m_light.buffer().props.dropFactor; }
-interfaces::Scattering DirectionalLight::getScattering() const { return interfaces::scatteringOf(m_light.lightMask()); }
+interfaces::Scattering DirectionalLight::getScattering() const { return m_light.properties().scattering; }
 float      DirectionalLight::getWidth() const    { return m_width; }
 float      DirectionalLight::getHeight() const   { return m_height; }
 float      DirectionalLight::getFar() const      { return m_far; }
 
 bool DirectionalLight::getEnableShadow() const {
-    return m_light.lightMask().property().has(interfaces::LightProperty::enableShadow);
+    return m_light.properties().enableShadow;
 }
 
 } // moon::entities

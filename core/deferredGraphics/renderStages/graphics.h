@@ -110,23 +110,24 @@ private:
         LayerIndex layerIndex{ 0 };
         const interfaces::Lights* lightSources{ nullptr };
 
-        using LightPipelines = std::unordered_map<interfaces::LightType, utils::Pipeline, interfaces::LightType::Hasher>;
-
-        std::unordered_map<interfaces::Scattering, LightPipelines> pipelines;
+        // of the kinds of the lights it has met, for each way of theirs to scatter in the air
+        std::unordered_map<const interfaces::LightShaders*, std::unordered_map<interfaces::Scattering, utils::Pipeline>> pipelines;
         utils::PassDescriptorSets descriptorSets;   // set 1, the G-buffer; set 2 is that of the light
 
         Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources);
         bool separateAir() const;
         // of the passes which only add the light: not the bloom, see lightingPipelines.cpp
         std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments() const;
-        void createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
-
-        const utils::Pipeline& pipelineOf(const interfaces::LightMask& mask) const;
 
         void createDescriptors(VkDevice device);
-        void create(VkDevice device, const utils::RenderPass& renderPass);
+        // of the kinds of the lights in the list, those not made yet
+        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
         void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
+
+    private:
+        utils::Pipeline createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, VkDevice device, const utils::RenderPass& renderPass) const;
+        const utils::Pipeline& pipelineOf(const interfaces::Light& light) const;
     } lighting;
 
     struct AmbientLighting {
@@ -166,7 +167,7 @@ public:
 
     void create(utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
-    // the pipelines of the new objects
+    // the pipelines of the new objects and lights
     void updateScene() override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

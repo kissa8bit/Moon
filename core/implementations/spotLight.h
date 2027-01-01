@@ -28,6 +28,8 @@ public:
 
     SpotLight(Type type);
 
+    const interfaces::LightShaders& shaders() const override;
+
     void setTransformation(const math::mat4& transformation);
     math::box worldBoundingBox() const override;
     bool isVisible(const math::box& worldBox) const override;

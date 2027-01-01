@@ -21,7 +21,7 @@ struct DirectionalLightData {
 
 class DirectionalLight : public TexturedLight<DirectionalLightData> {
 public:
-    DirectionalLight();
+    const interfaces::LightShaders& shaders() const override;
 
     void setEnable(bool enable);
     bool isEnable() const;

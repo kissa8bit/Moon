@@ -68,8 +68,6 @@ void Graphics::createDescriptors() {
 }
 
 void Graphics::createPipelines() {
-    lighting.create(device, renderPass);
-
     const utils::ShaderNames ambientLightingShaderNames = {
         {utils::ShaderType::Vertex, "ambientLightingPass/ambientLightingVert.spv"},
         {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
@@ -94,6 +92,7 @@ void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
 void Graphics::updateScene() {
     base.createPipelines(device, renderPass);
     outlining.createPipelines(device, renderPass);
+    lighting.createPipelines(device, renderPass);
 }
 
 void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {

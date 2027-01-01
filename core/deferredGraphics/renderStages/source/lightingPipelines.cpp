@@ -19,13 +19,13 @@ std::vector<VkPipelineColorBlendAttachmentState> Graphics::Lighting::colorBlendA
     return attachments;
 }
 
-void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::Scattering scattering, const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+utils::Pipeline Graphics::Lighting::createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, VkDevice device, const utils::RenderPass& renderPass) const {
     const uint32_t constants[] = { static_cast<uint32_t>(scattering), separateAir() };
     const VkSpecializationMapEntry specializationMapEntries[] = { { 0, 0, sizeof(uint32_t) }, { 1, sizeof(uint32_t), sizeof(uint32_t) } };
     const VkSpecializationInfo specializationInfo{ 2, specializationMapEntries, sizeof(constants), constants };
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
+    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaderNames.at(utils::ShaderType::Vertex));
+    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaderNames.at(utils::ShaderType::Fragment), specializationInfo);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
     VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
@@ -67,7 +67,7 @@ void Graphics::Lighting::createPipeline(interfaces::LightType type, interfaces::
         pipelineInfo.back().subpass = 1;
         pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipelines[scattering][type] = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
 }
 
 }

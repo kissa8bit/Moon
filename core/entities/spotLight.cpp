@@ -50,17 +50,17 @@ float SpotLight::getInnerFraction(){ SpotLightGetter(innerFraction, 0.0f) }
 float SpotLight::getExponent()     { SpotLightGetter(exponent,      4.0f) }
 
 SpotLight& SpotLight::setEnableShadow(bool enable) {
-	m_light.lightMask().set(interfaces::LightProperty::enableShadow, enable);
+	m_light.properties().enableShadow = enable;
 	return *this;
 }
 
 SpotLight& SpotLight::setScattering(interfaces::Scattering scattering) {
-	interfaces::setScattering(m_light.lightMask(), scattering);
+	m_light.properties().scattering = scattering;
 	return *this;
 }
 
-bool SpotLight::getEnableShadow()     { return m_light.lightMask().property().has(interfaces::LightProperty::enableShadow); }
-interfaces::Scattering SpotLight::getScattering() { return interfaces::scatteringOf(m_light.lightMask()); }
+bool SpotLight::getEnableShadow()     { return m_light.properties().enableShadow; }
+interfaces::Scattering SpotLight::getScattering() { return m_light.properties().scattering; }
 
 SpotLight& SpotLight::setFov(float fov) {
 	m_fov = fov;

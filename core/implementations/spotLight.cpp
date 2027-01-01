@@ -1,28 +1,18 @@
 #include "spotLight.h"
 
+#include "lightShaders.h"
+
 namespace moon::implementations {
 
-interfaces::LightType toLightType(SpotLight::Type type)
-{
-    moon::interfaces::LightType res{};
-    switch (type)
-    {
-    case SpotLight::Type::circle:
-        res = moon::interfaces::LightType::spotCircle;
-        break;
-    case SpotLight::Type::square:
-        res = moon::interfaces::LightType::spotSquare;
-        break;
-    default:
-        CHECK_M(false, "unknown SpotLight::Type");
-        break;
-    }
-    return res;
-}
+using interfaces::Scattering;
 
-SpotLight::SpotLight(Type type)
-    : TexturedLight(interfaces::LightMask(toLightType(type)))
-{}
+SpotLight::SpotLight(Type type) : type(type) {}
+
+const interfaces::LightShaders& SpotLight::shaders() const {
+    static const auto round = lightShaders("spot", "spot.circle", { Scattering::off, Scattering::simple, Scattering::traced });
+    static const auto squared = lightShaders("spot", "spot.square", { Scattering::off, Scattering::simple, Scattering::traced });
+    return type == Type::circle ? round : squared;
+}
 
 void SpotLight::render(const utils::FrameCommandBuffer& commandBuffer) const {
     commandBuffer.draw(18);

@@ -100,7 +100,7 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
 
     renderPass.begin(commandBuffer, framebuffers);
 
-    if (const auto lightProps = lightSource->lightMask().property(); parameters.enable && lightProps.has(interfaces::LightProperty::enableShadow))
+    if (parameters.enable && lightSource->properties().enableShadow)
     {
         const utils::Pipeline* boundPipeline = nullptr;
         for (const auto& object : *shadow.objects) {

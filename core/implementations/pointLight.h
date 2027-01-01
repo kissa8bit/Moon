@@ -20,8 +20,7 @@ struct PointLightData {
 
 class PointLight : public TexturedLight<PointLightData> {
 public:
-    PointLight();
-
+    const interfaces::LightShaders& shaders() const override;
     void setTransformation(const math::mat4& transformation);
 
 private:
