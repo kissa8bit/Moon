@@ -132,7 +132,7 @@ void testCuda::create()
     graphics = std::make_shared<moon::rayTracingGraphics::RayTracingGraphics>(
         std::filesystem::path(MOON_BUILD_PATH) / "spv/rayTracingGraphics",
         std::filesystem::path(MOON_BUILD_PATH) / "spv/workflows",
-        VkExtent2D{ window.sizes()[0],window.sizes()[1] });
+        moon::utils::Extent{ window.sizes()[0],window.sizes()[1] });
 
     app.setGraphics(graphics.get());
     graphics->reset();

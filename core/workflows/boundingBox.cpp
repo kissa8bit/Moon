@@ -22,9 +22,9 @@ void BoundingBoxGraphics::createAttachments(const utils::PhysicalDevice& physica
 void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass){
     const utils::Bindings bindings = { { utils::Binding::texture, utils::Binding::fragment } };
 
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
-    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
         .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), bindings })
         .set(utils::PushConstants{ sizeof(BoxConstants) })
@@ -45,7 +45,7 @@ void BoundingBoxGraphics::create(const utils::PhysicalDevice& physicalDevice, ut
 }
 
 void BoundingBoxGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
         box.descriptorSets.write(i, { aDatabase.resource(parameters.in.depth, i, parameters.in.defaultDepthTexture) });
     }
 }

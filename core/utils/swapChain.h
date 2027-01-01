@@ -21,7 +21,7 @@ private:
     };
 
     const PhysicalDevice* device{ nullptr };
-    utils::vkDefault::ImageInfo imageInfo;
+    utils::ImageInfo imageInfo;
     VkFormat imageFormat{ VK_FORMAT_UNDEFINED };
 
     utils::vkDefault::Surface surface;
@@ -39,7 +39,7 @@ public:
     static constexpr uint32_t autoImageCount = 0;
 
     // imageCount is a wish: it is held between the least and the most the surface allows, and the driver
-    // may make more still. info().Count says how many there are.
+    // may make more still. info().count says how many there are.
     // The surface of the window is made with the first reset, or the first one after release.
     void reset(const Instance& instance, const PhysicalDevice* device, Window* window, uint32_t imageCount = autoImageCount);
     WindowResult present(const Semaphore& waitSemaphore, ImageIndex imageIndex);
@@ -48,7 +48,7 @@ public:
 
     const VkImageView& imageView(ImageIndex imageIndex) const;
 
-    utils::vkDefault::ImageInfo info() const;
+    utils::ImageInfo info() const;
     VkFormat format() const;
 
     // There is no image if the result is outdated.

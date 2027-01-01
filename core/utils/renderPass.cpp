@@ -27,7 +27,7 @@ VkAttachmentDescription description(VkFormat format, bool stored = true, VkImage
 Framebuffers::Framebuffers(const Device& device, const RenderPass& renderPass, const std::vector<const Attachments*>& images) {
     CHECK_M(!images.empty(), std::string("[ Framebuffers::Framebuffers ] there are no images"));
 
-    extent = images.front()->info().Extent;
+    extent = images.front()->info().extent;
     for (const auto* image : images) {
         clearValues.push_back(image->clearValue());
     }
@@ -42,9 +42,9 @@ Framebuffers::Framebuffers(const Device& device, const RenderPass& renderPass, c
 }
 
 Framebuffers::Framebuffers(const Device& device, const RenderPass& renderPass, const SwapChain& swapChain)
-    : clearValues(1), extent(swapChain.info().Extent)
+    : clearValues(1), extent(swapChain.info().extent)
 {
-    for (uint32_t i = 0; i < swapChain.info().Count; i++) {
+    for (uint32_t i = 0; i < swapChain.info().count; i++) {
         add(device, renderPass, { swapChain.imageView(ImageIndex(i)) });
     }
 }
@@ -61,7 +61,7 @@ void Framebuffers::add(const Device& device, VkRenderPass renderPass, const std:
     framebuffers.emplace_back(device, framebufferInfo);
 }
 
-const VkExtent2D& Framebuffers::getExtent() const {
+const Extent& Framebuffers::getExtent() const {
     return extent;
 }
 
@@ -193,7 +193,7 @@ void RenderPass::begin(const CommandBuffer& commandBuffer, const Framebuffers& f
         renderPassInfo.renderPass = renderPass;
         renderPassInfo.framebuffer = framebuffers.framebuffers.at(index);
         renderPassInfo.renderArea.offset = {0,0};
-        renderPassInfo.renderArea.extent = framebuffers.extent;
+        renderPassInfo.renderArea.extent = { framebuffers.extent.width, framebuffers.extent.height };
         renderPassInfo.clearValueCount = static_cast<uint32_t>(framebuffers.clearValues.size());
         renderPassInfo.pClearValues = framebuffers.clearValues.data();
     vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);

@@ -33,9 +33,9 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, co
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
-    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
         .set(utils::Constants{ { 0, layersCount } })
         .set(utils::SetLayouts{ bindings })
@@ -59,7 +59,7 @@ void LayersCombiner::updateDescriptors(
     const utils::AttachmentsDatabase& aDatabase) {
     if (parameters.overlay) parameters.overlay->updateDescriptors(aDatabase);
 
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++)
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++)
     {
         utils::ShaderResources colors, blooms;
         for (LayerIndex index{ 0 }; index < parameters.layersCount; index++) {

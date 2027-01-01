@@ -4,7 +4,7 @@
 
 namespace moon::utils {
 
-DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo) :
+DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::ImageInfo& imageInfo) :
     map(device,
         imageInfo,
         ImageDescription()
@@ -16,7 +16,7 @@ DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool,
     const VkImageSubresourceRange range{ VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
 
     commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
-        for (uint32_t i = 0; i < imageInfo.Count; i++) {
+        for (uint32_t i = 0; i < imageInfo.count; i++) {
             commandBuffer.transition({ { map.image(i), ImageState::unknown, ImageState::copyTarget, true } });
             vkCmdClearDepthStencilImage(commandBuffer, map.image(i),
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearValue, 1, &range);

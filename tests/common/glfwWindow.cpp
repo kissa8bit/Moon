@@ -70,10 +70,10 @@ math::vec2d GlfwWindow::mousePose() const {
 	return { x,y };
 }
 
-utils::Window::FramebufferSize GlfwWindow::getFramebufferSize() const {
+utils::Extent GlfwWindow::getFramebufferSize() const {
     int width = 0, height = 0;
     glfwGetFramebufferSize(window, &width, &height);
-    return utils::Window::FramebufferSize{ static_cast<uint32_t>(width) , static_cast<uint32_t>(height) };
+    return utils::Extent{ static_cast<uint32_t>(width) , static_cast<uint32_t>(height) };
 }
 
 VkResult GlfwWindow::createSurface(VkInstance instance, VkSurfaceKHR* surface) const {

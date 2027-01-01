@@ -4,17 +4,14 @@
 #include <vulkan.h>
 #include <vector>
 
+#include "imageInfo.h"
+
 namespace moon::utils {
 
 class Window {
 public:
-	struct FramebufferSize {
-		uint32_t width{};
-		uint32_t height{};
-	};
-
 	virtual ~Window() = default;
-	virtual FramebufferSize getFramebufferSize() const = 0;
+	virtual Extent getFramebufferSize() const = 0;
 	virtual VkResult createSurface(VkInstance instance, VkSurfaceKHR* surface) const = 0;
 	virtual std::vector<const char*> getExtensions() const = 0;
 };

@@ -18,11 +18,11 @@ void Graphics::Base::createDescriptors(const utils::Device& device) {
         { utils::Binding::texture, utils::Binding::fragment }
     };
 
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 }
 
 void Graphics::Base::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
-    const utils::RenderTarget target{ &renderPass, parameters.imageInfo.Extent };
+    const utils::RenderTarget target{ &renderPass, parameters.imageInfo.extent };
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->drawing.empty() || pipelines.count(shaders)) continue;
@@ -47,7 +47,7 @@ utils::PipelineDescription Graphics::Base::describe(const interfaces::ObjectShad
 
 void Graphics::Base::update(const utils::AttachmentsDatabase& aDatabase)
 {
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
 		const bool needPrevLayer = layerIndex > LayerIndex(0);
         const auto depthId = needPrevLayer ? layerPrefix(layerIndex - 1) + parameters.out.depth : utils::AttachmentName("");
         const auto colorId = needPrevLayer ? layerPrefix(layerIndex - 1) + parameters.out.color : utils::AttachmentName("");

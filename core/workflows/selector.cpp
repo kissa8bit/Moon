@@ -10,7 +10,7 @@ void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, 
         { utils::Binding::texture, utils::Binding::compute },
         { utils::Binding::texture, utils::Binding::compute }
     };
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
     pipeline = utils::Pipeline(device, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
@@ -28,7 +28,7 @@ void SelectorGraphics::create(const utils::PhysicalDevice& physicalDevice, utils
 void SelectorGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
     if (!cursor || !*cursor) return;
 
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
         selector.descriptorSets.write(i, {
             (*cursor)->resource(),
             aDatabase.resource(parameters.in.normal, i),

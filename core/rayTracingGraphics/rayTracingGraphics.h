@@ -32,15 +32,15 @@ private:
         moon::utils::Attachments device;
 
         ImageResource() = default;
-        ImageResource(const std::string& id, const moon::utils::PhysicalDevice& phDevice, const moon::utils::vkDefault::ImageInfo& imageInfo);
+        ImageResource(const std::string& id, const moon::utils::PhysicalDevice& phDevice, const moon::utils::ImageInfo& imageInfo);
         ImageResource(const ImageResource&) = delete;
         ImageResource& operator=(const ImageResource&) = delete;
         ImageResource(ImageResource&&) noexcept;
         ImageResource& operator=(ImageResource&&) noexcept;
         void swap(ImageResource&) noexcept;
 
-        void moveFromHostToHostDevice(VkExtent2D extent);
-        void copyToDevice(const utils::FrameCommandBuffer& commandBuffer, VkExtent2D extent);
+        void moveFromHostToHostDevice(moon::utils::Extent extent);
+        void copyToDevice(const utils::FrameCommandBuffer& commandBuffer, moon::utils::Extent extent);
     };
 
     ImageResource color;
@@ -55,7 +55,7 @@ private:
 
     std::filesystem::path shadersPath;
     std::filesystem::path workflowsShadersPath;
-    VkExtent2D extent;
+    moon::utils::Extent extent;
 
     moon::utils::AttachmentsDatabase    aDatabase;
 
@@ -74,7 +74,7 @@ private:
     void drawInWindow(const utils::FrameCommandBuffer& commandBuffer) const override;
 
 public:
-    RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent);
+    RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, moon::utils::Extent extent);
     ~RayTracingGraphics() override;
 
     void reset() override;
@@ -82,7 +82,7 @@ public:
     void setEnableBoundingBox(bool enable);
     void setEnableBloom(bool enable);
     void setBlitFactor(const float& blitFactor);
-    void setExtent(VkExtent2D extent);
+    void setExtent(moon::utils::Extent extent);
 
     void setCamera(cuda::rayTracing::Devicep<cuda::rayTracing::Camera>* cam);
     void bind(cuda::rayTracing::Object* obj);

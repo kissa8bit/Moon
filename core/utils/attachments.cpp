@@ -76,7 +76,7 @@ void Attachments::swap(Attachments& other) noexcept {
     std::swap(imageClearValue, other.imageClearValue);
 }
 
-Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::vkDefault::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
+Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
     : imageInfo(imageInfo), imageFormat(toVulkan(description.format, physicalDevice))
 {
     const bool isDepth = description.format == Format::depth || description.format == Format::depthStencil;
@@ -88,11 +88,11 @@ Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::vkDe
     }
 
     const auto& device = physicalDevice.device();
-    const VkExtent3D extent{ imageInfo.Extent.width, imageInfo.Extent.height, 1 };
+    const VkExtent3D extent{ imageInfo.extent.width, imageInfo.extent.height, 1 };
     const auto usage = toVulkan(description.uses, isDepth);
     const auto aspect = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
 
-    instances.resize(imageInfo.Count);
+    instances.resize(imageInfo.count);
     for (size_t i = 0; i < instances.size(); i++) {
         auto& [image, imageView] = instances[i];
         image = utils::vkDefault::Image(physicalDevice, device, 0, extent, 1, 1, imageFormat, VK_IMAGE_LAYOUT_UNDEFINED, usage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, spare && i < spare->size() ? &spare->at(i) : nullptr);

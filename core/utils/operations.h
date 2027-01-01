@@ -188,7 +188,7 @@ namespace swapChain {
     VkCompositeAlphaFlagBitsKHR queryingCompositeAlpha(
             const VkSurfaceCapabilitiesKHR&             capabilities);
 
-    VkExtent2D queryingExtent(
+    Extent queryingExtent(
             Window*                                     window,
             const VkSurfaceCapabilitiesKHR&             capabilities);
 }

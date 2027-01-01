@@ -34,7 +34,7 @@ void GraphicsManager::reset(utils::Window* window){
     commandBuffers = commandPool.allocate();
 
     imageDrawn.clear();
-    for (uint32_t i = 0; i < swapChain.info().Count; i++) {
+    for (uint32_t i = 0; i < swapChain.info().count; i++) {
         imageDrawn.emplace_back(device.device());
     }
     imageAvailable.clear();

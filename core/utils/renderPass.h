@@ -20,7 +20,7 @@ class Framebuffers {
 private:
     vkDefault::Framebuffers framebuffers;
     std::vector<VkClearValue> clearValues;
-    VkExtent2D extent{ 0, 0 };
+    Extent extent;
 
     void add(const Device& device, VkRenderPass renderPass, const std::vector<VkImageView>& views);
 
@@ -33,7 +33,7 @@ public:
     // the images of the window
     Framebuffers(const Device& device, const RenderPass& renderPass, const SwapChain& swapChain);
 
-    const VkExtent2D& getExtent() const;
+    const Extent& getExtent() const;
 };
 
 // What kind of images a pass draws into, how they are cleared and kept, and what it waits for. The images themselves are
@@ -85,7 +85,7 @@ public:
 // What pipelines are made for: the pass they draw in, the size of its images and which of its subpasses it is.
 struct RenderTarget {
     const RenderPass* renderPass{ nullptr };
-    VkExtent2D extent{ 0, 0 };
+    Extent extent;
     uint32_t subpass{ 0 };
 };
 

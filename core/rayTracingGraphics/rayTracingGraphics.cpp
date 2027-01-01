@@ -10,7 +10,7 @@
 
 namespace moon::rayTracingGraphics {
 
-RayTracingGraphics::RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, VkExtent2D extent)
+RayTracingGraphics::RayTracingGraphics(const std::filesystem::path& shadersPath, const std::filesystem::path& workflowsShadersPath, moon::utils::Extent extent)
     : shadersPath(shadersPath), workflowsShadersPath(workflowsShadersPath), extent(extent) {
     setExtent(extent);
 }
@@ -19,10 +19,10 @@ RayTracingGraphics::~RayTracingGraphics() {
     detach();
 }
 
-RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const moon::utils::PhysicalDevice& phDevice, const moon::utils::vkDefault::ImageInfo& imageInfo){
+RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const moon::utils::PhysicalDevice& phDevice, const moon::utils::ImageInfo& imageInfo){
     this->id = id;
 
-    host.resize(imageInfo.Extent.width * imageInfo.Extent.height);
+    host.resize(imageInfo.extent.width * imageInfo.extent.height);
 
     hostDevice = utils::Buffer(phDevice, sizeof(uint32_t) * host.size(), utils::Buffer::copySource, utils::Buffer::Place::host);
 
@@ -50,11 +50,11 @@ void RayTracingGraphics::ImageResource::swap(ImageResource& other) noexcept {
     std::swap(device, other.device);
 }
 
-void RayTracingGraphics::ImageResource::moveFromHostToHostDevice(VkExtent2D extent){
+void RayTracingGraphics::ImageResource::moveFromHostToHostDevice(moon::utils::Extent extent){
     hostDevice.copy(host.data());
 }
 
-void RayTracingGraphics::ImageResource::copyToDevice(const utils::FrameCommandBuffer& commandBuffer, VkExtent2D extent){
+void RayTracingGraphics::ImageResource::copyToDevice(const utils::FrameCommandBuffer& commandBuffer, moon::utils::Extent extent){
     const auto imageIndex = commandBuffer.resourceIndex().get();
     commandBuffer.transition({ { device.image(imageIndex), utils::ImageState::unknown, utils::ImageState::copyTarget } });
     moon::utils::texture::copy(commandBuffer, hostDevice, device.image(imageIndex), {extent.width, extent.height, 1}, 1);
@@ -74,7 +74,7 @@ void RayTracingGraphics::reset()
     emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
-    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, extent };
+    moon::utils::ImageInfo imageInfo{ link.resourceCount, extent };
 
     color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
@@ -176,7 +176,7 @@ void RayTracingGraphics::setBlitFactor(const float& blitFactor){
     (void)blitFactor;
 }
 
-void RayTracingGraphics::setExtent(VkExtent2D extent){
+void RayTracingGraphics::setExtent(moon::utils::Extent extent){
     this->extent = extent;
     rayTracer.setExtent(extent.width, extent.height);
 }

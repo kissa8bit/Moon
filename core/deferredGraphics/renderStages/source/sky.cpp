@@ -14,7 +14,7 @@ void Graphics::Sky::createPipelines(const utils::Device& device, const utils::Re
 
 utils::Pipeline Graphics::Sky::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
     // it is seen from inside
-    return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.Extent, 1 }, utils::PipelineDescription()
+    return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.extent, 1 }, utils::PipelineDescription()
         .set(utils::Shaders{ parent.parameters.shadersPath, shaders.sky })
         .set(utils::Constants{ { 1, parent.separateAir() } })
         .set(shaders.allBindings({ interfaces::SceneSets::bindings(), parent.descriptorSets.layout().bindings }))

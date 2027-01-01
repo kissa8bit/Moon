@@ -14,7 +14,7 @@ namespace moon::interfaces {
 // what every workflow is told, each adds its own to it
 struct WorkflowParameters {
     bool enable{ false };
-    utils::vkDefault::ImageInfo imageInfo;
+    utils::ImageInfo imageInfo;
     std::filesystem::path shadersPath;
 };
 

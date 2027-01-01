@@ -42,7 +42,7 @@ VkPipelineInputAssemblyStateCreateInfo vkDefault::inputAssembly(){
     return inputAssembly;
 }
 
-VkViewport vkDefault::viewport(VkOffset2D offset, VkExtent2D extent){
+VkViewport vkDefault::viewport(VkOffset2D offset, Extent extent){
     VkViewport viewport{};
         viewport.x = static_cast<float>(offset.x);
         viewport.y = static_cast<float>(offset.y);
@@ -53,10 +53,10 @@ VkViewport vkDefault::viewport(VkOffset2D offset, VkExtent2D extent){
     return viewport;
 }
 
-VkRect2D vkDefault::scissor(VkOffset2D offset, VkExtent2D extent){
+VkRect2D vkDefault::scissor(VkOffset2D offset, Extent extent){
     VkRect2D scissor{};
         scissor.offset = offset;
-        scissor.extent = extent;
+        scissor.extent = { extent.width, extent.height };
     return scissor;
 }
 
@@ -803,18 +803,17 @@ vkDefault::Buffer::operator const VkDeviceMemory* () const {
 VKDEFAULT_MAKE_SWAP(Buffer)
 VKDEFAULT_MAKE_DESCRIPTOR(Buffer, VkBuffer)
 
-VkResult vkDefault::SwapchainKHR::reset(const VkDevice& logical, const utils::vkDefault::ImageInfo& info, const utils::swapChain::SupportDetails& supportDetails, const std::vector<uint32_t>& queueFamilyIndices, VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat) {
+VkResult vkDefault::SwapchainKHR::reset(const VkDevice& logical, const utils::ImageInfo& imageInfo, const utils::swapChain::SupportDetails& supportDetails, const std::vector<uint32_t>& queueFamilyIndices, VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat) {
     if (descriptor) vkDestroySwapchainKHR(device, release(descriptor), nullptr);
     device = logical;
-    imageInfo = info;
 
     VkSwapchainCreateInfoKHR createInfo {};
         createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
         createInfo.surface = surface;
-        createInfo.minImageCount = imageInfo.Count;
+        createInfo.minImageCount = imageInfo.count;
         createInfo.imageFormat = surfaceFormat.format;
         createInfo.imageColorSpace = surfaceFormat.colorSpace;
-        createInfo.imageExtent = imageInfo.Extent;
+        createInfo.imageExtent = { imageInfo.extent.width, imageInfo.extent.height };
         createInfo.imageArrayLayers = 1;
         createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         createInfo.imageSharingMode = queueFamilyIndices.size() > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE;

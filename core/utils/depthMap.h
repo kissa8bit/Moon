@@ -14,7 +14,7 @@ private:
 
 public:
     DepthMap() = default;
-    DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo);
+    DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::ImageInfo& imageInfo);
 
     const utils::Attachments& attachments() const;
 };

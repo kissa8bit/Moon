@@ -19,7 +19,7 @@ class BoundingBoxGraphics
 {
 private:
     VkDevice                                    device{VK_NULL_HANDLE};
-    moon::utils::vkDefault::ImageInfo           image;
+    moon::utils::ImageInfo                      image;
 
     std::filesystem::path                       vertShaderPath;
     std::filesystem::path                       fragShaderPath;
@@ -47,7 +47,7 @@ private:
 public:
     BoundingBoxGraphics() = default;
 
-    void create(const utils::PhysicalDevice& device, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath);
+    void create(const utils::PhysicalDevice& device, const moon::utils::ImageInfo& image, const std::filesystem::path& shadersPath);
     void update(moon::utils::ResourceIndex resourceIndex);
     void render(const moon::utils::FrameCommandBuffer& commandBuffer) const;
 

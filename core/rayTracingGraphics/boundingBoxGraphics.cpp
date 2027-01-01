@@ -27,8 +27,8 @@ void BoundingBoxGraphics::createPipeline(){
     const auto fragShader = utils::vkDefault::FragmentShaderModule(device, fragShaderPath);
     const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
 
-    VkViewport viewport = moon::utils::vkDefault::viewport({0,0}, image.Extent);
-    VkRect2D scissor = moon::utils::vkDefault::scissor({0,0}, image.Extent);
+    VkViewport viewport = moon::utils::vkDefault::viewport({0,0}, image.extent);
+    VkRect2D scissor = moon::utils::vkDefault::scissor({0,0}, image.extent);
     VkPipelineViewportStateCreateInfo viewportState = moon::utils::vkDefault::viewportState(&viewport, &scissor);
     VkPipelineInputAssemblyStateCreateInfo inputAssembly = moon::utils::vkDefault::inputAssembly();
     VkPipelineVertexInputStateCreateInfo vertexInputInfo = moon::utils::vkDefault::vertexInputState();
@@ -75,16 +75,16 @@ void BoundingBoxGraphics::createPipeline(){
 
 
 void BoundingBoxGraphics::createDescriptors(){
-    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, image.Count);
-    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, image.Count);
+    descriptorPool = utils::vkDefault::DescriptorPool(device, { &descriptorSetLayout }, image.count);
+    descriptorSets = descriptorPool.allocateDescriptorSets(descriptorSetLayout, image.count);
 
-    for (uint32_t i = 0; i < image.Count; i++)
+    for (uint32_t i = 0; i < image.count; i++)
     {
         descriptorSetLayout.write(descriptorSets[i], { cameraBuffers[i] });
     }
 }
 
-void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath){
+void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const moon::utils::ImageInfo& image, const std::filesystem::path& shadersPath){
     if(!enable) return;
 
     device = newDevice.device();
@@ -92,7 +92,7 @@ void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const m
     vertShaderPath = shadersPath / "cudaBoundingBox/boundingBoxVert.spv";
     fragShaderPath = shadersPath / "cudaBoundingBox/boundingBoxFrag.spv";
 
-    cameraBuffers.resize(image.Count);
+    cameraBuffers.resize(image.count);
     for(auto& buffer: cameraBuffers) {
         buffer = utils::Buffer(newDevice, sizeof(CameraBuffer), utils::Buffer::uniform | utils::Buffer::copySource, utils::Buffer::Place::host);
     }

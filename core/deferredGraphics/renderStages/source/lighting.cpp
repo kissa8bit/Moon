@@ -22,7 +22,7 @@ void Graphics::Lighting::createDescriptors(const utils::Device& device) {
         { utils::Binding::depthAttachment, utils::Binding::fragment }
     };
 
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 }
 
 void Graphics::Lighting::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
@@ -36,7 +36,7 @@ void Graphics::Lighting::createPipelines(const utils::Device& device, const util
 
 void Graphics::Lighting::update(const utils::AttachmentsDatabase& aDatabase)
 {
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++){
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++){
         const auto pref = layerPrefix(layerIndex);
         descriptorSets.write(i, {
             aDatabase.resource(pref + parameters.out.normal, i),

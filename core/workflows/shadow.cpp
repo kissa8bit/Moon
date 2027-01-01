@@ -26,7 +26,7 @@ void ShadowGraphics::Shadow::createPipelines(const utils::Device& device, const 
 }
 
 utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
-    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shaders.shadow })
         .set(shaders.allBindings({ interfaces::Light::bindings() }))
         .set(utils::PushConstants{ shaders.pushConstantSize })

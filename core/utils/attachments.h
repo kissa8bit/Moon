@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "imageDescription.h"
+#include "imageInfo.h"
 #include "types.h"
 #include "vkdefault.h"
 #include "texture.h"
@@ -24,7 +25,7 @@ private:
 
     std::vector<Attachment> instances;
     utils::vkDefault::Sampler imageSampler;
-    utils::vkDefault::ImageInfo imageInfo;
+    utils::ImageInfo imageInfo;
     VkFormat imageFormat{ VK_FORMAT_UNDEFINED };
     VkClearValue imageClearValue{};
 
@@ -38,7 +39,7 @@ public:
 
     Attachments(
         const PhysicalDevice&               physicalDevice,
-        const utils::vkDefault::ImageInfo&  imageInfo,
+        const ImageInfo&                    imageInfo,
         const ImageDescription&             description,
         std::vector<SpareMemory>*           spare = nullptr);   // of each frame, see AttachmentsDatabase::memoryOf
 
@@ -47,8 +48,8 @@ public:
     const MemoryRoom& room(size_t i) const { return instances[i].image.getRoom(); }
     const VkSampler& sampler() const { return imageSampler; }
     const VkFormat& format() const { return imageFormat; }
-    const uint32_t& count() const { return imageInfo.Count; }
-    const utils::vkDefault::ImageInfo& info() const { return imageInfo; }
+    const uint32_t& count() const { return imageInfo.count; }
+    const utils::ImageInfo& info() const { return imageInfo; }
     const VkClearValue& clearValue() const { return imageClearValue; }
     ShaderResource resource(size_t i) const { return { imageView(i), sampler() }; }
 };

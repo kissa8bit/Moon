@@ -33,7 +33,7 @@ public:
     void close();
     bool& windowResized();
 
-    utils::Window::FramebufferSize getFramebufferSize() const override;
+    utils::Extent getFramebufferSize() const override;
     VkResult createSurface(VkInstance instance, VkSurfaceKHR* surface) const override;
     std::vector<const char*> getExtensions() const override;
 };

@@ -9,6 +9,7 @@
 #include <limits>
 
 #include "bindings.h"
+#include "imageInfo.h"
 #include "memory.h"
 #include "operations.h"
 #include "queueFamily.h"
@@ -16,12 +17,6 @@
 namespace moon::utils { class PhysicalDevice; }
 
 namespace moon::utils::vkDefault {
-
-// of the images there is one of for each frame
-struct ImageInfo {
-	uint32_t                Count{ 0 };
-	VkExtent2D              Extent{ 0, 0 };
-};
 
 using Paths = std::vector<std::filesystem::path>;
 
@@ -35,8 +30,8 @@ using SubpassInfos = std::vector<SubpassInfo>;
 
 VkSamplerCreateInfo sampler();
 VkPipelineVertexInputStateCreateInfo vertexInputState();
-VkViewport viewport(VkOffset2D offset, VkExtent2D extent);
-VkRect2D scissor(VkOffset2D offset, VkExtent2D extent);
+VkViewport viewport(VkOffset2D offset, Extent extent);
+VkRect2D scissor(VkOffset2D offset, Extent extent);
 VkPipelineViewportStateCreateInfo viewportState(const VkViewport* viewport, const VkRect2D* scissor);
 VkPipelineInputAssemblyStateCreateInfo inputAssembly();
 VkPipelineRasterizationStateCreateInfo rasterizationState();
@@ -389,7 +384,6 @@ public:
 
 class SwapchainKHR {
 private:
-	utils::vkDefault::ImageInfo imageInfo;
 	VkSwapchainKHR descriptor{ VK_NULL_HANDLE };
 	VkDevice device{ VK_NULL_HANDLE };
 
@@ -410,7 +404,7 @@ public:
 
 	VkResult reset(
 		const VkDevice& device,
-		const utils::vkDefault::ImageInfo& imageInfo,
+		const utils::ImageInfo& imageInfo,
 		const utils::swapChain::SupportDetails& supportDetails,
 		const std::vector<uint32_t>& queueFamilyIndices,
 		VkSurfaceKHR surface,

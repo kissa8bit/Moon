@@ -16,7 +16,7 @@ void Graphics::OutliningExtension::createPipelines(const utils::Device& device, 
 }
 
 utils::Pipeline Graphics::OutliningExtension::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
-    return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.Extent }, utils::PipelineDescription()
+    return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parent.parameters.shadersPath, shaders.outlining })
         .set(shaders.allBindings({ interfaces::SceneSets::bindings(), parent.descriptorSets.layout().bindings }))
         .set(utils::PushConstants{ shaders.pushConstantSize })

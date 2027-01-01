@@ -17,9 +17,9 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, const ut
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
-    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
         .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), bindings })
         .set(utils::Blends{ utils::Blend::replace }));
@@ -38,7 +38,7 @@ void SSLRGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::At
 }
 
 void SSLRGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
         sslr.descriptorSets.write(i, {
             aDatabase.resource(parameters.in.normal, i),
             aDatabase.resource(parameters.in.depth, i),

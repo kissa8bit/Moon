@@ -12,7 +12,7 @@ utils::Blends Graphics::Lighting::blends() const {
 
 utils::Pipeline Graphics::Lighting::createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, const utils::Device& device, const utils::RenderPass& renderPass) const {
     // of a volume the farther sides are drawn, the eye may be inside it
-    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent, 1 }, utils::PipelineDescription()
+    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent, 1 }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shaderNames })
         .set(utils::Constants{ { 0, static_cast<uint32_t>(scattering) }, { 1, separateAir() } })
         .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings, interfaces::Light::bindings() })

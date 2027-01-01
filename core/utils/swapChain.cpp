@@ -20,12 +20,12 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
     VkSurfaceFormatKHR surfaceFormat = swapChain::queryingSurfaceFormat(supportDetails.formats);
     const VkSurfaceCapabilitiesKHR& capabilities = supportDetails.capabilities;
 
-    imageInfo.Count = imageCount == autoImageCount ? swapChain::queryingSupportImageCount(*device, surface) : imageCount;
-    imageInfo.Count = std::max(imageInfo.Count, capabilities.minImageCount);
+    imageInfo.count = imageCount == autoImageCount ? swapChain::queryingSupportImageCount(*device, surface) : imageCount;
+    imageInfo.count = std::max(imageInfo.count, capabilities.minImageCount);
     if (capabilities.maxImageCount > 0) {
-        imageInfo.Count = std::min(imageInfo.Count, capabilities.maxImageCount);
+        imageInfo.count = std::min(imageInfo.count, capabilities.maxImageCount);
     }
-    imageInfo.Extent = swapChain::queryingExtent(window, capabilities);
+    imageInfo.extent = swapChain::queryingExtent(window, capabilities);
     imageFormat = surfaceFormat.format;
 
     std::vector<uint32_t> queueFamilyIndices = { 0 };
@@ -39,7 +39,7 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
         attachment.imageView = utils::vkDefault::ImageView(device->device(), attachment.image, VK_IMAGE_VIEW_TYPE_2D, surfaceFormat.format, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0, 1);
     }
     // Everything after (framebuffers, semaphores per image) goes by the images there are.
-    imageInfo.Count = static_cast<uint32_t>(attachments.size());
+    imageInfo.count = static_cast<uint32_t>(attachments.size());
 }
 
 WindowResult SwapChain::present(const Semaphore& waitSemaphore, ImageIndex imageIndex) {
@@ -67,7 +67,7 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
     return attachments[static_cast<uint32_t>(imageIndex)].imageView;
 }
 
-utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
+utils::ImageInfo SwapChain::info() const { return imageInfo;}
 
 VkFormat SwapChain::format() const { return imageFormat; }
 
@@ -83,14 +83,14 @@ WindowResult SwapChain::acquireNextImage(const Semaphore& semaphore, ImageIndex&
 std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
     device->device().waitIdle().check();
 
-    std::vector<uint32_t> buffer(imageInfo.Extent.height * imageInfo.Extent.width, 0);
+    std::vector<uint32_t> buffer(imageInfo.extent.height * imageInfo.extent.width, 0);
 
-    Buffer cache(*device, sizeof(uint32_t) * imageInfo.Extent.width * imageInfo.Extent.height, Buffer::copySource | Buffer::copyTarget, Buffer::Place::host);
+    Buffer cache(*device, sizeof(uint32_t) * imageInfo.extent.width * imageInfo.extent.height, Buffer::copySource | Buffer::copyTarget, Buffer::Place::host);
 
     const VkImage image = attachments.at(static_cast<uint32_t>(imageIndex)).image;
     CommandPool(device->device()).submitOnce([&](const CommandBuffer& commandBuffer) {
         commandBuffer.transition({ { image, ImageState::shown, ImageState::copySource } });
-        texture::copy(commandBuffer, image, cache, { imageInfo.Extent.width, imageInfo.Extent.height, 1}, 1);
+        texture::copy(commandBuffer, image, cache, { imageInfo.extent.width, imageInfo.extent.height, 1}, 1);
         commandBuffer.transition({ { image, ImageState::copySource, ImageState::shown } });
     });
 

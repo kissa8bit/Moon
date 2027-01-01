@@ -26,9 +26,9 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, const ut
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
     };
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
-    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
         .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), bindings })
         .set(utils::PushConstants{ sizeof(SSAOPushConst) })
@@ -48,7 +48,7 @@ void SSAOGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::At
 }
 
 void SSAOGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
         ssao.descriptorSets.write(i, {
             aDatabase.resource(parameters.in.normal, i),
             aDatabase.resource(parameters.in.color, i),

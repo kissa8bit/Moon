@@ -468,20 +468,17 @@ VkPresentModeKHR swapChain::queryingPresentMode(const std::vector<VkPresentModeK
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
-VkExtent2D swapChain::queryingExtent(Window* window, const VkSurfaceCapabilitiesKHR& capabilities) {
+Extent swapChain::queryingExtent(Window* window, const VkSurfaceCapabilitiesKHR& capabilities) {
     if(!CHECK_M(window, "[ swapChain::queryingExtent ] : window is nullptr")) return{};
+
+    if (const auto& [width, height] = capabilities.currentExtent; width != UINT32_MAX && height != UINT32_MAX) {
+        return { width, height };
+    }
     const auto [width, height] = window->getFramebufferSize();
-
-    VkExtent2D actualExtent;
-    if (capabilities.currentExtent.width != UINT32_MAX && capabilities.currentExtent.height != UINT32_MAX) {
-        actualExtent = capabilities.currentExtent;
-    }
-    else {
-        actualExtent.width = std::clamp(static_cast<uint32_t>(width), capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
-        actualExtent.height = std::clamp(static_cast<uint32_t>(height), capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
-    }
-
-    return actualExtent;
+    return {
+        std::clamp(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
+        std::clamp(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)
+    };
 }
 
 VkFormat image::depthStencilFormat(VkPhysicalDevice physicalDevice) {

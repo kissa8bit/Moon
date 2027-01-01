@@ -5,12 +5,12 @@ namespace moon::workflows {
 void OverlayGraphics::createDescriptors() {
     // the depth and what it reads besides
     const utils::Bindings bindings(1 + reads().size(), { utils::Binding::texture, utils::Binding::fragment });
-    descriptorSets = utils::PassDescriptorSets(device->device(), bindings, parameters->imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device->device(), bindings, parameters->imageInfo.count);
 }
 
 utils::Pipeline OverlayGraphics::createPipeline(const interfaces::ObjectShaders& shaders) const {
     // the depth of the scene is tested in the shaders
-    return utils::Pipeline(device->device(), { renderPass, parameters->imageInfo.Extent }, utils::PipelineDescription()
+    return utils::Pipeline(device->device(), { renderPass, parameters->imageInfo.extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters->shadersPath, shaders.drawing })
         .set(shaders.allBindings({ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings }))
         .set(utils::PushConstants{ shaders.pushConstantSize })
@@ -32,7 +32,7 @@ void OverlayGraphics::create(const utils::PhysicalDevice& newDevice, const utils
 }
 
 void OverlayGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
-    for (uint32_t i = 0; i < parameters->imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters->imageInfo.count; i++) {
         utils::ShaderResources resources = { aDatabase.resource(parameters->in.depth, i, parameters->in.defaultDepthTexture) };
         for (const auto& image : reads()) resources.push_back(aDatabase.resource(image, i));
         descriptorSets.write(i, resources);

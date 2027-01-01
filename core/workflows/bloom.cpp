@@ -35,7 +35,7 @@ void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, co
         { utils::Binding::storageImage, utils::Binding::compute },
         { utils::Binding::storageImage, utils::Binding::compute }
     };
-    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
+    descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.count);
 
     pipeline = utils::Pipeline(device, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shadersNames })
@@ -49,7 +49,7 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, c
         { utils::Binding::storageImage, utils::Binding::compute }
     };
 
-    const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
+    const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.count;
     descriptorSets = utils::PassDescriptorSets(device, bindings, setCount);
 
     pipeline = utils::Pipeline(device, utils::PipelineDescription()
@@ -67,8 +67,8 @@ void BloomGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::A
         .set(utils::Outside::edge);
     smaller.clear();
     for (uint32_t i = 1; i < parameters.attachmentsCount; i++) {
-        utils::vkDefault::ImageInfo info = parameters.imageInfo;
-            info.Extent = { std::max(info.Extent.width >> i, 1u), std::max(info.Extent.height >> i, 1u) };
+        utils::ImageInfo info = parameters.imageInfo;
+            info.extent = { std::max(info.extent.width >> i, 1u), std::max(info.extent.height >> i, 1u) };
         smaller.emplace_back(physicalDevice, info, description, &spare);
     }
 
@@ -93,13 +93,13 @@ void BloomGraphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabas
     image = aDatabase.get(parameters.inOut.bloom);
     color = aDatabase.get(parameters.inOut.color);
 
-    for (uint32_t i = 0; color && i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; color && i < parameters.imageInfo.count; i++) {
         threshold.descriptorSets.write(i, { color->resource(i), image->resource(i) });
     }
 
-    for (uint32_t i = 0; i < parameters.imageInfo.Count; i++) {
+    for (uint32_t i = 0; i < parameters.imageInfo.count; i++) {
         for (uint32_t l = 0; l < parameters.attachmentsCount - 1; l++) {
-            const uint32_t setIndex = l * parameters.imageInfo.Count + i;
+            const uint32_t setIndex = l * parameters.imageInfo.count + i;
             downsample.descriptorSets.write(setIndex, { level(l).resource(i), level(l + 1).resource(i) });     // reads a level, writes the next one
             upsample.descriptorSets.write(setIndex, { level(l + 1).resource(i), level(l).resource(i) });       // the other way round
         }
@@ -127,17 +127,17 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
         threshold.pipeline.bind(commandBuffer);
         threshold.pipeline.pushConstants(commandBuffer, parameters.threshold);
         threshold.pipeline.bindDescriptorSets(commandBuffer, { threshold.descriptorSets.at(commandBuffer) });
-        dispatch(commandBuffer, parameters.imageInfo.Extent.width, parameters.imageInfo.Extent.height);
+        dispatch(commandBuffer, parameters.imageInfo.extent.width, parameters.imageInfo.extent.height);
         commandBuffer.transition({ { color->image(frameNumber), utils::ImageState::written, utils::ImageState::read } });
     }
 
     // Downsample pass: the image -> level 1 -> ... -> level N-1
-    uint32_t w = parameters.imageInfo.Extent.width;
-    uint32_t h = parameters.imageInfo.Extent.height;
+    uint32_t w = parameters.imageInfo.extent.width;
+    uint32_t h = parameters.imageInfo.extent.height;
 
     downsample.pipeline.bind(commandBuffer);
     for (uint32_t level = 0; level < mipCount - 1; level++) {
-        uint32_t setIndex = level * parameters.imageInfo.Count + frameNumber;
+        uint32_t setIndex = level * parameters.imageInfo.count + frameNumber;
 
         BloomPushConst pushConst{ static_cast<float>(w), static_cast<float>(h), parameters.filterRadius, parameters.strength };
         downsample.pipeline.pushConstants(commandBuffer, pushConst);
@@ -154,10 +154,10 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     // Upsample pass: level N-1 -> level N-2 -> ... -> the image (additive)
     upsample.pipeline.bind(commandBuffer);
     for (int32_t level = static_cast<int32_t>(mipCount) - 2; level >= 0; level--) {
-        uint32_t setIndex = static_cast<uint32_t>(level) * parameters.imageInfo.Count + frameNumber;
+        uint32_t setIndex = static_cast<uint32_t>(level) * parameters.imageInfo.count + frameNumber;
 
-        uint32_t dstW = std::max(parameters.imageInfo.Extent.width >> level, 1u);
-        uint32_t dstH = std::max(parameters.imageInfo.Extent.height >> level, 1u);
+        uint32_t dstW = std::max(parameters.imageInfo.extent.width >> level, 1u);
+        uint32_t dstH = std::max(parameters.imageInfo.extent.height >> level, 1u);
 
         BloomPushConst pushConst{ 0.0f, 0.0f, parameters.filterRadius, parameters.strength };
         if (level == 0 && parameters.keepLight) {
