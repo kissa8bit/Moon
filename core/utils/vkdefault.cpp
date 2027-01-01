@@ -325,7 +325,6 @@ vkDefault::PipelineLayout::PipelineLayout(
 }
 
 vkDefault::PipelineLayout::PipelineLayout(VkDevice device, const std::vector<Bindings>& sets, uint32_t pushConstantSize) {
-    // needed only while the pipeline layout is created
     std::vector<DescriptorSetLayout> layouts;
     layouts.reserve(sets.size());
     for (const auto& bindings : sets) layouts.emplace_back(device, bindings);
@@ -334,13 +333,19 @@ vkDefault::PipelineLayout::PipelineLayout(VkDevice device, const std::vector<Bin
     if (pushConstantSize > 0) pushConstantRanges.push_back({ VK_SHADER_STAGE_ALL, 0, pushConstantSize });
 
     *this = PipelineLayout(device, std::vector<VkDescriptorSetLayout>(layouts.begin(), layouts.end()), pushConstantRanges);
+    setLayouts = std::move(layouts);
 }
 
 vkDefault::PipelineLayout::~PipelineLayout() {
     if (descriptor) vkDestroyPipelineLayout(device, release(descriptor), nullptr);
 }
 
-VKDEFAULT_MAKE_SWAP(PipelineLayout)
+void vkDefault::PipelineLayout::swap(PipelineLayout& other) noexcept {
+    std::swap(setLayouts, other.setLayouts);
+    std::swap(descriptor, other.descriptor);
+    std::swap(device, other.device);
+}
+
 VKDEFAULT_MAKE_DESCRIPTOR(PipelineLayout, VkPipelineLayout)
 
 vkDefault::DescriptorSetLayout::DescriptorSetLayout(VkDevice device, const Bindings& bindings) : bindings(bindings), device(device){

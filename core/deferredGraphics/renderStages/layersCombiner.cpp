@@ -36,55 +36,11 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
     };
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const uint32_t specializationData = layersCount;
-    std::vector<VkSpecializationMapEntry> specializationMapEntry;
-        specializationMapEntry.push_back(VkSpecializationMapEntry{});
-        specializationMapEntry.back().constantID = static_cast<uint32_t>(specializationMapEntry.size() - 1);
-        specializationMapEntry.back().offset = 0;
-        specializationMapEntry.back().size = sizeof(uint32_t);
-    VkSpecializationInfo specializationInfo{};
-        specializationInfo.mapEntryCount = static_cast<uint32_t>(specializationMapEntry.size());
-        specializationInfo.pMapEntries = specializationMapEntry.data();
-        specializationInfo.dataSize = sizeof(specializationData);
-        specializationInfo.pData = &specializationData;
-
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment), specializationInfo);
-    const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
-
-    VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
-    VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
-    VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState();
-    VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment(LayersCombinerAttachments::size(), utils::vkDefault::colorBlendAttachmentState(VK_FALSE));
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-    pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = 0;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shadersNames })
+        .set(utils::Constants{ { 0, layersCount } })
+        .set(utils::SetLayouts{ bindings })
+        .set(utils::Blends(LayersCombinerAttachments::size(), utils::Blend::replace)));
 }
 
 void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {

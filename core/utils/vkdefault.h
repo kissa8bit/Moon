@@ -83,7 +83,21 @@ public:
 
 using PipelineMap = std::unordered_map<MaskType, utils::vkDefault::Pipeline>;
 
+class DescriptorSetLayout {
+	VKDEFAULT_INIT_DESCRIPTOR(DescriptorSetLayout, VkDescriptorSetLayout)
+
+public:
+	Bindings bindings;
+
+	DescriptorSetLayout(VkDevice device, const Bindings& bindings);
+
+	// what lies in a set of this layout, from the binding of the given number on
+	void write(DescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding = 0) const;
+};
+
 class PipelineLayout {
+private:
+	std::vector<DescriptorSetLayout> setLayouts;	// made for it alone, if it was given the bindings
 	VKDEFAULT_INIT_DESCRIPTOR(PipelineLayout, VkPipelineLayout)
 
 public:
@@ -96,18 +110,6 @@ public:
 };
 
 using PipelineLayoutMap = std::unordered_map<MaskType, utils::vkDefault::PipelineLayout>;
-
-class DescriptorSetLayout {
-	VKDEFAULT_INIT_DESCRIPTOR(DescriptorSetLayout, VkDescriptorSetLayout)
-
-public:
-	Bindings bindings;
-
-	DescriptorSetLayout(VkDevice device, const Bindings& bindings);
-
-	// what lies in a set of this layout, from the binding of the given number on
-	void write(DescriptorSet descriptorSet, const ShaderResources& resources, uint32_t firstBinding = 0) const;
-};
 
 class ShaderModule {
 protected:

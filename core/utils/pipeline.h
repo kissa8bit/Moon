@@ -2,25 +2,17 @@
 #define MOON_UTILS_PIPELINE_H
 
 #include <cstdint>
-#include <string>
-#include <unordered_map>
 #include <vector>
 
 #include <vulkan.h>
 
 #include "commandBuffer.h"
+#include "pipelineDescription.h"
 #include "vkdefault.h"
 
 namespace moon::utils {
 
-enum class ShaderType
-{
-    Vertex,
-    Fragment,
-    Compute
-};
-
-using ShaderNames = std::unordered_map<ShaderType, std::string>;
+struct RenderTarget;
 
 // The shaders with all the states they work with, and the layout of what they read: the descriptor sets and the constants.
 class Pipeline {
@@ -34,9 +26,12 @@ private:
 public:
     Pipeline() = default;
     // the one that draws
-    Pipeline(VkDevice device, vkDefault::PipelineLayout&& pipelineLayout, const std::vector<VkGraphicsPipelineCreateInfo>& info);
+    Pipeline(VkDevice device, const RenderTarget& target, const PipelineDescription& description);
     // the one that computes
-    Pipeline(VkDevice device, vkDefault::PipelineLayout&& pipelineLayout, const VkComputePipelineCreateInfo& info);
+    Pipeline(VkDevice device, const PipelineDescription& description);
+
+    // the one that draws, not described yet
+    Pipeline(VkDevice device, vkDefault::PipelineLayout&& pipelineLayout, const std::vector<VkGraphicsPipelineCreateInfo>& info);
 
     void bind(const CommandBuffer& commandBuffer) const;
     // from the set 0 on

@@ -44,22 +44,10 @@ void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, Vk
     };
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
-
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(float);
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
-
-    VkComputePipelineCreateInfo pipelineInfo{};
-        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        pipelineInfo.stage = compShader;
-        pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    pipeline = utils::Pipeline(device, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shadersNames })
+        .set(utils::SetLayouts{ bindings })
+        .set(utils::PushConstants{ sizeof(float) }));
 }
 
 void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
@@ -71,22 +59,10 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
     const uint32_t setCount = (parameters.attachmentsCount - 1) * parameters.imageInfo.Count;
     descriptorSets = utils::PassDescriptorSets(device, bindings, setCount);
 
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
-
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(BloomPushConst);
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
-
-    VkComputePipelineCreateInfo pipelineInfo{};
-        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        pipelineInfo.stage = compShader;
-        pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    pipeline = utils::Pipeline(device, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shadersNames })
+        .set(utils::SetLayouts{ bindings })
+        .set(utils::PushConstants{ sizeof(BloomPushConst) }));
 }
 
 void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {

@@ -39,6 +39,7 @@ set(HEADERS
     attachments.h
     bindings.h
     pipeline.h
+    pipelineDescription.h
     vertexLayout.h
     pipelineNode.h
     passDescriptorSets.h

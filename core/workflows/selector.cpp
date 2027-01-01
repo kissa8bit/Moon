@@ -15,16 +15,9 @@ void SelectorGraphics::Selector::create(const utils::ShaderNames& shadersNames, 
     };
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto compShader = utils::vkDefault::ComputeShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Compute));
-
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts);
-
-    VkComputePipelineCreateInfo pipelineInfo{};
-        pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        pipelineInfo.stage = compShader;
-        pipelineInfo.layout = pipelineLayout;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    pipeline = utils::Pipeline(device, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shadersNames })
+        .set(utils::SetLayouts{ bindings }));
 }
 
 void SelectorGraphics::create(utils::AttachmentsDatabase& aDatabase) {

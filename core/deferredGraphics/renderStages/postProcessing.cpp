@@ -40,48 +40,15 @@ void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, 
 }
 
 void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, shadersPath / "postProcessing/postProcessingVert.spv");
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, shadersPath / "postProcessing/postProcessingFrag.spv");
-    const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
-
-    VkViewport viewport = utils::vkDefault::viewport({0,0}, window.extent);
-    VkRect2D scissor = utils::vkDefault::scissor({0,0}, window.extent);
-    VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
-    VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState();
-    VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {utils::vkDefault::colorBlendAttachmentState(VK_FALSE)};
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
-
-    std::vector<VkPushConstantRange> pushConstantRange;
-    pushConstantRange.push_back(VkPushConstantRange{});
-        pushConstantRange.back().stageFlags = VK_SHADER_STAGE_ALL;
-        pushConstantRange.back().offset = 0;
-        pushConstantRange.back().size = sizeof(PostProcessingPushConst);
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts = { descriptorSets.layout() };
-    auto pipelineLayout = utils::vkDefault::PipelineLayout(device, descriptorSetLayouts, pushConstantRange);
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-    pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = *window.renderPass;
-        pipelineInfo.back().subpass = 0;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    const utils::ShaderNames shaderNames = {
+        {utils::ShaderType::Vertex, "postProcessing/postProcessingVert.spv"},
+        {utils::ShaderType::Fragment, "postProcessing/postProcessingFrag.spv"}
+    };
+    pipeline = utils::Pipeline(device, window, utils::PipelineDescription()
+        .set(utils::Shaders{ shadersPath, shaderNames })
+        .set(utils::SetLayouts{ descriptorSets.layout().bindings })
+        .set(utils::PushConstants{ sizeof(PostProcessingPushConst) })
+        .set(utils::Blends{ utils::Blend::replace }));
 }
 
 void PostProcessing::draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const {
