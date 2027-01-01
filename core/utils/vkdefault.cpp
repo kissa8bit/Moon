@@ -656,13 +656,12 @@ vkDefault::Image::Image(
     VkExtent3D                      extent,
     uint32_t                        arrayLayers,
     uint32_t                        mipLevels,
-    VkSampleCountFlagBits           numSamples,
     VkFormat                        format,
     VkImageLayout                   layout,
     VkImageUsageFlags               usage,
     VkMemoryPropertyFlags           properties,
     SpareMemory*                    spare) : device(device) {
-    CHECK(utils::texture::create(device, flags, extent, arrayLayers, mipLevels, numSamples, format, layout, usage, &descriptor));
+    CHECK(utils::texture::create(device, flags, extent, arrayLayers, mipLevels, format, layout, usage, &descriptor));
 
     VkMemoryRequirements requirements;
     vkGetImageMemoryRequirements(device, descriptor, &requirements);

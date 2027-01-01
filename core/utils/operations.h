@@ -75,9 +75,6 @@ namespace physicalDevice {
             VkPhysicalDevice                device,
             VkQueueFlagBits                 queueFlags,
             VkSurfaceKHR                    surface = VK_NULL_HANDLE);
-
-    VkSampleCountFlagBits queryingSampleCount(
-            VkPhysicalDevice                device);
 }
 
 namespace buffer{
@@ -143,7 +140,6 @@ namespace texture {
             VkExtent3D                      extent,
             uint32_t                        arrayLayers,
             uint32_t                        mipLevels,
-            VkSampleCountFlagBits           numSamples,
             VkFormat                        format,
             VkImageLayout                   layout,
             VkImageUsageFlags               usage,

@@ -9,7 +9,7 @@ GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(para
 
 void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
 {
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, VK_SAMPLE_COUNT_1_BIT };
+    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
     const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     auto spare = aDatabase.memoryOf(parameters.in.spent);
     bufferAttachment = utils::Attachments(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::sampler(), &spare);

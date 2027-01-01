@@ -21,7 +21,6 @@ struct ImageInfo {
 	uint32_t                Count{ 0 };
 	VkFormat                Format{ VK_FORMAT_UNDEFINED };
 	VkExtent2D              Extent{ 0, 0 };
-	VkSampleCountFlagBits   Samples{ VK_SAMPLE_COUNT_1_BIT };
 };
 
 using Paths = std::vector<std::filesystem::path>;
@@ -335,7 +334,6 @@ public:
 		VkExtent3D                      extent,
 		uint32_t                        arrayLayers,
 		uint32_t                        mipLevels,
-		VkSampleCountFlagBits           numSamples,
 		VkFormat                        format,
 		VkImageLayout                   layout,
 		VkImageUsageFlags               usage,

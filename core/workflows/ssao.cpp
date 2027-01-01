@@ -17,7 +17,7 @@ SSAOGraphics::SSAOGraphics(SSAOParameters& parameters) :
 {}
 
 void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R8_UNORM, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R8_UNORM, parameters.imageInfo.Extent };
     frame = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { {1.0f} });
     aDatabase.addAttachmentData(parameters.out.ssao, &frame);
 }

@@ -94,7 +94,6 @@ VkResult TextureImage::create(
                                     {static_cast<uint32_t>(width), static_cast<uint32_t>(height), 1},
                                     imageCount,
                                     mipLevels,
-                                    VK_SAMPLE_COUNT_1_BIT,
                                     format,
                                     VK_IMAGE_LAYOUT_UNDEFINED,
                                     VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (mipLevels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0),

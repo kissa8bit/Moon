@@ -133,7 +133,6 @@ struct Parameters {
     std::filesystem::path       shadersPath;
     std::filesystem::path       workflowsShadersPath;
     math::vec2u                 extent{0};
-    VkSampleCountFlagBits       MSAASamples{ VK_SAMPLE_COUNT_1_BIT };
     math::vec2u                 shadowsExtent{ 1024, 1024 };
     utils::Cursor*              cursor{ nullptr };
     interfaces::Camera*         cameraObject{ nullptr };

@@ -21,10 +21,10 @@ Graphics::Graphics(
 void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 
-    const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R32G32B32A32_SFLOAT, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
-    const utils::vkDefault::ImageInfo f16Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R32G32B32A32_SFLOAT, parameters.imageInfo.Extent };
+    const utils::vkDefault::ImageInfo f16Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
     // the dark colours need more of the 8 bits: a linear one goes by steps there, seen as stripes where it is brightly lit
-    const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent };
 
     deferredAttachments.image = utils::Attachments(physicalDevice, device, f16Info, usage);
     // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
@@ -33,7 +33,7 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     deferredAttachments.normal = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
     deferredAttachments.color = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
 
-    const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent, parameters.imageInfo.Samples };
+    const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent };
     deferredAttachments.depth = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
 
     const auto pref = layerPrefix(layerIndex);

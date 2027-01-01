@@ -56,7 +56,7 @@ void DeferredGraphics::reset()
     aDatabase.addEmptyTexture(Names::blackCubeTexture, &emptyTextures[Names::blackCubeTexture]);
     // the lights bound before keep it in their sets
     if (emptyDepthMap.attachments().count() == 0) {
-        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, {1,1}, VK_SAMPLE_COUNT_1_BIT };
+        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, {1,1} };
         emptyDepthMap = utils::DepthMap(*link.device, commandPool, shadowsInfo);
     }
 
@@ -79,12 +79,10 @@ void DeferredGraphics::createGraphicsPasses()
     utils::vkDefault::ImageInfo imageInfo{};
 	    imageInfo.Count = link.resourceCount;
         imageInfo.Extent = VkExtent2D{ params.extent[0], params.extent[1] };
-	    imageInfo.Samples = params.MSAASamples;
 
     utils::vkDefault::ImageInfo shadowsInfo{};
         shadowsInfo.Count = link.resourceCount;
         shadowsInfo.Extent = VkExtent2D{ params.shadowsExtent[0], params.shadowsExtent[1] };
-        shadowsInfo.Samples = VK_SAMPLE_COUNT_1_BIT;
 
     graphicsParams.in.scene = &sceneSets;
     graphicsParams.in.cullingCamera = &params.cullingCamera;
@@ -462,7 +460,7 @@ void DeferredGraphics::bind(interfaces::Light* lightSource){
     const bool withShadows = lightSource->properties().enableShadow;
     if (withShadows && !depthMaps.count(lightSource)) {
         const VkExtent2D shadowsExtent{ params.shadowsExtent[0], params.shadowsExtent[1] };
-        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent, VK_SAMPLE_COUNT_1_BIT };
+        const utils::vkDefault::ImageInfo shadowsInfo{ link.resourceCount, VK_FORMAT_D32_SFLOAT, shadowsExtent };
         depthMaps[lightSource] = utils::DepthMap(*link.device, commandPool, shadowsInfo);
     }
     lightSource->setDepthMap(withShadows ? depthMaps.at(lightSource) : emptyDepthMap);

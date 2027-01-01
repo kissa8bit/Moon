@@ -74,7 +74,7 @@ void RayTracingGraphics::reset()
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
     const VkFormat windowFormat = link.manager->getSwapChain().info().Format;
-    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT };
+    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, windowFormat, extent };
 
     color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
@@ -98,7 +98,7 @@ void RayTracingGraphics::reset()
     bloomGraph->create(aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
 
-    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent, VK_SAMPLE_COUNT_1_BIT};
+    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent };
     std::string bbId = "bb";
     bbGraphics.create(*link.device, bbInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
