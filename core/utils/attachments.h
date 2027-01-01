@@ -7,43 +7,25 @@
 #include <string>
 #include <optional>
 
+#include "imageDescription.h"
 #include "types.h"
 #include "vkdefault.h"
 #include "texture.h"
 
 namespace moon::utils {
 
-struct Attachment {
-    utils::vkDefault::Image image;
-    utils::vkDefault::ImageView imageView;
-    utils::vkDefault::ImageInfo imageInfo;
-    VkImageLayout layout{VK_IMAGE_LAYOUT_UNDEFINED};
-
-    Attachment() = default;
-    Attachment(const Attachment & other) = delete;
-    Attachment& operator=(const Attachment& other) = delete;
-    Attachment(Attachment&& other) noexcept;
-    Attachment& operator=(Attachment&& other) noexcept;
-    void swap(Attachment& other) noexcept;
-
-    Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, SpareMemory* spare = nullptr);
-
-    void transitionLayout(VkCommandBuffer commandBuffer, VkImageLayout newLayout);
-    void copyFrom(VkCommandBuffer commandBuffer, Attachment& dst);
-    void copyTo(VkCommandBuffer commandBuffer, Attachment& dst);
-    void copyFrom(VkCommandBuffer commandBuffer, VkBuffer bfr);
-    void copyTo(VkCommandBuffer commandBuffer, VkBuffer bfr);
-    void clear(VkCommandBuffer commandBuffer, VkClearColorValue clearColorValue = { 0, 0, 0, 0 });
-    void blitDown(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor);
-    void blitUp(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor);
-    void downscale(VkCommandBuffer commandBuffer, Attachment& intermBfr, size_t count, float factor);
-};
-
+// The images of one kind, one for each frame, and how the shaders read them.
 class Attachments {
 private:
+    struct Attachment {
+        utils::vkDefault::Image image;
+        utils::vkDefault::ImageView imageView;
+    };
+
     std::vector<Attachment> instances;
     utils::vkDefault::Sampler imageSampler;
     utils::vkDefault::ImageInfo imageInfo;
+    VkFormat imageFormat{ VK_FORMAT_UNDEFINED };
     VkClearValue imageClearValue{};
 
 public:
@@ -55,36 +37,22 @@ public:
     void swap(Attachments& other) noexcept;
 
     Attachments(
-        VkPhysicalDevice                    physicalDevice, 
-        VkDevice                            device, 
-        const utils::vkDefault::ImageInfo&  imageInfo, 
-        VkImageUsageFlags                   usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 
-        const VkClearValue&                 clear = {{0.0f, 0.0f, 0.0f, 0.0f}}, 
-        VkSamplerCreateInfo                 samplerInfo = utils::vkDefault::sampler(),
+        VkPhysicalDevice                    physicalDevice,
+        VkDevice                            device,
+        const utils::vkDefault::ImageInfo&  imageInfo,
+        const ImageDescription&             description,
         std::vector<SpareMemory>*           spare = nullptr);   // of each frame, see AttachmentsDatabase::memoryOf
-
-    std::vector<VkImage> getImages() const;
 
     const VkImage& image(size_t i) const { return instances[i].image; }
     const VkImageView& imageView(size_t i) const { return instances[i].imageView; }
-    const Attachment& attachment(size_t i) const { return instances[i]; }
-    const VkSampler& sampler() const {return imageSampler;}
-    const VkFormat& format() const { return imageInfo.Format; }
+    const MemoryRoom& room(size_t i) const { return instances[i].image.getRoom(); }
+    const VkSampler& sampler() const { return imageSampler; }
+    const VkFormat& format() const { return imageFormat; }
     const uint32_t& count() const { return imageInfo.Count; }
     const utils::vkDefault::ImageInfo& info() const { return imageInfo; }
     const VkClearValue& clearValue() const { return imageClearValue; }
     ShaderResource resource(size_t i) const { return { imageView(i), sampler() }; }
 };
-
-void createAttachments(
-    VkPhysicalDevice                    physicalDevice, 
-    VkDevice                            device, 
-    const utils::vkDefault::ImageInfo&  imageInfo, 
-    uint32_t                            attachmentsCount, 
-    Attachments*                        pAttachments, 
-    VkImageUsageFlags                   usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-    const VkClearValue&                 clear = { {0.0f, 0.0f, 0.0f, 0.0f} },
-    VkSamplerCreateInfo                 samplerInfo = utils::vkDefault::sampler());
 
 struct AttachmentsDatabase {
     utils::ImageName defaultEmptyTexture;

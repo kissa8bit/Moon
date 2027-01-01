@@ -447,23 +447,6 @@ void texture::blitDown(VkCommandBuffer commandBuffer, VkImage srcImage, uint32_t
     vkCmdBlitImage(commandBuffer, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
 }
 
-void texture::blitUp(VkCommandBuffer commandBuffer, VkImage srcImage, uint32_t srcMipLevel, VkImage dstImage, uint32_t dstMipLevel, uint32_t width, uint32_t height, uint32_t baseArrayLayer, uint32_t layerCount, float blitFactor) {
-    VkImageBlit blit{};
-        blit.srcOffsets[0] = {0, 0, 0};
-        blit.srcOffsets[1] = {static_cast<int32_t>(width/blitFactor),static_cast<int32_t>(height/blitFactor),1};
-        blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.srcSubresource.mipLevel = srcMipLevel;
-        blit.srcSubresource.baseArrayLayer = baseArrayLayer;
-        blit.srcSubresource.layerCount = layerCount;
-        blit.dstOffsets[0] = {0, 0, 0};
-        blit.dstOffsets[1] = {static_cast<int32_t>(width),static_cast<int32_t>(height),1};
-        blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.dstSubresource.mipLevel = dstMipLevel;
-        blit.dstSubresource.baseArrayLayer = baseArrayLayer;
-        blit.dstSubresource.layerCount = layerCount;
-    vkCmdBlitImage(commandBuffer, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-}
-
 swapChain::SupportDetails swapChain::queryingSupport(VkPhysicalDevice device, VkSurfaceKHR surface) {
     swapChain::SupportDetails details{};
     VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &details.capabilities);
@@ -554,31 +537,11 @@ VkExtent2D swapChain::queryingExtent(Window* window, const VkSurfaceCapabilities
     return actualExtent;
 }
 
-VkFormat image::supportedFormat(VkPhysicalDevice physicalDevice, const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features) {
-    VkFormat supportedFormat = candidates[0];
-    for (VkFormat format : candidates)
-    {
-        VkFormatProperties props{};
-        vkGetPhysicalDeviceFormatProperties(physicalDevice, format, &props);
-
-        if ((tiling == VK_IMAGE_TILING_OPTIMAL || tiling == VK_IMAGE_TILING_LINEAR) && (props.linearTilingFeatures & features) == features){
-            supportedFormat = format; break;
-        }
-    }
-    return supportedFormat;
-}
-
-std::vector<VkFormat> image::depthFormats() {
-    return { VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D32_SFLOAT };
-}
-
-VkFormat image::depthStencilFormat(VkPhysicalDevice physicalDevice)
-{
-    return image::supportedFormat(
-        physicalDevice,
-        image::depthFormats(),
-        VK_IMAGE_TILING_OPTIMAL,
-        VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT);
+VkFormat image::depthStencilFormat(VkPhysicalDevice physicalDevice) {
+    VkFormatProperties properties{};
+    vkGetPhysicalDeviceFormatProperties(physicalDevice, VK_FORMAT_D32_SFLOAT_S8_UINT, &properties);
+    // every device has at least one of the two
+    return properties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT ? VK_FORMAT_D32_SFLOAT_S8_UINT : VK_FORMAT_D24_UNORM_S8_UINT;
 }
 
 std::vector<char> shaderModule::readFile(const std::filesystem::path& filename) {

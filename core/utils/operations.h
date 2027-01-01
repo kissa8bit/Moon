@@ -178,18 +178,6 @@ namespace texture {
             uint32_t                        baseArrayLayer,
             uint32_t                        layerCount,
             float                           blitFactor);
-
-    void blitUp(
-            VkCommandBuffer                 commandBuffer,
-            VkImage                         srcImage,
-            uint32_t                        srcMipLevel,
-            VkImage                         dstImage,
-            uint32_t                        dstMipLevel,
-            uint32_t                        width,
-            uint32_t                        height,
-            uint32_t                        baseArrayLayer,
-            uint32_t                        layerCount,
-            float                           blitFactor);
 }
 
 namespace swapChain {
@@ -224,13 +212,7 @@ namespace swapChain {
 
 namespace image{
 
-    VkFormat supportedFormat(
-            VkPhysicalDevice                            physicalDevice,
-            const std::vector<VkFormat>&                candidates,
-            VkImageTiling                               tiling,
-            VkFormatFeatureFlags                        features);
-
-    std::vector<VkFormat> depthFormats();
+    constexpr VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;
 
     VkFormat depthStencilFormat(
             VkPhysicalDevice                            physicalDevice);

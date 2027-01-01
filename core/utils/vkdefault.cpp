@@ -34,27 +34,6 @@ VkSamplerCreateInfo vkDefault::sampler(){
     return SamplerInfo;
 }
 
-VkSamplerCreateInfo vkDefault::edgeSampler(){
-    VkSamplerCreateInfo s = sampler();
-        s.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        s.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        s.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    return s;
-}
-
-VkSamplerCreateInfo vkDefault::depthSampler(){
-    VkSamplerCreateInfo s{};
-        s.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-        s.magFilter = VK_FILTER_LINEAR;
-        s.minFilter = VK_FILTER_LINEAR;
-        s.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        s.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        s.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        s.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-        s.maxLod = VK_LOD_CLAMP_NONE;
-    return s;
-}
-
 VkPipelineInputAssemblyStateCreateInfo vkDefault::inputAssembly(){
     VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
         inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -833,7 +812,7 @@ VkResult vkDefault::SwapchainKHR::reset(const VkDevice& logical, const utils::vk
         createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
         createInfo.surface = surface;
         createInfo.minImageCount = imageInfo.Count;
-        createInfo.imageFormat = imageInfo.Format;
+        createInfo.imageFormat = surfaceFormat.format;
         createInfo.imageColorSpace = surfaceFormat.colorSpace;
         createInfo.imageExtent = imageInfo.Extent;
         createInfo.imageArrayLayers = 1;

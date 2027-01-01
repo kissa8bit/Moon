@@ -9,11 +9,10 @@ GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(para
 
 void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
 {
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
-    const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    const auto description = utils::ImageDescription().set(utils::Format::rgba16Float);
     auto spare = aDatabase.memoryOf(parameters.in.spent);
-    bufferAttachment = utils::Attachments(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::sampler(), &spare);
-    frame = utils::Attachments(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::sampler(), &spare);
+    bufferAttachment = utils::Attachments(physicalDevice, device, parameters.imageInfo, description, &spare);
+    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, description, &spare);
     aDatabase.addAttachmentData(parameters.out.blur, &frame);
 }
 
@@ -34,7 +33,7 @@ void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice
 
 void GaussianBlur::create(utils::AttachmentsDatabase& aDatabasep) {
     createAttachments(aDatabasep);
-    renderPass = utils::RenderPass::color(device, { frame.format() });
+    renderPass = utils::RenderPass::color(device, { &frame });
     bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames xShaderNames = {

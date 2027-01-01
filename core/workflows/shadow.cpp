@@ -39,7 +39,7 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
 }
 
 void ShadowGraphics::create(utils::AttachmentsDatabase&) {
-    renderPass = utils::RenderPass::depth(device, VK_FORMAT_D32_SFLOAT);
+    renderPass = utils::RenderPass::depth(device);
 }
 
 void ShadowGraphics::updateScene() {

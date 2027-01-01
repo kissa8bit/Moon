@@ -3,7 +3,7 @@
 namespace moon::graphicsManager {
 
 WindowPass::WindowPass(const utils::Device& device, const utils::SwapChain& swapChain)
-    : renderPass(utils::RenderPass::window(device, swapChain.info().Format)),
+    : renderPass(utils::RenderPass::window(device, swapChain)),
       framebuffers(device, renderPass, swapChain)
 {}
 

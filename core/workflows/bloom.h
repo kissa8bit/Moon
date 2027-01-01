@@ -8,8 +8,8 @@
 namespace moon::workflows {
 
 struct BloomParameters : interfaces::WorkflowParameters {
-    // What glows, its light is spread in the image itself. It is of rgba16f and has BloomGraphics::usage, its sampler
-    // stays at the edge.
+    // What glows, its light is spread in the image itself. It is of Format::rgba16Float with Outside::edge, for
+    // ImageUse::read, written and copyTarget.
     // The colour of the frame gives there its light over the threshold, it is of the same kind. Without it only what is in
     // the image is spread.
     struct{
@@ -63,8 +63,6 @@ private:
     Resampling upsample;
 
 public:
-    static constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-
     BloomGraphics() = default;
     BloomGraphics(BloomParameters& parameters);
 

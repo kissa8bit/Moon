@@ -17,9 +17,9 @@ namespace moon::utils { class PhysicalDevice; }
 
 namespace moon::utils::vkDefault {
 
+// of the images there is one of for each frame
 struct ImageInfo {
 	uint32_t                Count{ 0 };
-	VkFormat                Format{ VK_FORMAT_UNDEFINED };
 	VkExtent2D              Extent{ 0, 0 };
 };
 
@@ -34,9 +34,6 @@ struct SubpassInfo {
 using SubpassInfos = std::vector<SubpassInfo>;
 
 VkSamplerCreateInfo sampler();
-VkSamplerCreateInfo depthSampler();
-// as sampler(), but beyond the edge there is the edge itself
-VkSamplerCreateInfo edgeSampler();
 VkPipelineVertexInputStateCreateInfo vertexInputState();
 VkViewport viewport(VkOffset2D offset, VkExtent2D extent);
 VkRect2D scissor(VkOffset2D offset, VkExtent2D extent);

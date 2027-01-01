@@ -48,19 +48,19 @@ private:
 
 public:
     struct Image {
-        VkFormat format{ VK_FORMAT_UNDEFINED };
+        const Attachments* image{ nullptr };
         bool stored{ true };    // somebody reads it after the pass
     };
 
     // draws into all the images at once
-    static RenderPass color(VkDevice device, const std::vector<VkFormat>& images);
+    static RenderPass color(VkDevice device, const std::vector<const Attachments*>& images);
     // the image goes to the screen
-    static RenderPass window(VkDevice device, VkFormat image);
-    // only the depth, for the shadows
-    static RenderPass depth(VkDevice device, VkFormat image);
+    static RenderPass window(VkDevice device, const SwapChain& swapChain);
+    // only the depth, for the shadows: into the images of DepthMap
+    static RenderPass depth(VkDevice device);
     // An image the light is gathered in.
     struct LitImage {
-        VkFormat format{ VK_FORMAT_UNDEFINED };
+        const Attachments* image{ nullptr };
         bool emitted{ false };  // the geometry begins it by the light it emits itself
     };
     // Of two subpasses: the geometry goes into the G-buffer and the depth, then the light reads them, each pixel only its

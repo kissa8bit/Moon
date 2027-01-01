@@ -15,7 +15,7 @@ struct CameraBuffer{
 };
 
 void BoundingBoxGraphics::createAttachments() {
-    frame = moon::utils::Attachments(physicalDevice, device, image);
+    frame = moon::utils::Attachments(physicalDevice, device, image, utils::ImageDescription().set(utils::Format::rgba8Srgb));
 }
 
 void BoundingBoxGraphics::createDescriptorSetLayout(){
@@ -99,7 +99,7 @@ void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const m
     }
 
     createAttachments();
-    renderPass = utils::RenderPass::color(device, { frame.format() });
+    renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     createDescriptorSetLayout();
     createPipeline();

@@ -37,6 +37,7 @@ set(SOURCES
 
 set(HEADERS
     attachments.h
+    imageDescription.h
     bindings.h
     pipeline.h
     pipelineDescription.h

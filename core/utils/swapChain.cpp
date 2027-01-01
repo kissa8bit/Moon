@@ -26,7 +26,7 @@ void SwapChain::reset(const Instance& instance, const PhysicalDevice* pdevice, W
         imageInfo.Count = std::min(imageInfo.Count, capabilities.maxImageCount);
     }
     imageInfo.Extent = swapChain::queryingExtent(window, capabilities);
-    imageInfo.Format = surfaceFormat.format;
+    imageFormat = surfaceFormat.format;
 
     std::vector<uint32_t> queueFamilyIndices = { 0 };
     CHECK(swapChainKHR.reset(device->device(), imageInfo, supportDetails, queueFamilyIndices, surface, surfaceFormat));
@@ -68,6 +68,8 @@ const VkImageView& SwapChain::imageView(ImageIndex imageIndex) const {
 }
 
 utils::vkDefault::ImageInfo SwapChain::info() const { return imageInfo;}
+
+VkFormat SwapChain::format() const { return imageFormat; }
 
 WindowResult SwapChain::acquireNextImage(const Semaphore& semaphore, ImageIndex& imageIndex)
 {

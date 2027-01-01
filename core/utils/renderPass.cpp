@@ -66,10 +66,10 @@ const VkExtent2D& Framebuffers::getExtent() const {
 
 RenderPass::RenderPass(vkDefault::RenderPass&& renderPass) : renderPass(std::move(renderPass)) {}
 
-RenderPass RenderPass::color(VkDevice device, const std::vector<VkFormat>& images) {
+RenderPass RenderPass::color(VkDevice device, const std::vector<const Attachments*>& images) {
     vkDefault::RenderPass::AttachmentDescriptions attachments;
-    for (const auto& format : images) {
-        attachments.push_back(description(format));
+    for (const auto* image : images) {
+        attachments.push_back(description(image->format()));
     }
 
     vkDefault::RenderPass::SubpassDependencies dependencies;
@@ -93,7 +93,7 @@ RenderPass RenderPass::color(VkDevice device, const std::vector<VkFormat>& image
     return RenderPass(vkDefault::RenderPass(device, attachments, vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size())), dependencies));
 }
 
-RenderPass RenderPass::window(VkDevice device, VkFormat image) {
+RenderPass RenderPass::window(VkDevice device, const SwapChain& swapChain) {
     vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});
         dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
@@ -103,14 +103,14 @@ RenderPass RenderPass::window(VkDevice device, VkFormat image) {
         dependencies.back().dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         dependencies.back().dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 
-    return RenderPass(vkDefault::RenderPass(device, { description(image, true, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) }, vkDefault::subpassInfos(1), dependencies));
+    return RenderPass(vkDefault::RenderPass(device, { description(swapChain.format(), true, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) }, vkDefault::subpassInfos(1), dependencies));
 }
 
-RenderPass RenderPass::depth(VkDevice device, VkFormat image) {
+RenderPass RenderPass::depth(VkDevice device) {
     vkDefault::SubpassInfos subpasses;
     subpasses.emplace_back().depth = { VkAttachmentReference{ 0, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL } };
 
-    return RenderPass(vkDefault::RenderPass(device, { description(image) }, subpasses, {}));
+    return RenderPass(vkDefault::RenderPass(device, { description(image::depthFormat) }, subpasses, {}));
 }
 
 RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth) {
@@ -119,13 +119,13 @@ RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& li
 
     for (const auto& image : lit) {
         light.out.push_back({ static_cast<uint32_t>(attachments.size()), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
-        attachments.push_back(description(image.format));
+        attachments.push_back(description(image.image->format()));
     }
     for (const auto& image : gBuffer) {
         const auto index = static_cast<uint32_t>(attachments.size());
         geometry.out.push_back({ index, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
         light.in.push_back({ index, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
-        attachments.push_back(description(image.format, image.stored));
+        attachments.push_back(description(image.image->format(), image.stored));
     }
     for (size_t i = 0; i < lit.size(); i++) {
         if (lit[i].emitted) geometry.out.push_back(light.out[i]);
@@ -134,7 +134,7 @@ RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& li
     geometry.depth = { { depthIndex, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL } };
     light.in.push_back({ depthIndex, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL });
     light.depth = { { depthIndex, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL } };
-    attachments.push_back(description(depth.format, depth.stored));
+    attachments.push_back(description(depth.image->format(), depth.stored));
 
     vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});

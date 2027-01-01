@@ -17,8 +17,9 @@ SSAOGraphics::SSAOGraphics(SSAOParameters& parameters) :
 {}
 
 void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R8_UNORM, parameters.imageInfo.Extent };
-    frame = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { {1.0f} });
+    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription()
+        .set(utils::Format::r8)
+        .set(utils::ClearColor{ 1.0f }));   // nothing is shaded
     aDatabase.addAttachmentData(parameters.out.ssao, &frame);
 }
 
@@ -39,7 +40,7 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice
 
 void SSAOGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     createAttachments(aDatabase);
-    renderPass = utils::RenderPass::color(device, { frame.format() });
+    renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {
         {utils::ShaderType::Vertex, interfaces::fullscreenShader()},

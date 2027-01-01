@@ -67,12 +67,15 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
 
 void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     auto spare = aDatabase.memoryOf(parameters.in.spent);
+    const auto description = utils::ImageDescription()
+        .set(utils::Format::rgba16Float)
+        .set(utils::ImageUses{ utils::ImageUse::read, utils::ImageUse::written })
+        .set(utils::Outside::edge);
     smaller.clear();
     for (uint32_t i = 1; i < parameters.attachmentsCount; i++) {
         utils::vkDefault::ImageInfo info = parameters.imageInfo;
-            info.Format = VK_FORMAT_R16G16B16A16_SFLOAT;
             info.Extent = { std::max(info.Extent.width >> i, 1u), std::max(info.Extent.height >> i, 1u) };
-        smaller.emplace_back(physicalDevice, device, info, usage, VkClearValue{}, utils::vkDefault::edgeSampler(), &spare);
+        smaller.emplace_back(physicalDevice, device, info, description, &spare);
     }
 
     const utils::ShaderNames thresholdShaderNames = {

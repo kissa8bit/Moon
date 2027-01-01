@@ -11,15 +11,17 @@ LayersCombiner::LayersCombiner(LayersCombinerParameters& parameters) : combiner(
 
 void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
 {
-    const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
-    const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-
     // the bloom works in these images, by compute shaders
-    const VkClearValue clear{ {0.0f, 0.0f, 0.0f, 0.0f} };
+    const auto color = utils::ImageDescription()
+        .set(utils::Format::rgba16Float)
+        .set(utils::ImageUses{ utils::ImageUse::drawn, utils::ImageUse::read, utils::ImageUse::written });
+    const auto bloom = utils::ImageDescription(color)
+        .set(utils::ImageUses{ utils::ImageUse::drawn, utils::ImageUse::read, utils::ImageUse::written, utils::ImageUse::copyTarget })
+        .set(utils::Outside::edge);
     auto spare = aDatabase.memoryOf(parameters.in.spent);
 
-    frame.color = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT, clear, utils::vkDefault::sampler(), &spare);
-    frame.bloom = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, clear, utils::vkDefault::edgeSampler(), &spare);
+    frame.color = utils::Attachments(physicalDevice, device, parameters.imageInfo, color, &spare);
+    frame.bloom = utils::Attachments(physicalDevice, device, parameters.imageInfo, bloom, &spare);
     aDatabase.addAttachmentData(parameters.out.color, &frame.color);
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
@@ -45,7 +47,7 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
 
 void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
     createAttachments(aDatabase);
-    renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
+    renderPass = utils::RenderPass::color(device, { &frame.color, &frame.bloom });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
     const utils::ShaderNames shaderNames = {
         {utils::ShaderType::Vertex, interfaces::fullscreenShader()},

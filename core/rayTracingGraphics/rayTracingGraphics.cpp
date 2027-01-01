@@ -30,7 +30,9 @@ RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const mo
         phDevice,
         phDevice.device(),
         imageInfo,
-        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        utils::ImageDescription()
+            .set(utils::Format::bgra8Srgb)
+            .set(utils::ImageUses{ utils::ImageUse::drawn, utils::ImageUse::read, utils::ImageUse::copyTarget, utils::ImageUse::copySource }));
 }
 
 RayTracingGraphics::ImageResource::ImageResource(ImageResource&& other) noexcept {
@@ -73,8 +75,7 @@ void RayTracingGraphics::reset()
     emptyTexture = utils::Texture::createEmpty(*link.device, commandPool);
     aDatabase.addEmptyTexture(utils::ImageName("black"), &emptyTexture);
 
-    const VkFormat windowFormat = link.manager->getSwapChain().info().Format;
-    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, windowFormat, extent };
+    moon::utils::vkDefault::ImageInfo imageInfo{ link.resourceCount, extent };
 
     color = ImageResource("color", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(color.id), &color.device);
@@ -82,9 +83,10 @@ void RayTracingGraphics::reset()
     bloom = ImageResource("bloom", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(bloom.id), &bloom.device);
 
-    auto spreadInfo = imageInfo;
-        spreadInfo.Format = VK_FORMAT_R16G16B16A16_SFLOAT;
-    spreadBloom = utils::Attachments(*link.device, link.device->device(), spreadInfo, moon::workflows::BloomGraphics::usage, { {0.0f, 0.0f, 0.0f, 0.0f} }, utils::vkDefault::edgeSampler());
+    spreadBloom = utils::Attachments(*link.device, link.device->device(), imageInfo, utils::ImageDescription()
+        .set(utils::Format::rgba16Float)
+        .set(utils::ImageUses{ utils::ImageUse::read, utils::ImageUse::written, utils::ImageUse::copyTarget })
+        .set(utils::Outside::edge));
 
     bloomParams.inOut.bloom = utils::AttachmentName("spreadBloom");
     aDatabase.addAttachmentData(bloomParams.inOut.bloom, &spreadBloom);
@@ -98,9 +100,8 @@ void RayTracingGraphics::reset()
     bloomGraph->create(aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
 
-    moon::utils::vkDefault::ImageInfo bbInfo{ link.resourceCount, windowFormat, extent };
     std::string bbId = "bb";
-    bbGraphics.create(*link.device, bbInfo, shadersPath);
+    bbGraphics.create(*link.device, imageInfo, shadersPath);
     aDatabase.addAttachmentData(utils::AttachmentName(bbId), &bbGraphics.getAttachments());
 
     RayTracingLinkParameters linkParams;

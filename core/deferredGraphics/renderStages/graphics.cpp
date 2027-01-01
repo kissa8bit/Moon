@@ -19,22 +19,20 @@ Graphics::Graphics(
 {}
 
 void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
-    const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    // the bloom is float as well: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
+    const auto lit = utils::ImageDescription().set(utils::Format::rgba16Float);
+    const auto gBuffer = utils::ImageDescription().set(utils::ImageUses{ utils::ImageUse::drawn, utils::ImageUse::read, utils::ImageUse::input });
 
-    const utils::vkDefault::ImageInfo f32Info = { parameters.imageInfo.Count, VK_FORMAT_R32G32B32A32_SFLOAT, parameters.imageInfo.Extent };
-    const utils::vkDefault::ImageInfo f16Info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
+    const auto create = [this](const utils::ImageDescription& description) {
+        return utils::Attachments(physicalDevice, device, parameters.imageInfo, description);
+    };
+    deferredAttachments.image = create(lit);
+    deferredAttachments.bloom = create(lit);
+    if (lighting.separateAir()) deferredAttachments.air = create(lit);
+    deferredAttachments.normal = create(utils::ImageDescription(gBuffer).set(utils::Format::rgba32Float));
     // the dark colours need more of the 8 bits: a linear one goes by steps there, seen as stripes where it is brightly lit
-    const utils::vkDefault::ImageInfo srgbInfo = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_SRGB, parameters.imageInfo.Extent };
-
-    deferredAttachments.image = utils::Attachments(physicalDevice, device, f16Info, usage);
-    // float: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
-    deferredAttachments.bloom = utils::Attachments(physicalDevice, device, f16Info, usage);
-    if (lighting.separateAir()) deferredAttachments.air = utils::Attachments(physicalDevice, device, f16Info, usage);
-    deferredAttachments.normal = utils::Attachments(physicalDevice, device, f32Info, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-    deferredAttachments.color = utils::Attachments(physicalDevice, device, srgbInfo, usage | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
-
-    const utils::vkDefault::ImageInfo depthImage = { parameters.imageInfo.Count, utils::image::depthStencilFormat(physicalDevice), parameters.imageInfo.Extent };
-    deferredAttachments.depth = utils::Attachments(physicalDevice, device, depthImage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, { { 1.0f, 0 } }, utils::vkDefault::depthSampler());
+    deferredAttachments.color = create(utils::ImageDescription(gBuffer).set(utils::Format::rgba8Srgb));
+    deferredAttachments.depth = create(utils::ImageDescription(gBuffer).set(utils::Format::depthStencil).set(utils::Outside::edge));
 
     const auto pref = layerPrefix(layerIndex);
     aDatabase.addAttachmentData(pref + parameters.out.image, &deferredAttachments.image);
@@ -51,14 +49,14 @@ void Graphics::createRenderPass()
     const bool first = layerIndex == LayerIndex(0);
     const bool beforeNext = layerIndex.get() + 1 < parameters.layersCount;
     std::vector<utils::RenderPass::LitImage> lit;
-    for (const auto* image : deferredAttachments.lit()) lit.push_back({ image->format(), image == &deferredAttachments.bloom });
+    for (const auto* image : deferredAttachments.lit()) lit.push_back({ image, image == &deferredAttachments.bloom });
     renderPass = utils::RenderPass::deferred(device,
         lit,
         {
-            { deferredAttachments.normal.format(), first && parameters.readAfterPass.normal },
-            { deferredAttachments.color.format(), (first && parameters.readAfterPass.color) || beforeNext }
+            { &deferredAttachments.normal, first && parameters.readAfterPass.normal },
+            { &deferredAttachments.color, (first && parameters.readAfterPass.color) || beforeNext }
         },
-        { deferredAttachments.depth.format(), (first && parameters.readAfterPass.depth) || beforeNext });
+        { &deferredAttachments.depth, (first && parameters.readAfterPass.depth) || beforeNext });
 }
 
 // the sets of the passes, the pipelines are made for them; the outlining and the ambient light take those of their parents

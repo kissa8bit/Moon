@@ -10,8 +10,7 @@ SSLRGraphics::SSLRGraphics(SSLRParameters& parameters) :
 {}
 
 void SSLRGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R16G16B16A16_SFLOAT, parameters.imageInfo.Extent };
-    frame = utils::Attachments(physicalDevice, device, info, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba16Float));
     aDatabase.addAttachmentData(parameters.out.sslr, &frame);
 }
 
@@ -31,7 +30,7 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice
 
 void SSLRGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     createAttachments(aDatabase);
-    renderPass = utils::RenderPass::color(device, { frame.format() });
+    renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {
         {utils::ShaderType::Vertex, interfaces::fullscreenShader()},

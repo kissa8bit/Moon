@@ -22,6 +22,7 @@ private:
 
     const PhysicalDevice* device{ nullptr };
     utils::vkDefault::ImageInfo imageInfo;
+    VkFormat imageFormat{ VK_FORMAT_UNDEFINED };
 
     utils::vkDefault::Surface surface;
     utils::vkDefault::SwapchainKHR swapChainKHR;
@@ -48,6 +49,7 @@ public:
     const VkImageView& imageView(ImageIndex imageIndex) const;
 
     utils::vkDefault::ImageInfo info() const;
+    VkFormat format() const;
 
     // There is no image if the result is outdated.
     WindowResult acquireNextImage(const Semaphore& semaphore, ImageIndex& imageIndex);

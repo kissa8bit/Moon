@@ -18,8 +18,7 @@ struct BoxConstants {
 BoundingBoxGraphics::BoundingBoxGraphics(BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), box(parameters, objects) {}
 
 void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    const utils::vkDefault::ImageInfo info = { parameters.imageInfo.Count, VK_FORMAT_R8G8B8A8_UNORM, parameters.imageInfo.Extent };
-    frame = utils::Attachments(physicalDevice, device, info);
+    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba8));
     aDatabase.addAttachmentData(parameters.out.boundingBox, &frame);
 }
 
@@ -38,7 +37,7 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
 
 void BoundingBoxGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     createAttachments(aDatabase);
-    renderPass = utils::RenderPass::color(device, { frame.format() });
+    renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {
         {utils::ShaderType::Vertex, "boundingBox/boundingBoxVert.spv"},

@@ -6,119 +6,57 @@
 #include "texture.h"
 
 #include <algorithm>
-#include <iterator>
 
 namespace moon::utils {
 
-Attachment::Attachment(Attachment&& other) noexcept {
-    swap(other);
-};
+namespace {
 
-Attachment& Attachment::operator=(Attachment&& other) noexcept {
-    swap(other);
-    return *this;
-};
-
-void Attachment::swap(Attachment& other) noexcept {
-    std::swap(image, other.image);
-    std::swap(imageView, other.imageView);
-    std::swap(imageInfo, other.imageInfo);
-    std::swap(layout, other.layout);
-}
-
-Attachment::Attachment(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, SpareMemory* spare)
-    : imageInfo(imageInfo)
-{
-    const auto depthFormats = image::depthFormats();
-    const bool isDepth = std::any_of(depthFormats.begin(), depthFormats.end(), [&imageInfo](const VkFormat& format) {return imageInfo.Format == format; });
-    const VkImageAspectFlagBits imageAspectFlagBits = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
-    image = utils::vkDefault::Image(physicalDevice, device, 0, { imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1, 1, imageInfo.Format, VK_IMAGE_LAYOUT_UNDEFINED, usage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, spare);
-    imageView = utils::vkDefault::ImageView(device, image, VK_IMAGE_VIEW_TYPE_2D, imageInfo.Format, imageAspectFlagBits, 1, 0, 1);
-}
-
-
-void Attachment::transitionLayout(VkCommandBuffer commandBuffer, VkImageLayout newLayout)
-{
-    if (layout != newLayout)
-    {
-        texture::transitionLayout(commandBuffer, image, layout, newLayout, 1, 0, 1);
-        layout = newLayout;
+VkFormat toVulkan(Format format, VkPhysicalDevice physicalDevice) {
+    switch (format) {
+        case Format::r8: return VK_FORMAT_R8_UNORM;
+        case Format::rgba8: return VK_FORMAT_R8G8B8A8_UNORM;
+        case Format::rgba8Srgb: return VK_FORMAT_R8G8B8A8_SRGB;
+        case Format::bgra8Srgb: return VK_FORMAT_B8G8R8A8_SRGB;
+        case Format::rgba16Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
+        case Format::rgba32Float: return VK_FORMAT_R32G32B32A32_SFLOAT;
+        case Format::depth: return image::depthFormat;
+        case Format::depthStencil: return image::depthStencilFormat(physicalDevice);
     }
+    return VK_FORMAT_UNDEFINED;
 }
 
-void Attachment::copyFrom(VkCommandBuffer commandBuffer, Attachment& dst)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    dst.transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    utils::texture::copy(commandBuffer, dst.image, image, VkExtent3D{ imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1);
-}
-
-void Attachment::copyTo(VkCommandBuffer commandBuffer, Attachment& dst)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    dst.transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    utils::texture::copy(commandBuffer, image, dst.image, VkExtent3D{ imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1);
-}
-
-void Attachment::copyFrom(VkCommandBuffer commandBuffer, VkBuffer bfr)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    utils::texture::copy(commandBuffer, bfr, image, { imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1);
-}
-
-void Attachment::copyTo(VkCommandBuffer commandBuffer, VkBuffer bfr)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    texture::copy(commandBuffer, image, bfr, VkExtent3D{ imageInfo.Extent.width, imageInfo.Extent.height, 1 }, 1);
-}
-
-void Attachment::clear(VkCommandBuffer commandBuffer, VkClearColorValue clearColorValue)
-{
-    VkImageSubresourceRange ImageSubresourceRange{};
-    const auto depthFormats = image::depthFormats();
-    const bool isDepth = std::any_of(depthFormats.begin(), depthFormats.end(), [this](const VkFormat& format) { return imageInfo.Format == format; });
-    VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-    if (isDepth) {
-        if (imageInfo.Format == VK_FORMAT_D32_SFLOAT_S8_UINT || imageInfo.Format == VK_FORMAT_D24_UNORM_S8_UINT) {
-            aspect = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-        } else {
-            aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
+VkImageUsageFlags toVulkan(const ImageUses& uses, bool isDepth) {
+    VkImageUsageFlags flags = 0;
+    for (const auto use : uses) {
+        switch (use) {
+            case ImageUse::drawn: flags |= isDepth ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; break;
+            case ImageUse::read: flags |= VK_IMAGE_USAGE_SAMPLED_BIT; break;
+            case ImageUse::input: flags |= VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT; break;
+            case ImageUse::written: flags |= VK_IMAGE_USAGE_STORAGE_BIT; break;
+            case ImageUse::copySource: flags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT; break;
+            case ImageUse::copyTarget: flags |= VK_IMAGE_USAGE_TRANSFER_DST_BIT; break;
         }
     }
-
-    ImageSubresourceRange.aspectMask = aspect;
-    ImageSubresourceRange.baseMipLevel = 0;
-    ImageSubresourceRange.levelCount = VK_REMAINING_MIP_LEVELS;
-    ImageSubresourceRange.baseArrayLayer = 0;
-    ImageSubresourceRange.layerCount = 1;
-
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    vkCmdClearColorImage(commandBuffer, image, layout, &clearColorValue, 1, &ImageSubresourceRange);
+    return flags;
 }
 
-void Attachment::blitDown(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    dst.transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    dst.clear(commandBuffer);
-    utils::texture::blitDown(commandBuffer, image, 0, dst.image, 0, imageInfo.Extent.width, imageInfo.Extent.height, 0, 1, blitFactor);
-}
-
-void Attachment::blitUp(VkCommandBuffer commandBuffer, Attachment& dst, float blitFactor)
-{
-    transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    dst.transitionLayout(commandBuffer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    dst.clear(commandBuffer);
-    utils::texture::blitUp(commandBuffer, image, 0, dst.image, 0, imageInfo.Extent.width, imageInfo.Extent.height, 0, 1, blitFactor);
-}
-
-void Attachment::downscale(VkCommandBuffer commandBuffer, Attachment& intermBfr, size_t count, float factor)
-{
-    for (size_t i = count; i > 0; i--)
-    {
-        blitDown(commandBuffer, intermBfr, factor);
-        intermBfr.blitUp(commandBuffer, *this, factor);
+VkSamplerCreateInfo samplerOf(VkPhysicalDevice physicalDevice, VkFormat format, Outside outside) {
+    auto info = vkDefault::sampler();
+    if (outside == Outside::edge) {
+        info.addressModeU = info.addressModeV = info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     }
+
+    // Phones often can't filter float32 and depth formats: sampling them LINEAR is undefined there.
+    VkFormatProperties properties{};
+    vkGetPhysicalDeviceFormatProperties(physicalDevice, format, &properties);
+    if (!(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)) {
+        info.magFilter = VK_FILTER_NEAREST;
+        info.minFilter = VK_FILTER_NEAREST;
+        info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    }
+    return info;
+}
+
 }
 
 Attachments::Attachments(Attachments&& other) noexcept {
@@ -134,41 +72,33 @@ void Attachments::swap(Attachments& other) noexcept {
     std::swap(instances, other.instances);
     std::swap(imageSampler, other.imageSampler);
     std::swap(imageInfo, other.imageInfo);
+    std::swap(imageFormat, other.imageFormat);
     std::swap(imageClearValue, other.imageClearValue);
 }
 
-Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, VkImageUsageFlags usage, const VkClearValue& clear, VkSamplerCreateInfo samplerInfo, std::vector<SpareMemory>* spare)
-    : imageInfo(imageInfo), imageClearValue(clear)
+Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
+    : imageInfo(imageInfo), imageFormat(toVulkan(description.format, physicalDevice))
 {
-    // Phones often can't filter float32 and depth formats: sampling them LINEAR is undefined there.
-    VkFormatProperties formatProperties;
-    vkGetPhysicalDeviceFormatProperties(physicalDevice, imageInfo.Format, &formatProperties);
-    if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && !samplerInfo.compareEnable) {
-        samplerInfo.magFilter = VK_FILTER_NEAREST;
-        samplerInfo.minFilter = VK_FILTER_NEAREST;
-        samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    const bool isDepth = description.format == Format::depth || description.format == Format::depthStencil;
+    if (isDepth) {
+        imageClearValue.depthStencil = { 1.0f, 0 };
+    } else {
+        const auto& [r, g, b, a] = description.clearColor;
+        imageClearValue.color = { { r, g, b, a } };
     }
+
+    const VkExtent3D extent{ imageInfo.Extent.width, imageInfo.Extent.height, 1 };
+    const auto usage = toVulkan(description.uses, isDepth);
+    const auto aspect = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
 
     instances.resize(imageInfo.Count);
-    for(size_t i = 0; i < instances.size(); i++){
-        instances[i] = Attachment(physicalDevice, device, imageInfo, usage, spare && i < spare->size() ? &spare->at(i) : nullptr);
-        Memory::instance().nameMemory(instances[i].image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", attachments::create, instance " + std::to_string(i));
+    for (size_t i = 0; i < instances.size(); i++) {
+        auto& [image, imageView] = instances[i];
+        image = utils::vkDefault::Image(physicalDevice, device, 0, extent, 1, 1, imageFormat, VK_IMAGE_LAYOUT_UNDEFINED, usage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, spare && i < spare->size() ? &spare->at(i) : nullptr);
+        imageView = utils::vkDefault::ImageView(device, image, VK_IMAGE_VIEW_TYPE_2D, imageFormat, aspect, 1, 0, 1);
+        Memory::instance().nameMemory(image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", attachments::create, instance " + std::to_string(i));
     }
-    imageSampler = utils::vkDefault::Sampler(device, samplerInfo);
-}
-
-std::vector<VkImage> Attachments::getImages() const {
-    std::vector<VkImage> images;
-    for (const auto& instance: instances){
-        images.push_back(instance.image);
-    }
-    return images;
-}
-
-void createAttachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, uint32_t attachmentsCount, Attachments* pAttachments, VkImageUsageFlags usage, const VkClearValue& clear, VkSamplerCreateInfo samplerInfo){
-    for(uint32_t i = 0; i < attachmentsCount; i++){
-        pAttachments[i] = Attachments(physicalDevice, device, imageInfo, usage, clear, samplerInfo);
-    }
+    imageSampler = utils::vkDefault::Sampler(device, samplerOf(physicalDevice, imageFormat, description.outside));
 }
 
 AttachmentsDatabase::AttachmentsDatabase(const utils::ImageName& emptyTextureId, Texture* emptyTexture)
@@ -210,7 +140,7 @@ std::vector<SpareMemory> AttachmentsDatabase::memoryOf(const std::vector<utils::
         if (!CHECK_M(images, "[ AttachmentsDatabase::memoryOf ] there are no images " + id.get())) continue;
 
         memory.resize(std::max<size_t>(memory.size(), images->count()));
-        for (size_t i = 0; i < images->count(); i++) memory[i].add(images->attachment(i).image.getRoom());
+        for (size_t i = 0; i < images->count(); i++) memory[i].add(images->room(i));
     }
     return memory;
 }

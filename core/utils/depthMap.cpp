@@ -8,9 +8,10 @@ DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool,
     map(device,
         device.device(),
         imageInfo,
-        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-        { {1.0,0} },
-        utils::vkDefault::depthSampler())
+        ImageDescription()
+            .set(Format::depth)
+            .set(ImageUses{ ImageUse::drawn, ImageUse::read, ImageUse::copyTarget })
+            .set(Outside::edge))
 {
     const VkClearDepthStencilValue clearValue{ 1.0f, 0 };
     const VkImageSubresourceRange range{ VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
