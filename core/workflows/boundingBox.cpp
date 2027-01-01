@@ -1,8 +1,5 @@
 #include "boundingBox.h"
 
-#include <utils/vkdefault.h>
-#include <utils/operations.h>
-
 namespace moon::workflows {
 
 namespace {

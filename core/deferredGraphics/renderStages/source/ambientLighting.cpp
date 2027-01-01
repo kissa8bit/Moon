@@ -1,7 +1,5 @@
 #include "graphics.h"
 
-#include <utils/operations.h>
-
 namespace moon::deferredGraphics {
 
 struct LightPassPushConst{

@@ -89,9 +89,9 @@ std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
 
     const VkImage image = attachments.at(static_cast<uint32_t>(imageIndex)).image;
     CommandPool(device->device()).submitOnce([&](const CommandBuffer& commandBuffer) {
-        texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        commandBuffer.transition({ { image, ImageState::shown, ImageState::copySource } });
         texture::copy(commandBuffer, image, cache, { imageInfo.Extent.width, imageInfo.Extent.height, 1}, 1);
-        texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_REMAINING_MIP_LEVELS, 0, 1);
+        commandBuffer.transition({ { image, ImageState::copySource, ImageState::shown } });
     });
 
     CHECK_M(cache.map() != nullptr, std::string("[ SwapChain::makeScreenshot ] cache buffer not mapped"));

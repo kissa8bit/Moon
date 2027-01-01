@@ -2,8 +2,6 @@
 
 #include <iostream>
 
-#include <utils/vkdefault.h>
-#include <utils/operations.h>
 
 #include "deferredAttachments.h"
 

@@ -1,8 +1,5 @@
 #include "ssao.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 namespace moon::workflows {
 
 struct SSAOPushConst {

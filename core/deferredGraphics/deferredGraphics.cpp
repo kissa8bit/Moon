@@ -278,19 +278,19 @@ void DeferredGraphics::createStages()
     push(postCombinedStages,
         utils::PipelineStage(
             getCommandBuffers({ Names::Selector::name, Names::Bloom::name, Names::Blur::name, Names::BoundingBox::name }),
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, // the selector is a compute one
+            utils::Waiting::imageReads,
             queue
         )
     );
     addNode(std::move(postCombinedStages));
 
     utils::PipelineStages layersCombinerStages;
-    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(layersCombinerStages, utils::PipelineStage(getCommandBuffers({ Names::LayersCombiner::name }), utils::Waiting::imageReads, queue));
     addNode(std::move(layersCombinerStages));
 
     utils::PipelineStages preCombinedStages;
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
-    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSLR::name }), utils::Waiting::imageReads, queue));
+    push(preCombinedStages, utils::PipelineStage(getCommandBuffers({ Names::SSAO::name }), utils::Waiting::imageReads, queue));
     addNode(std::move(preCombinedStages));
 
     std::vector<WorkflowName> deferredStagesNames;
@@ -299,15 +299,15 @@ void DeferredGraphics::createStages()
         deferredStagesNames.push_back(key);
     };
     utils::PipelineStages deferredStages;
-    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, queue));
+    push(deferredStages, utils::PipelineStage(getCommandBuffers(deferredStagesNames), utils::Waiting::imageReads, queue));
     addNode(std::move(deferredStages));
 
     utils::PipelineStages prepareStages;
-    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queue));
+    push(prepareStages, utils::PipelineStage(getCommandBuffers({Names::Shadow::name}), utils::Waiting::all, queue));
     addNode(std::move(prepareStages));
 
     utils::PipelineStages copyStages;
-    push(copyStages, utils::PipelineStage({ copyCommandBuffers }, VK_PIPELINE_STAGE_TRANSFER_BIT, queue));
+    push(copyStages, utils::PipelineStage({ copyCommandBuffers }, utils::Waiting::copies, queue));
     addNode(std::move(copyStages));
 }
 
@@ -370,12 +370,7 @@ utils::Semaphores DeferredGraphics::prepare(utils::ResourceIndex resourceIndex, 
         light->update(copying);
     }
     // the nodes wait for the copies only before their fragment shaders, the vertex ones read these buffers as well
-    VkMemoryBarrier copied{};
-        copied.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        copied.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        copied.dstAccessMask = VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(copying, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-        0, 1, &copied, 0, nullptr, 0, nullptr);
+    copying.waitForCopies();
     copying.end();
 
     sceneSets.update(resourceIndex, *params.cameraObject, *params.mediumObject);

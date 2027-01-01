@@ -1,8 +1,5 @@
 #include "layersCombiner.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 #include <iostream>
 
 namespace moon::deferredGraphics {
@@ -81,7 +78,10 @@ void LayersCombiner::updateDescriptors(
 
 void LayersCombiner::record(const utils::FrameCommandBuffer& commandBuffer){
     const bool overlaid = parameters.enable && parameters.overlay && parameters.overlay->isShown();
-    if (overlaid) parameters.overlay->prepare(commandBuffer);
+    if (overlaid) {
+        parameters.overlay->prepare(commandBuffer);
+        commandBuffer.waitForCopies();
+    }
 
     renderPass.begin(commandBuffer, framebuffers);
 

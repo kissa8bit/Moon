@@ -100,11 +100,11 @@ VkResult TextureImage::create(
                                     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     Memory::instance().nameMemory(image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", TextureImage::create, image");
 
-    texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels, 0, imageCount);
+    commandBuffer.transition({ { image, ImageState::unknown, ImageState::copyTarget } });
     texture::copy(commandBuffer, cache, image, {static_cast<uint32_t>(width), static_cast<uint32_t>(height), 1}, imageCount);
 
     if(mipLevels == 1){
-        texture::transitionLayout(commandBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, mipLevels, 0, imageCount);
+        commandBuffer.transition({ { image, ImageState::copyTarget, ImageState::read } });
     } else {
         texture::generateMipmaps(device, commandBuffer, image, format, width, height, mipLevels, 0, imageCount);
     }

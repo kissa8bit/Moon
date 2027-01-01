@@ -5,13 +5,26 @@
 
 namespace moon::utils {
 
+namespace {
+
+VkPipelineStageFlags toVulkan(Waiting waiting) {
+    switch (waiting) {
+        case Waiting::all: break;
+        case Waiting::copies: return VK_PIPELINE_STAGE_TRANSFER_BIT;
+        case Waiting::imageReads: return VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+    }
+    return VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+}
+
+}
+
 Queue::Queue(VkQueue queue) : queue(queue) {}
 
 void Queue::submit(const Submission& submission, VkFence fence) const {
     const std::vector<VkCommandBuffer> commandBuffers(submission.commandBuffers.begin(), submission.commandBuffers.end());
     const std::vector<VkSemaphore> wait(submission.wait.begin(), submission.wait.end());
     const std::vector<VkSemaphore> signal(submission.signal.begin(), submission.signal.end());
-    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), submission.waitStages);
+    const std::vector<VkPipelineStageFlags> waitStages(wait.size(), toVulkan(submission.waiting));
 
     VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;

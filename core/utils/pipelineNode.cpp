@@ -3,8 +3,8 @@
 
 namespace moon::utils {
 
-PipelineStage::PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, const Queue& queue)
-    : waitStagesMask(waitStagesMask), queue(queue)
+PipelineStage::PipelineStage(const std::vector<CommandBuffers>& commandBuffers, Waiting waiting, const Queue& queue)
+    : waiting(waiting), queue(queue)
 {
     if (commandBuffers.empty()) return;
 
@@ -23,7 +23,7 @@ bool PipelineStage::empty() const {
 
 void PipelineStage::submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const {
     const auto& frame = frames.at(resourceIndex.get());
-    queue.submit({ .commandBuffers = frame.commandBuffers, .wait = waitSemaphores, .waitStages = waitStagesMask, .signal = frame.signal });
+    queue.submit({ .commandBuffers = frame.commandBuffers, .wait = waitSemaphores, .waiting = waiting, .signal = frame.signal });
 }
 
 PipelineNode::PipelineNode(VkDevice device, PipelineStages&& instages, PipelineNode* next) : stages(std::move(instages)), next(next) {

@@ -272,59 +272,6 @@ void buffer::destroy(VkDevice device, VkBuffer& buffer, VkDeviceMemory& memory) 
     }
 }
 
-void texture::transitionLayout(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, uint32_t mipLevels, uint32_t baseArrayLayer, uint32_t arrayLayers, VkImageAspectFlags aspectMask){
-    std::unordered_map<VkImageLayout,std::pair<VkAccessFlags,VkPipelineStageFlags>> layoutDescription = {
-        {VK_IMAGE_LAYOUT_UNDEFINED, {0,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT}},
-        {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, {VK_ACCESS_TRANSFER_WRITE_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT}},
-        {VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, {VK_ACCESS_TRANSFER_READ_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT}},
-        {VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, {VK_ACCESS_SHADER_READ_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT}},
-        {VK_IMAGE_LAYOUT_GENERAL, {VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT}},
-        {VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, {VK_ACCESS_TRANSFER_READ_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT}}
-    };
-
-    auto getDesc = [&layoutDescription](VkImageLayout layout) -> std::pair<VkAccessFlags, VkPipelineStageFlags> {
-        if (auto it = layoutDescription.find(layout); it != layoutDescription.end()) {
-            return it->second;
-        }
-        return { 0u, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT };
-    };
-
-    const auto srcDesc = getDesc(oldLayout);
-    const auto dstDesc = getDesc(newLayout);
-
-    VkImageMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    barrier.oldLayout = oldLayout;
-    barrier.newLayout = newLayout;
-    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = image;
-    barrier.subresourceRange.aspectMask = aspectMask;
-    barrier.subresourceRange.baseMipLevel = 0;
-    barrier.subresourceRange.levelCount = mipLevels;
-    barrier.subresourceRange.baseArrayLayer = baseArrayLayer;
-    barrier.subresourceRange.layerCount = arrayLayers;
-    barrier.srcAccessMask = srcDesc.first;
-    barrier.dstAccessMask = dstDesc.first;
-    vkCmdPipelineBarrier(commandBuffer, srcDesc.second, dstDesc.second, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-}
-
-void texture::copy(VkCommandBuffer commandBuffer, VkImage srcImage, VkImage dstImage, VkExtent3D extent, uint32_t layerCount) {
-    VkImageCopy region{};
-    region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.srcSubresource.mipLevel = 0;
-    region.srcSubresource.baseArrayLayer = 0;
-    region.srcSubresource.layerCount = layerCount;
-    region.srcOffset = { 0, 0, 0 };
-    region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.dstSubresource.mipLevel = 0;
-    region.dstSubresource.baseArrayLayer = 0;
-    region.dstSubresource.layerCount = layerCount;
-    region.dstOffset = { 0, 0, 0 };
-    region.extent = extent;
-    vkCmdCopyImage(commandBuffer, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-}
-
 void texture::copy(VkCommandBuffer commandBuffer, VkBuffer srcBuffer, VkImage dstImage, VkExtent3D extent, uint32_t layerCount){
     VkBufferImageCopy region{};
         region.bufferOffset = 0;

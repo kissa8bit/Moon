@@ -1,8 +1,5 @@
 #include "graphics.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 namespace moon::deferredGraphics {
 
 utils::Blends Graphics::Lighting::blends() const {

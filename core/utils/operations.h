@@ -102,23 +102,6 @@ namespace buffer{
 
 namespace texture {
 
-    void transitionLayout(
-            VkCommandBuffer                 commandBuffer,
-            VkImage                         image,
-            VkImageLayout                   oldLayout,
-            VkImageLayout                   newLayout,
-            uint32_t                        mipLevels,
-            uint32_t                        baseArrayLayer,
-            uint32_t                        arrayLayers,
-            VkImageAspectFlags              aspectMask = VK_IMAGE_ASPECT_COLOR_BIT);
-
-    void copy(
-            VkCommandBuffer                 commandBuffer,
-            VkImage                         srcImage,
-            VkImage                         dstImage,
-            VkExtent3D                      extent,
-            uint32_t                        layerCount);
-
     void copy(
             VkCommandBuffer                 commandBuffer,
             VkBuffer                        srcBuffer,

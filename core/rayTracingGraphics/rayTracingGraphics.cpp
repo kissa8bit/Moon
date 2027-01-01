@@ -57,9 +57,9 @@ void RayTracingGraphics::ImageResource::moveFromHostToHostDevice(VkExtent2D exte
 
 void RayTracingGraphics::ImageResource::copyToDevice(const utils::FrameCommandBuffer& commandBuffer, VkExtent2D extent){
     const auto imageIndex = commandBuffer.resourceIndex().get();
-    moon::utils::texture::transitionLayout(commandBuffer, device.image(imageIndex), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, 0, 1);
+    commandBuffer.transition({ { device.image(imageIndex), utils::ImageState::unknown, utils::ImageState::copyTarget } });
     moon::utils::texture::copy(commandBuffer, hostDevice, device.image(imageIndex), {extent.width, extent.height, 1}, 1);
-    moon::utils::texture::transitionLayout(commandBuffer, device.image(imageIndex), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1, 0, 1);
+    commandBuffer.transition({ { device.image(imageIndex), utils::ImageState::copyTarget, utils::ImageState::read } });
 }
 
 void RayTracingGraphics::reset()
@@ -121,15 +121,17 @@ void RayTracingGraphics::copyBloom(const utils::FrameCommandBuffer& commandBuffe
     const auto& from = bloom.device.image(frame);
     const auto& to = spreadBloom.image(frame);
 
-    utils::texture::transitionLayout(commandBuffer, from, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1, 0, 1);
-    utils::texture::transitionLayout(commandBuffer, to, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, 0, 1);
+    commandBuffer.transition({
+        { from, utils::ImageState::read, utils::ImageState::copySource },
+        { to, utils::ImageState::unknown, utils::ImageState::copyTarget }
+    });
     VkImageBlit region{};
         region.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
         region.srcOffsets[1] = { static_cast<int32_t>(extent.width), static_cast<int32_t>(extent.height), 1 };
         region.dstSubresource = region.srcSubresource;
         region.dstOffsets[1] = region.srcOffsets[1];
     vkCmdBlitImage(commandBuffer, from, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
-    utils::texture::transitionLayout(commandBuffer, to, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1, 0, 1);
+    commandBuffer.transition({ { to, utils::ImageState::copyTarget, utils::ImageState::read } });
 }
 
 utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex, const utils::Semaphores& waitSemaphores)
@@ -156,7 +158,7 @@ utils::Semaphores RayTracingGraphics::prepare(utils::ResourceIndex resourceIndex
     queue.submit({
         .commandBuffers = { commandBuffer },
         .wait = waitSemaphores,
-        .waitStages = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+        .waiting = utils::Waiting::all,
         .signal = { signalSem }
     });
     queue.waitIdle();

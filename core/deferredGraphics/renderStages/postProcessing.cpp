@@ -1,7 +1,5 @@
 #include "postProcessing.h"
 
-#include <utils/operations.h>
-
 namespace moon::deferredGraphics {
 
 namespace {

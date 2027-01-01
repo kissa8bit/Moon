@@ -1,8 +1,5 @@
 #include "selector.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 namespace moon::workflows {
 
 SelectorGraphics::SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor) : parameters(parameters), selector(parameters), cursor(cursor) {}
@@ -44,7 +41,7 @@ void SelectorGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
 
     selector.pipeline.bind(commandBuffer);
     selector.pipeline.bindDescriptorSets(commandBuffer, { selector.descriptorSets.at(commandBuffer) });
-    vkCmdDispatch(commandBuffer, 1, 1, 1);
+    commandBuffer.dispatch(1);
 }
 
 } // moon::workflows

@@ -1,8 +1,5 @@
 #include "graphics.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 #include <interfaces/camera.h>
 #include <interfaces/object.h>
 

@@ -1,7 +1,5 @@
 #include "shadow.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
 #include <utils/depthMap.h>
 
 namespace moon::workflows {

@@ -20,10 +20,10 @@ struct PipelineStage{
     };
     std::vector<Frame> frames;
 
-    VkPipelineStageFlags waitStagesMask{};
+    Waiting waiting{ Waiting::all };
     Queue queue;
 
-    PipelineStage(const std::vector<CommandBuffers>& commandBuffers, VkPipelineStageFlags waitStagesMask, const Queue& queue);
+    PipelineStage(const std::vector<CommandBuffers>& commandBuffers, Waiting waiting, const Queue& queue);
     void submit(ResourceIndex resourceIndex, const Semaphores& waitSemaphores) const;
 
 	bool empty() const;

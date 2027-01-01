@@ -27,6 +27,23 @@ struct DrawArguments {
     uint32_t firstInstance{ 0 };
 };
 
+// What an image is ready for. The commands turn it from one to another, a render pass leaves its images ready to be read.
+enum class ImageState {
+    unknown,        // what was in it is dropped
+    read,           // by the shaders
+    written,        // by the compute shaders, they may read it as well
+    copySource,
+    copyTarget,
+    shown           // in the window
+};
+
+struct ImageTransition {
+    VkImage image{ VK_NULL_HANDLE };
+    ImageState from{ ImageState::unknown };
+    ImageState to{ ImageState::read };
+    bool isDepth{ false };
+};
+
 // What the commands are recorded into, between begin and end. It is in its pool: a copy is the same buffer.
 class CommandBuffer {
 private:
@@ -49,6 +66,18 @@ public:
     void drawIndexed(uint32_t indexCount, uint32_t firstIndex = 0) const;
     // offset - of the DrawArguments, in bytes
     void drawIndirect(const vkDefault::Buffer& arguments, size_t offset) const;
+
+    // By the compute pipeline bound, the numbers of its groups.
+    void dispatch(uint32_t x, uint32_t y = 1) const;
+
+    // The shaders after it see what was copied to the buffers before.
+    void waitForCopies() const;
+    // The compute shaders after it see what those before have written.
+    void waitForCompute() const;
+    // All of the images wait for what was done with any of them before.
+    void transition(const std::vector<ImageTransition>& transitions) const;
+    // Makes transparent black an image that is ready to be read, and it is again.
+    void clear(VkImage image) const;
 
     operator const VkCommandBuffer&() const;
 };

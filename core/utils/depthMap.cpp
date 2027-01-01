@@ -18,14 +18,10 @@ DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool,
 
     commandPool.submitOnce([&](const CommandBuffer& commandBuffer) {
         for (uint32_t i = 0; i < imageInfo.Count; i++) {
-            texture::transitionLayout(commandBuffer, map.image(i),
-                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                1, 0, 1, VK_IMAGE_ASPECT_DEPTH_BIT);
+            commandBuffer.transition({ { map.image(i), ImageState::unknown, ImageState::copyTarget, true } });
             vkCmdClearDepthStencilImage(commandBuffer, map.image(i),
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearValue, 1, &range);
-            texture::transitionLayout(commandBuffer, map.image(i),
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                1, 0, 1, VK_IMAGE_ASPECT_DEPTH_BIT);
+            commandBuffer.transition({ { map.image(i), ImageState::copyTarget, ImageState::read, true } });
         }
     });
 }

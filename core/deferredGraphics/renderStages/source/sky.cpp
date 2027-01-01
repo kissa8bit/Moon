@@ -1,7 +1,5 @@
 #include "graphics.h"
 
-#include <utils/operations.h>
-
 namespace moon::deferredGraphics {
 
 Graphics::Sky::Sky(const Lighting& parent, const interfaces::Objects* objects) : parent(parent), objects(objects) {}

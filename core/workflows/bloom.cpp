@@ -1,6 +1,5 @@
 #include "bloom.h"
 
-#include <utils/operations.h>
 #include <utils/vkdefault.h>
 
 namespace moon::workflows {
@@ -16,15 +15,9 @@ struct BloomPushConst{
 namespace {
 
 // what the shader writes is there for the next one
-void dispatch(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height) {
-    vkCmdDispatch(commandBuffer, (width + 7) / 8, (height + 7) / 8, 1);
-
-    VkMemoryBarrier barrier{};
-        barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-    vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-        0, 1, &barrier, 0, nullptr, 0, nullptr);
+void dispatch(const utils::CommandBuffer& commandBuffer, uint32_t width, uint32_t height) {
+    commandBuffer.dispatch((width + 7) / 8, (height + 7) / 8);
+    commandBuffer.waitForCompute();
 }
 
 }
@@ -116,44 +109,25 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     const auto frameNumber = commandBuffer.resourceIndex().get();
 
     if(!parameters.enable) {
-        utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
-        VkClearColorValue clearColor{};
-        VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, 1 };
-        vkCmdClearColorImage(commandBuffer, image->image(frameNumber), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
-        utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        commandBuffer.clear(image->image(frameNumber));
         return;
     }
 
     const uint32_t mipCount = parameters.attachmentsCount;
 
     // the smaller levels wait as well: their memory may be that of the images read by the passes before
-    std::vector<VkImageMemoryBarrier> barriers;
-    const auto begin = [&barriers](const VkImage& begun, VkImageLayout layout) {
-        barriers.push_back(VkImageMemoryBarrier{});
-            barriers.back().sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-            barriers.back().dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-            barriers.back().oldLayout = layout;
-            barriers.back().newLayout = VK_IMAGE_LAYOUT_GENERAL;
-            barriers.back().srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            barriers.back().dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-            barriers.back().image = begun;
-            barriers.back().subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-    };
-    if (color) begin(color->image(frameNumber), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    begin(image->image(frameNumber), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    for (const auto& next : smaller) begin(next.image(frameNumber), VK_IMAGE_LAYOUT_UNDEFINED);
-    vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-        0, 0, nullptr, 0, nullptr, static_cast<uint32_t>(barriers.size()), barriers.data());
+    std::vector<utils::ImageTransition> transitions;
+    if (color) transitions.push_back({ color->image(frameNumber), utils::ImageState::read, utils::ImageState::written });
+    transitions.push_back({ image->image(frameNumber), utils::ImageState::read, utils::ImageState::written });
+    for (const auto& next : smaller) transitions.push_back({ next.image(frameNumber), utils::ImageState::unknown, utils::ImageState::written });
+    commandBuffer.transition(transitions);
 
     if (color) {
         threshold.pipeline.bind(commandBuffer);
         threshold.pipeline.pushConstants(commandBuffer, parameters.threshold);
         threshold.pipeline.bindDescriptorSets(commandBuffer, { threshold.descriptorSets.at(commandBuffer) });
         dispatch(commandBuffer, parameters.imageInfo.Extent.width, parameters.imageInfo.Extent.height);
-        utils::texture::transitionLayout(commandBuffer, color->image(frameNumber),
-            VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+        commandBuffer.transition({ { color->image(frameNumber), utils::ImageState::written, utils::ImageState::read } });
     }
 
     // Downsample pass: the image -> level 1 -> ... -> level N-1
@@ -198,8 +172,7 @@ void BloomGraphics::record(const utils::FrameCommandBuffer& commandBuffer){
     }
 
     // for those who read it next
-    utils::texture::transitionLayout(commandBuffer, image->image(frameNumber),
-        VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_REMAINING_MIP_LEVELS, 0, 1);
+    commandBuffer.transition({ { image->image(frameNumber), utils::ImageState::written, utils::ImageState::read } });
 }
 
 } // moon::workflows

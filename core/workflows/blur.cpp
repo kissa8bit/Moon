@@ -1,8 +1,5 @@
 #include "blur.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 namespace moon::workflows {
 
 GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(parameters), xblur(parameters), yblur(parameters) {}

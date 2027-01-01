@@ -63,7 +63,7 @@ public:
 
     // otherwise neither prepare nor draw is called
     bool isShown() const;
-    // before the render pass: the place to copy into the buffers of the frame
+    // before the render pass: the place to copy into the buffers of the frame, the shaders wait for the copies
     virtual void prepare(const utils::FrameCommandBuffer& commandBuffer) {}
     // inside it, binds the pipelines and the sets itself
     virtual void draw(const utils::FrameCommandBuffer& commandBuffer) = 0;

@@ -1,8 +1,5 @@
 #include "sslr.h"
 
-#include <utils/operations.h>
-#include <utils/vkdefault.h>
-
 namespace moon::workflows {
 
 SSLRGraphics::SSLRGraphics(SSLRParameters& parameters) :
