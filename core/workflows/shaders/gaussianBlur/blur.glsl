@@ -1,5 +1,15 @@
-#ifndef BLUR
-#define BLUR
+// The blur of what is out of focus along one side of the picture. DIRECTION, that side, is to be defined before.
+
+layout(set = 0, binding = 0) uniform sampler2D color;
+layout(set = 0, binding = 1) uniform sampler2D depth;
+
+layout(location = 0) in vec2 fragTexCoord;
+
+layout(location = 0) out vec4 outColor;
+
+layout(push_constant) uniform PC {
+    float depth;
+} pc;
 
 float factorial(uint n){
     float result = 1;
@@ -58,4 +68,9 @@ vec4 blur(sampler2D tex, sampler2D depth, const in vec2 texCoord, const in vec2 
     return vec4(result, 1.0);
 }
 
-#endif
+void main() {
+    // The y-pass reads what the x-pass has written. The pixels in focus must NOT be written as vec4(0.0): the kernel takes the
+    // neighbours too, and zeros would get into the blurred colour of the pixels out of focus nearby, producing large
+    // tile-sized patches of incorrectly dark color that flicker randomly each frame. blur() gives the colour as it is for them.
+    outColor = blur(color, depth, fragTexCoord, DIRECTION, pc.depth);
+}

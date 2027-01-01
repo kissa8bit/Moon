@@ -75,12 +75,12 @@ void GaussianBlur::create(utils::AttachmentsDatabase& aDatabasep) {
     bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames xShaderNames = {
-        {utils::ShaderType::Vertex, "gaussianBlur/xBlurVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "gaussianBlur/xBlurFrag.spv"}
     };
     xblur.create(xShaderNames, device, renderPass);
     const utils::ShaderNames yShaderNames = {
-        {utils::ShaderType::Vertex, "gaussianBlur/yBlurVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "gaussianBlur/yBlurFrag.spv"}
     };
     yblur.create(yShaderNames, device, renderPass);

@@ -66,7 +66,7 @@ void SSLRGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     renderPass = utils::RenderPass::color(device, { frame.format() });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {
-        {utils::ShaderType::Vertex, "sslr/SSLRVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "sslr/SSLRFrag.spv"}
     };
     sslr.create(shaderNames, device, renderPass);

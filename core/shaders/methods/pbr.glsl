@@ -37,9 +37,9 @@ vec4 pbr(
     vec3 H              = normalize(Direction + LightDirection);
     vec4 BaseColor      = baseColorTexture;
 
-    float perceptualRoughness = max(decodeParameter(0x000000ff, 0, packedParams) / 255.0f, MIN_ROUGHNESS);
-    float metallic = decodeParameter(0x0000ff00, 8, packedParams) / 255.0f;
-    float ao = decodeParameter(0x00ff0000, 16, packedParams) / 255.0f;
+    float perceptualRoughness = max(packedRoughness(packedParams), MIN_ROUGHNESS);
+    float metallic = packedMetallic(packedParams);
+    float ao = packedOcclusion(packedParams);
 
     float alphaRoughness = perceptualRoughness * perceptualRoughness;
     vec3 f0 = vec3(MIN_ROUGHNESS);

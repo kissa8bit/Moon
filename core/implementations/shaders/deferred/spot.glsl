@@ -1,11 +1,14 @@
+// The light of a spot. SPOT_TYPE, the form of it, is to be defined before.
+
 #include "shaders/methods/lightDrop.glsl"
 #include "shaders/methods/pbr.glsl"
 #include "shaders/methods/shadow.glsl"
 #include "shaders/methods/constants.glsl"
 #include "shaders/interfaces/gbufferInput.glsl"
+#include "shaders/interfaces/lightOutput.glsl"
 
-#ifndef SPOT_LIGHTING_BASE
-#define SPOT_LIGHTING_BASE
+#define SPOT_LIGHTING_TYPE_CIRCLE 0
+#define SPOT_LIGHTING_TYPE_SQUARE 1
 
 layout(set = 2, binding = 0) uniform LightBufferObject {
     mat4 proj;
@@ -13,6 +16,8 @@ layout(set = 2, binding = 0) uniform LightBufferObject {
     vec4 color;
     vec4 prop;
 } light;
+layout(set = 2, binding = 1) uniform sampler2D lightTexture;
+layout(set = 2, binding = 2) uniform sampler2D shadowMap;
 
 layout(constant_id = 0) const int scattering = SCATTERING_OFF;
 
@@ -20,34 +25,49 @@ layout(push_constant) uniform PC {
     int scatteringSteps;
 } pc;
 
-bool outsideSpot(const in mat4 proj, const in uint type, const in vec4 localPosition) {
+float cosineOf(const float tangent) {
+    return inversesqrt(1.0 + tangent * tangent);
+}
+
+// How much of the light goes towards the position: all of it up to the inner cone, then less by the cosine of the angle from
+// the axis, down to nothing at the edge of the spot (the falloff of KHR_lights_punctual, where the exponent is 2).
+// The edge is an ellipse or a rectangle that matches the frustum.
+float lightDistribusion(const in vec3 position) {
+    const float innerFraction = light.prop.x;   // the inner cone, in fractions of the radius of the spot: 0 - there is none, 1 - the full spot
+    const float exponent = light.prop.y;        // how sharp the falloff is, with 0 there is none
+    if(exponent <= 0.0) {
+        return 1.0;
+    }
+    const vec3 local = (light.view * vec4(position, 1.0)).xyz;
+    const vec2 slope = local.xy / local.z;
+    const vec2 uv = slope * vec2(light.proj[0][0], light.proj[1][1]);
+    const float dist = SPOT_TYPE == SPOT_LIGHTING_TYPE_CIRCLE ? length(uv) : max(abs(uv.x), abs(uv.y));
+    if(dist <= innerFraction) {
+        return 1.0;
+    }
+    // the edge of the spot on the same side of the axis
+    const float edge = length(slope) / dist;
+    const float outer = cosineOf(edge);
+    const float inner = cosineOf(innerFraction * edge);
+    return pow(clamp((cosineOf(length(slope)) - outer) / max(inner - outer, 1e-5), 0.0, 1.0), exponent);
+}
+
+bool outsideSpot(const in vec4 localPosition) {
     // Project x and y using the projection matrix elements, which encode both fov and aspect.
     // At the frustum boundary, |ex| and |ey| equal -localPosition.z (nz).
     const float nz = -localPosition.z;
-    const float ex = localPosition.x * proj[0][0];
-    const float ey = localPosition.y * proj[1][1];
-
-    switch(type) {
-        case SPOT_LIGHTING_TYPE_CIRCLE: {
-            return sqrt(ex * ex + ey * ey) >= nz;
-        }
-        case SPOT_LIGHTING_TYPE_SQUARE: {
-            return abs(ex) >= nz || abs(ey) >= nz;
-        }
-        default: {
-            break;
-        }
-    }
-    return true;
+    const float ex = localPosition.x * light.proj[0][0];
+    const float ey = localPosition.y * light.proj[1][1];
+    return SPOT_TYPE == SPOT_LIGHTING_TYPE_CIRCLE ? sqrt(ex * ex + ey * ey) >= nz : abs(ex) >= nz || abs(ey) >= nz;
 }
 
-vec4 calcLight(const in Pixel pixel, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+vec4 calcLight(const in Pixel pixel) {
     if(checkZeroNormal(pixel.normal)) {
         return vec4(0.0f);
     }
 
     const vec4 localPosition = light.view * vec4(pixel.position, 1.0);
-    if(outsideSpot(light.proj, type, localPosition)){
+    if(outsideSpot(localPosition)){
         return vec4(0.0f);
     }
 
@@ -60,7 +80,7 @@ vec4 calcLight(const in Pixel pixel, sampler2D shadowMap, sampler2D lightTexture
     vec3 lightPosition = viewPosition(light.view);
     const vec4 pbrColor = pbr(pixel.position, pixel.normal, pixel.params, pixel.color, pixel.eye, lightColor, lightPosition);
 
-    const float distribusion = lightDistribusion(pixel.position, light.proj, light.view, light.prop.x, light.prop.y, type);
+    const float distribusion = lightDistribusion(pixel.position);
 
     const float lightDropFactor = light.prop.w;
     const float lightDrop = lightDrop(max(lightDropFactor, 0.01) * max(length(lightPosition - pixel.position), 0.01));
@@ -79,17 +99,17 @@ vec2 cutPart(const in vec2 part, const in float at, const in float change) {
 }
 
 // The same volume as outsideSpot has, up to the far plane; the eye and the ray in the view space of the light.
-vec2 partInSpot(const in mat4 proj, const in uint type, const in vec3 eye, const in vec3 ray) {
+vec2 partInSpot(const in vec3 eye, const in vec3 ray) {
     // z goes forward from the light, at the edge of the spot x and y are equal to it
-    const vec3 scale = vec3(proj[0][0], proj[1][1], -1.0);
+    const vec3 scale = vec3(light.proj[0][0], light.proj[1][1], -1.0);
     const vec3 e = scale * eye;
     const vec3 r = scale * ray;
 
     vec2 part = vec2(-1e10, 1e10);
     part = cutPart(part, e.z, r.z);
-    part = cutPart(part, getFar(proj) - e.z, -r.z);
+    part = cutPart(part, getFar(light.proj) - e.z, -r.z);
 
-    if (type == SPOT_LIGHTING_TYPE_SQUARE) {
+    if (SPOT_TYPE == SPOT_LIGHTING_TYPE_SQUARE) {
         part = cutPart(part, e.z - e.x, r.z - r.x);
         part = cutPart(part, e.z + e.x, r.z + r.x);
         part = cutPart(part, e.z - e.y, r.z - r.y);
@@ -143,14 +163,14 @@ vec3 beamSums(const in float x, const in float peak, const in float exponent) {
     );
 }
 
-vec3 airLightColor(const in vec3 position, sampler2D lightTexture) {
+vec3 airLightColor(const in vec3 position) {
     const vec3 ndcCoords = normalizedCoords(light.proj, light.view * vec4(position, 1.0));
     return max(light.color, textureLod(lightTexture, ndcCoords.xy, 0.0)).rgb;
 }
 
 // Of a round cone. Along the ray the cosine of the angle from the axis is top * cos(angle - turn), and lightDistribusion
 // comes to beamSums, where x = sin((angle - turn) / 2) / edge.
-vec3 roundSpotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air, sampler2D lightTexture) {
+vec3 roundSpotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air) {
     const vec3 axis = -vec3(light.view[0][2], light.view[1][2], light.view[2][2]);
     const vec3 toNearest = eye + air.nearest * ray - viewPosition(light.view);
     const vec2 along = vec2(dot(toNearest, axis) / max(length(toNearest), 1e-6), dot(ray, axis));
@@ -175,44 +195,53 @@ vec3 roundSpotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, 
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 2; ++i) {
         const float place = airPlace(air, angles[i]);
-        sum += 0.5 * stretch[i] * mediumScatter(medium, eye, ray, place) * airLightColor(eye + place * ray, lightTexture);
+        sum += 0.5 * stretch[i] * mediumScatter(medium, eye, ray, place) * airLightColor(eye + place * ray);
     }
     return sums.x / air.aside * sum;
 }
 
-bool isInShadow(const in vec3 position, sampler2D shadowMap) {
+bool isInShadow(const in vec3 position) {
     const vec3 ndcCoords = normalizedCoords(light.proj, light.view * vec4(position, 1.0));
     return ndcCoords.z >= textureLod(shadowMap, ndcCoords.xy, 0.0).x;
 }
 
 // Of any spot: gathered at some places, even in the angle. The traced one asks the shadow map at each.
-vec3 spotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+vec3 spotAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in LitAir air) {
     const bool traced = scattering == SCATTERING_TRACED;
     const int places = traced ? pc.scatteringSteps : 8;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < places; ++i) {
         const float place = airPlace(air, mix(air.angles.x, air.angles.y, (float(i) + 0.5) / float(places)));
         const vec3 position = eye + place * ray;
-        if (traced && isInShadow(position, shadowMap)) continue;
-        const float distribusion = lightDistribusion(position, light.proj, light.view, light.prop.x, light.prop.y, type);
-        sum += distribusion * mediumScatter(medium, eye, ray, place) * airLightColor(position, lightTexture);
+        if (traced && isInShadow(position)) continue;
+        const float distribusion = lightDistribusion(position);
+        sum += distribusion * mediumScatter(medium, eye, ray, place) * airLightColor(position);
     }
     return (air.angles.y - air.angles.x) / (air.aside * float(places)) * sum;
 }
 
 // The light the air scatters on the way of the ray. Unless it is traced, as if nothing cast shadows in it.
-vec3 calcLightAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in float way, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+vec3 calcLightAir(const in Medium medium, const in vec3 eye, const in vec3 ray, const in float way) {
     if (scattering == SCATTERING_OFF) return vec3(0.0);
 
-    const vec2 part = partInSpot(light.proj, type, (light.view * vec4(eye, 1.0)).xyz, mat3(light.view) * ray);
+    const vec2 part = partInSpot((light.view * vec4(eye, 1.0)).xyz, mat3(light.view) * ray);
     const LitAir air = litAir(viewPosition(light.view) - eye, ray, part, way);
     if (air.angles.x >= air.angles.y) return vec3(0.0);
 
-    const bool isRound = type == SPOT_LIGHTING_TYPE_CIRCLE && light.proj[0][0] == abs(light.proj[1][1]);
+    const bool isRound = SPOT_TYPE == SPOT_LIGHTING_TYPE_CIRCLE && light.proj[0][0] == abs(light.proj[1][1]);
     const vec3 sum = isRound && scattering == SCATTERING_SIMPLE
-        ? roundSpotAir(medium, eye, ray, air, lightTexture)
-        : spotAir(medium, eye, ray, air, shadowMap, lightTexture, type);
+        ? roundSpotAir(medium, eye, ray, air)
+        : spotAir(medium, eye, ray, air);
     return sum * light.prop.z / lightDrop(max(light.prop.w, 0.01)) * medium.color.rgb;
 }
 
-#endif
+void main() {
+    const Pixel pixel = readPixel();
+
+    vec4 surface = pixel.color;
+    if (!pixel.outlining) {
+        surface = calcLight(pixel);
+        surface.rgb *= throughMedium(medium, pixel);
+    }
+    writeLight(surface, calcLightAir(medium, pixel.eye, pixel.ray, pixel.way));
+}

@@ -2,6 +2,7 @@
 #define MOON_INTERFACES_WORKFLOW_H
 
 #include <filesystem>
+#include <string>
 
 #include <vulkan.h>
 
@@ -40,6 +41,10 @@ public:
     // only the commands of the frame, everything they need has been made before
     virtual void record(const utils::FrameCommandBuffer& commandBuffer) = 0;
 };
+
+// The vertex shader of an element that covers the whole picture, drawn by 6 vertices. The fragment one may take its place in the
+// picture, from 0 to 1, at the location 0.
+std::string fullscreenShader();
 
 } // moon::interfaces
 

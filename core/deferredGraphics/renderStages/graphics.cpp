@@ -69,7 +69,7 @@ void Graphics::createDescriptors() {
 
 void Graphics::createPipelines() {
     const utils::ShaderNames ambientLightingShaderNames = {
-        {utils::ShaderType::Vertex, "ambientLightingPass/ambientLightingVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
     };
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);

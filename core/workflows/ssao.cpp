@@ -73,7 +73,7 @@ void SSAOGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     renderPass = utils::RenderPass::color(device, { frame.format() });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {
-        {utils::ShaderType::Vertex, "ssao/SSAOVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "ssao/SSAOFrag.spv"}
     };
     ssao.create(shaderNames, device, renderPass);

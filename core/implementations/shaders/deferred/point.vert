@@ -11,7 +11,6 @@ layout(set = 2, binding = 0) uniform LightBufferObject {
 
 #define SPHERE_LON 8
 #define SPHERE_LAT 8
-#define SPHERE_VERTEX_COUNT (SPHERE_LON * SPHERE_LAT * 6)
 
 vec3 getSphereVertex(vec3 center, float radius, int index) {
     int vi = index % 6;

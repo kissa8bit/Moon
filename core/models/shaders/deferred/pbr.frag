@@ -121,11 +121,6 @@ void main()
         discard;
     }
 
-//    vec3 I = normalize(position.xyz - eyePosition.xyz);
-//    vec3 R = reflect(I, outNormal.xyz);
-//    vec4 reflection = texture(samplerCubeMap, R);
-//    outBaseColor = vec4(max(outBaseColor.r,reflection.r),max(outBaseColor.g,reflection.g),max(outBaseColor.b,reflection.b), outBaseColor.a);
-
     float perceptualRoughness;
     float metallic;
     switch(uint(pc.material.workflow)) {

@@ -111,9 +111,9 @@ void main() {
 
     ivec2 texCoord = ivec2(fragTexCoord * vec2(textureSize(normal, 0)));
     float material  = texelFetch(normal, texCoord, 0).b;
-    float roughness = decodeParameter(0x000000ff, 0, material) / 255.0f;
-    float metallic  = decodeParameter(0x0000ff00, 8, material) / 255.0f;
-    float ao        = decodeParameter(0x00ff0000, 16, material) / 255.0f;
+    float roughness = packedRoughness(material);
+    float metallic  = packedMetallic(material);
+    float ao        = packedOcclusion(material);
 
     float f0         = mix(0.04f, 1.0f, metallic);
     float smoothness = 1.0f - roughness;

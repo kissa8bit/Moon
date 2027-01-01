@@ -92,7 +92,7 @@ void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
     renderPass = utils::RenderPass::color(device, { frame.color.format(), frame.bloom.format() });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
     const utils::ShaderNames shaderNames = {
-        {utils::ShaderType::Vertex, "layersCombiner/layersCombinerVert.spv"},
+        {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
     };
     combiner.create(shaderNames, device, renderPass);

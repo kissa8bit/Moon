@@ -5,14 +5,6 @@ bool checkZeroNormal(const in vec3 normal) {
     return normal.x == 0.0 && normal.y == 0.0 && normal.z == 0.0;
 }
 
-float getAspect(const in mat4 proj){
-    return - proj[1][1] / proj[0][0];
-}
-
-float getFov(const in mat4 proj){
-    return 2.0 * atan(- 1.0 / proj[1][1]);
-}
-
 float getFar(const in mat4 proj){
     return proj[3][2] / (proj[2][2] + 1.0);
 }

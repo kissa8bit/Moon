@@ -12,7 +12,7 @@ layout(location = 1) out vec4 outBloom;
 
 void main() {
     const Pixel pixel = readPixel();
-    const float ao = pc.minAmbientFactor * decodeParameter(0x00ff0000, 16, pixel.params) / 255.0f;
+    const float ao = pc.minAmbientFactor * packedOcclusion(pixel.params);
     const float through = throughMedium(medium, pixel);
 
     // the ambient light comes white from all sides, the air scatters as much of it as it takes

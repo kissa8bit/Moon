@@ -1,6 +1,9 @@
 #ifndef BASE_MATERIAL
 #define BASE_MATERIAL
 
+#define WORKFLOW_METALLIC_ROUGHNESS 0
+#define WORKFLOW_SPECULAR_GLOSINESS 1
+
 struct Material{
     vec4 baseColorFactor;
     vec4 emissiveFactor;

@@ -37,8 +37,7 @@ vec3 getPyramidVertex(const in mat4 proj, const in mat4 view, int index){
     return vec3(0.0);
 }
 
-vec3 vertex[5];
-int pyramid_indices[18] = int[](0,4,1,0,1,2,0,2,3,0,3,4,4,2,1,2,4,3);
+const int pyramid_indices[18] = int[](0,4,1,0,1,2,0,2,3,0,3,4,4,2,1,2,4,3);
 
 void main() {
     const int index = pyramid_indices[gl_VertexIndex];

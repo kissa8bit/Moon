@@ -5,6 +5,7 @@
 
 #include "shaders/interfaces/scene.glsl"
 #include "shaders/methods/geometry.glsl"
+#include "shaders/methods/packing.glsl"
 
 layout(set = 1, input_attachment_index = 0, binding = 0) uniform subpassInput inNormal;
 layout(set = 1, input_attachment_index = 1, binding = 1) uniform subpassInput inBaseColor;
@@ -15,7 +16,7 @@ struct Pixel {
     vec3 position;
     vec3 normal;
     vec4 color;
-    float params;       // the roughness, the metallic and the ambient occlusion, packed
+    float params;       // the roughness, the metallic and the ambient occlusion, see packing.glsl
     float depth;        // 1 - nothing is drawn
     bool outlining;     // it is of an outline: its colour is shown as it is, without the light
     vec3 eye;
@@ -33,7 +34,7 @@ Pixel readPixel() {
     pixel.normal = decodeSphericalNormal(normal.xy);
     pixel.color = subpassLoad(inBaseColor);
     pixel.params = normal.b;
-    pixel.outlining = (floatBitsToUint(normal.b) >> 24) == 1;
+    pixel.outlining = isOutline(normal.b);
     pixel.eye = viewPosition(global.view);
     pixel.ray = viewRay(global.invViewProj, screenUV, pixel.eye);
     pixel.way = mediumWay(pixel.depth, length(pixel.position - pixel.eye));

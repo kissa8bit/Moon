@@ -6,6 +6,7 @@
 // One that writes gl_FragDepth defines FRAGMENT_DEPTH as it and declares it again, both before the includes.
 
 #include "shaders/methods/geometry.glsl"
+#include "shaders/methods/packing.glsl"
 
 #ifndef FRAGMENT_DEPTH
 #define FRAGMENT_DEPTH gl_FragCoord.z
@@ -34,10 +35,16 @@ bool hiddenByPrevLayer() {
 void writeGBuffer(const in vec3 normal, const in float roughness, const in float metallic, const in float ao,
                   const in vec4 color, const in vec4 emission, const in uint number) {
     if (hiddenByPrevLayer()) discard;
-    const uint params = uint(255.0 * roughness) | (uint(255.0 * metallic) << 8) | (uint(255.0 * ao) << 16);
-    outNormal = vec4(encodeSphericalNormal(normal), uintBitsToFloat(params), uintBitsToFloat(number));
+    outNormal = vec4(encodeSphericalNormal(normal), packSurface(roughness, metallic, ao), uintBitsToFloat(number));
     outBaseColor = color;
     outEmissiveColor = emission;
+}
+
+// An outline is shown in its colour, without the light. The less the alpha is, the more it glows.
+void writeOutline(const in vec4 color) {
+    outNormal = vec4(0.0, 0.0, packOutline(), 0.0);
+    outBaseColor = vec4(color.rgb, 1.0);
+    outEmissiveColor = vec4((1.0 - color.a) * color.rgb, 1.0);
 }
 
 #endif
