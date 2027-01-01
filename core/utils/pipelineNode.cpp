@@ -1,7 +1,8 @@
 #include "pipelineNode.h"
 
+#include <utils/device.h>
+
 #include "check.h"
-#include "device.h"
 
 namespace moon::utils {
 

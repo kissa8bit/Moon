@@ -3,9 +3,10 @@
 
 #include <vector>
 
-#include "commandBuffer.h"
-#include "queue.h"
-#include "semaphore.h"
+#include <utils/commandBuffer.h>
+#include <utils/queue.h>
+#include <utils/semaphore.h>
+
 #include "types.h"
 
 namespace moon::utils {

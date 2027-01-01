@@ -6,90 +6,103 @@ set(INCLUDE_DIRS
     ${STB_DIR}
 )
 
+# what does not depend on the graphics API
 set(SOURCES
-    attachments.cpp
     attachmentsDatabase.cpp
     check.cpp
+    pipelineNode.cpp
+    picture.cpp
+    recordedCommands.cpp
+    deviceBuffer.cpp
+    uniformBuffer.cpp
+    depthMap.cpp
+    cursor.cpp
+)
+
+set(HEADERS
+    attachmentsDatabase.h
+    check.h
+    imageDescription.h
+    imageInfo.h
+    bindings.h
+    pipelineDescription.h
+    vertexLayout.h
+    pipelineNode.h
+    textureSampler.h
+    picture.h
+    deviceFeatures.h
+    commandTypes.h
+    recordedCommands.h
+    submission.h
+    deviceBuffer.h
+    uniformBuffer.h
+    uniformSet.h
+    depthMap.h
+    cursor.h
+    types.h
+)
+
+# The same of the graphics API: another backend has the headers of the same names, and <utils/...> finds those of the one
+# that is built.
+set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(BACKEND_DIR ${ROOT_DIR}/backends/vulkan)
+
+set(BACKEND_SOURCES
+    attachments.cpp
     descriptorSet.cpp
     pipeline.cpp
     vertexInput.cpp
-    pipelineNode.cpp
     passDescriptorSets.cpp
     operations.cpp
     texture.cpp
-    picture.cpp
     device.cpp
     instance.cpp
     fence.cpp
     semaphore.cpp
     commandBuffer.cpp
     commandPool.cpp
-    recordedCommands.cpp
     queue.cpp
     renderPass.cpp
     result.cpp
     vkdefault.cpp
     buffer.cpp
-    deviceBuffer.cpp
-    uniformBuffer.cpp
     swapChain.cpp
-    depthMap.cpp
-    cursor.cpp
     memory.cpp
     queueFamily.cpp
     sharedDescriptorPool.cpp
 )
 
-set(HEADERS
+set(BACKEND_HEADERS
     attachments.h
-    attachmentsDatabase.h
-    check.h
-    imageDescription.h
-    imageInfo.h
-    bindings.h
     descriptorSet.h
     pipeline.h
-    pipelineDescription.h
-    vertexLayout.h
     vertexInput.h
-    pipelineNode.h
     passDescriptorSets.h
     operations.h
     texture.h
-    textureSampler.h
-    picture.h
     device.h
-    deviceFeatures.h
     instance.h
     fence.h
     semaphore.h
     commandBuffer.h
-    commandTypes.h
     commandPool.h
-    recordedCommands.h
     queue.h
-    submission.h
     renderPass.h
     result.h
     vkdefault.h
     buffer.h
-    deviceBuffer.h
-    uniformBuffer.h
-    uniformSet.h
     swapChain.h
-    depthMap.h
-    cursor.h
     memory.h
     queueFamily.h
     sharedDescriptorPool.h
     window.h
-    types.h
 )
 
-set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
+list(TRANSFORM BACKEND_SOURCES PREPEND ${BACKEND_DIR}/utils/)
+list(TRANSFORM BACKEND_HEADERS PREPEND ${BACKEND_DIR}/utils/)
 
-add_library(utils STATIC ${SOURCES} ${HEADERS})
-target_include_directories(utils PUBLIC ${INCLUDE_DIRS} ${ROOT_DIR})
+add_library(utils STATIC ${SOURCES} ${HEADERS} ${BACKEND_SOURCES} ${BACKEND_HEADERS})
+target_include_directories(utils PUBLIC ${INCLUDE_DIRS} ${ROOT_DIR} ${BACKEND_DIR})
 target_link_libraries(utils PUBLIC ${LINK_LIBS})
 
 if(MOON_SHADER_EMBED)

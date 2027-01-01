@@ -6,8 +6,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "attachments.h"
-#include "texture.h"
+#include <utils/attachments.h>
+#include <utils/texture.h>
+
 #include "types.h"
 
 namespace moon::utils {

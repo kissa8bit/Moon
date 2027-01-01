@@ -4,8 +4,9 @@
 #include <vulkan.h>
 #include <vector>
 
-#include "imageDescription.h"
-#include "imageInfo.h"
+#include <utils/imageDescription.h>
+#include <utils/imageInfo.h>
+
 #include "vkdefault.h"
 
 namespace moon::utils {

@@ -1,9 +1,9 @@
 #ifndef MOON_UTILS_DEPTHMAP_H
 #define MOON_UTILS_DEPTHMAP_H
 
-#include "attachments.h"
-#include "commandPool.h"
-#include "device.h"
+#include <utils/attachments.h>
+#include <utils/commandPool.h>
+#include <utils/device.h>
 
 namespace moon::utils {
 

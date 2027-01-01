@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "commandTypes.h"
-#include "types.h"
+#include <utils/commandTypes.h>
+#include <utils/types.h>
 
 namespace moon::utils {
 

@@ -7,8 +7,9 @@
 #include <map>
 #include <memory>
 
+#include <utils/deviceFeatures.h>
+
 #include "vkdefault.h"
-#include "deviceFeatures.h"
 #include "queue.h"
 #include "result.h"
 #include "sharedDescriptorPool.h"

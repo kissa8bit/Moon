@@ -6,8 +6,9 @@
 #include <string>
 #include <filesystem>
 
-#include "check.h"
-#include "imageDescription.h"
+#include <utils/check.h>
+#include <utils/imageDescription.h>
+
 #include "window.h"
 
 namespace moon::utils {

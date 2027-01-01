@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "buffer.h"
-#include "commandBuffer.h"
+#include <utils/buffer.h>
+#include <utils/commandBuffer.h>
 
 namespace moon::utils {
 

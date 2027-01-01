@@ -4,8 +4,9 @@
 #include <functional>
 #include <vector>
 
-#include "commandBuffer.h"
-#include "commandPool.h"
+#include <utils/commandBuffer.h>
+#include <utils/commandPool.h>
+
 #include "types.h"
 
 namespace moon::utils {

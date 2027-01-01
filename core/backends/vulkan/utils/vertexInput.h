@@ -5,7 +5,7 @@
 
 #include <vulkan.h>
 
-#include "vertexLayout.h"
+#include <utils/vertexLayout.h>
 
 namespace moon::utils {
 

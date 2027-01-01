@@ -3,8 +3,8 @@
 
 #include <vector>
 
-#include "commandBuffer.h"
-#include "semaphore.h"
+#include <utils/commandBuffer.h>
+#include <utils/semaphore.h>
 
 namespace moon::utils {
 
