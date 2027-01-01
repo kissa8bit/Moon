@@ -1,8 +1,5 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
-
 layout(location = 0) in vec4 color;
 
 layout(location = 0) out vec4 outNormal;

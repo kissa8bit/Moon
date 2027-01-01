@@ -14,7 +14,7 @@
 namespace moon::interfaces {
 
 // How the air on the way scatters the light towards the eye, one of the ways.
-// The shaders know them by these numbers, see defines.glsl
+// The shaders know them by these numbers, see shaders/methods/constants.glsl
 enum class Scattering {
     off,
     simple,     // by the medium of the scene, in the pass of the light itself; as if nothing cast shadows in the air
@@ -24,7 +24,7 @@ enum class Scattering {
 // How the lights of one kind are drawn. The names of the shaders are paths: absolute, or from the folder of the shaders of
 // the pass. The sets they get: 0 - the scene, 1 - the G-buffer, 2 - the light, see Light::bindings.
 struct LightShaders {
-    utils::ShaderNames drawing{};   // the fragment one writes by writeLight of deferredGraphics/shaders/__methods__/lightOutput.glsl
+    utils::ShaderNames drawing{};   // the fragment one writes by writeLight of shaders/interfaces/lightOutput.glsl
     // what it can do with the air, off is among them always: the fragment one gets the way as the constant 0
     std::vector<Scattering> scatterings{ Scattering::off };
 };

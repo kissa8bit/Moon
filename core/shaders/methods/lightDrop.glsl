@@ -1,7 +1,7 @@
 #ifndef LIGHT_DROP_GLSL
 #define LIGHT_DROP_GLSL
 
-#include "defines.glsl"
+#include "shaders/methods/constants.glsl"
 
 float lightDrop(const float distance) {
     return pow(distance, 2);

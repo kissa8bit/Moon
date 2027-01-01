@@ -1,6 +1,6 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
+#include "shaders/methods/constants.glsl"
 
 layout(constant_id = 0) const int bloomCount = 1;
 

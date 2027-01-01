@@ -1,8 +1,7 @@
-#include "../../../workflows/shaders/__methods__/lightDrop.glsl"
-#include "../../../workflows/shaders/__methods__/pbr.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
+#include "shaders/methods/lightDrop.glsl"
+#include "shaders/methods/pbr.glsl"
+#include "shaders/methods/geometry.glsl"
+#include "shaders/methods/medium.glsl"
 
 #ifndef POINT_LIGHTING_BASE
 #define POINT_LIGHTING_BASE
@@ -46,6 +45,13 @@ vec4 calcPointLight(
     const float lightPower = lightPowerFactor * window / lightDrop;
 
     return vec4(lightPower * pbrColor.xyz, pbrColor.a);
+}
+
+// The part inside a sphere around the origin.
+vec2 partInSphere(const in float radius, const in vec3 eye, const in vec3 ray) {
+    const float middle = -dot(eye, ray);
+    const float half2 = radius * radius - (dot(eye, eye) - middle * middle);
+    return half2 > 0.0 ? middle + sqrt(half2) * vec2(-1.0, 1.0) : NO_PART;
 }
 
 // The integrals of the window (1 - d^2 / radius^2)^2 over the angle from 0, see lightMiddles, x is the sine of the angle.

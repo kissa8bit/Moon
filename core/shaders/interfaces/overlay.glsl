@@ -1,5 +1,5 @@
-#ifndef METHODS_OVERLAY
-#define METHODS_OVERLAY
+#ifndef OVERLAY_GLSL
+#define OVERLAY_GLSL
 
 // Shared by the shaders of the overlay (workflows::OverlayGraphics): the camera at set 0 binding 0, the depth of the scene at set 1
 // binding 0, then the images it reads. The sets from 2 on are of what it draws.

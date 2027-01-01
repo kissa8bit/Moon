@@ -21,7 +21,7 @@
 #
 # An application compiles its own shaders by it too. They include those of the
 # engine from core/, as the C++ does:
-#   #include "deferredGraphics/shaders/base/gbuffer.glsl"
+#   #include "shaders/interfaces/gbufferOutput.glsl"
 #
 # SPV files are written to:
 #   ${CMAKE_BINARY_DIR}/spv/<SPV_SUBDIR>/<subdir>/<name><Vert|Frag|Comp>.spv

@@ -1,9 +1,9 @@
-#include "../../../workflows/shaders/__methods__/lightDrop.glsl"
-#include "../../../workflows/shaders/__methods__/pbr.glsl"
-#include "../../../workflows/shaders/__methods__/shadow.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
+#include "shaders/methods/lightDrop.glsl"
+#include "shaders/methods/pbr.glsl"
+#include "shaders/methods/shadow.glsl"
+#include "shaders/methods/geometry.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/methods/medium.glsl"
 
 #ifndef SPOT_LIGHTING_BASE
 #define SPOT_LIGHTING_BASE
@@ -20,6 +20,27 @@ layout(constant_id = 0) const int scattering = SCATTERING_OFF;
 layout(push_constant) uniform PC {
     int scatteringSteps;
 } pc;
+
+bool outsideSpot(const in mat4 proj, const in uint type, const in vec4 localPosition) {
+    // Project x and y using the projection matrix elements, which encode both fov and aspect.
+    // At the frustum boundary, |ex| and |ey| equal -localPosition.z (nz).
+    const float nz = -localPosition.z;
+    const float ex = localPosition.x * proj[0][0];
+    const float ey = localPosition.y * proj[1][1];
+
+    switch(type) {
+        case SPOT_LIGHTING_TYPE_CIRCLE: {
+            return sqrt(ex * ex + ey * ey) >= nz;
+        }
+        case SPOT_LIGHTING_TYPE_SQUARE: {
+            return abs(ex) >= nz || abs(ey) >= nz;
+        }
+        default: {
+            break;
+        }
+    }
+    return true;
+}
 
 vec4 calcLight(
     const in vec3 position,
@@ -58,6 +79,45 @@ vec4 calcLight(
     const float lightPower = shadowFactor * lightPowerFactor * distribusion / lightDrop;
 
     return vec4(lightPower * pbrColor.xyz, pbrColor.a);
+}
+
+// leaves where at + change * way > 0
+vec2 cutPart(const in vec2 part, const in float at, const in float change) {
+    if (change == 0.0) return at > 0.0 ? part : NO_PART;
+    const float end = -at / change;
+    return change > 0.0 ? vec2(max(part.x, end), part.y) : vec2(part.x, min(part.y, end));
+}
+
+// The same volume as outsideSpot has, up to the far plane; the eye and the ray in the view space of the light.
+vec2 partInSpot(const in mat4 proj, const in uint type, const in vec3 eye, const in vec3 ray) {
+    // z goes forward from the light, at the edge of the spot x and y are equal to it
+    const vec3 scale = vec3(proj[0][0], proj[1][1], -1.0);
+    const vec3 e = scale * eye;
+    const vec3 r = scale * ray;
+
+    vec2 part = vec2(-1e10, 1e10);
+    part = cutPart(part, e.z, r.z);
+    part = cutPart(part, getFar(proj) - e.z, -r.z);
+
+    if (type == SPOT_LIGHTING_TYPE_SQUARE) {
+        part = cutPart(part, e.z - e.x, r.z - r.x);
+        part = cutPart(part, e.z + e.x, r.z + r.x);
+        part = cutPart(part, e.z - e.y, r.z - r.y);
+        return cutPart(part, e.z + e.y, r.z + r.y);
+    }
+
+    // z^2 - x^2 - y^2 = a t^2 + 2 b t + c > 0
+    float a = r.z * r.z - dot(r.xy, r.xy);
+    if (abs(a) < 1e-7) a = -1e-7;
+    const float b = e.z * r.z - dot(e.xy, r.xy);
+    const float c = e.z * e.z - dot(e.xy, e.xy);
+    const float d = b * b - a * c;
+    if (d <= 0.0) return NO_PART;
+    const float q = -(b + (b < 0.0 ? -sqrt(d) : sqrt(d)));
+    const vec2 roots = vec2(min(q / a, c / q), max(q / a, c / q));
+    // across the cone it is between the roots, along the cone - beyond one of them, on the side it shines to
+    if (a < 0.0) return vec2(max(part.x, roots.x), min(part.y, roots.y));
+    return r.z > 0.0 ? vec2(max(part.x, roots.y), part.y) : vec2(part.x, min(part.y, roots.x));
 }
 
 // The integrals of min(peak * (1 - x^2), 1)^exponent over x from 0, see lightMiddles, x in [-1, 1].

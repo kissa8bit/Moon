@@ -1,7 +1,7 @@
 #version 450
 
-#include "../__methods__/defines.glsl"
-#include "../__methods__/geometricFunctions.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/methods/geometry.glsl"
 
 layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     mat4 view;

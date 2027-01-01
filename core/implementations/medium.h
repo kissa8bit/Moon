@@ -9,7 +9,7 @@
 
 namespace moon::implementations {
 
-// must match Medium in workflows/shaders/__methods__/medium.glsl
+// must match Medium in shaders/methods/medium.glsl
 struct MediumData {
     alignas(16) math::vec4 color{ 1.0f };           // linear rgb, what it scatters of the light: white for the mist, not so for a dust
     alignas(16) math::vec3 up{ 0.0f, 1.0f, 0.0f };  // of the scene, a unit vector

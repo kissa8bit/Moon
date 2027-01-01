@@ -1,9 +1,7 @@
 #version 450
 
-#include "../__methods__/defines.glsl"
-#include "../__methods__/pbr.glsl"
-#include "../__methods__/colorFunctions.glsl"
-#include "../__methods__/geometricFunctions.glsl"
+#include "shaders/methods/packing.glsl"
+#include "shaders/methods/geometry.glsl"
 
 layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     mat4 view;
@@ -33,6 +31,30 @@ vec3 cam_n = getNDirection(global.view);
 
 float cam_h = -1.0f / global.proj[1][1];
 float cam_w = -global.proj[1][1] / global.proj[0][0] * cam_h;
+
+float zProj(const in mat4 projview, const in vec4 position){
+    return projview[0][2] * position.x + projview[1][2] * position.y + projview[2][2] * position.z + projview[3][2] * position.w;
+}
+
+float linesIntersection(vec3 a, vec3 da, vec3 b, vec3 db){
+    const float eps = 1e-5;
+    const vec3 a_b = a - b;
+
+    float detM = db.y*da.x - db.x*da.y;
+    if(abs(detM) > eps){
+        return -(db.y*a_b.x - db.x*a_b.y) / detM;
+    }
+    detM = db.z*da.x - db.x*da.z;
+    if(abs(detM) > eps){
+        return -(db.z*a_b.x - db.x*a_b.z) / detM;
+    }
+    detM = db.z*da.y - db.y*da.z;
+    if(abs(detM) > eps){
+        return -(db.z*a_b.y - db.y*a_b.z) / detM;
+    }
+
+    return 0.0f;
+}
 
 vec4 getDir(vec2 planeCoords) {
     planeCoords = 2.0f * planeCoords - 1.0f;

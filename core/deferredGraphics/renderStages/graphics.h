@@ -72,7 +72,7 @@ private:
 
         interfaces::ObjectPipelines pipelines;
         interfaces::ObjectPipelines outlinedPipelines;  // they mark where the outline is not to be
-        utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/base/gbuffer.glsl; set 0 is that of the scene
+        utils::PassDescriptorSets descriptorSets;   // set 1, see shaders/interfaces/gbufferOutput.glsl; set 0 is that of the scene
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 

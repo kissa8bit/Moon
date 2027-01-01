@@ -1,10 +1,10 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/methods/medium.glsl"
+#include "shaders/methods/geometry.glsl"
 
-#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
+#include "shaders/interfaces/lightOutput.glsl"
 #include "spot.glsl"
 
 layout(location = 0) in vec4 eyePosition;

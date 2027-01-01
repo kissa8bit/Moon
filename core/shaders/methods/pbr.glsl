@@ -1,7 +1,8 @@
-#ifndef PBR
-#define PBR
+#ifndef PBR_GLSL
+#define PBR_GLSL
 
-#include "colorFunctions.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/methods/packing.glsl"
 
 float geometricOcclusion(float NdotL, float NdotV, float k) {
     float attenuationL = NdotL / (k + (1.0f - k) * (NdotL));

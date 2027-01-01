@@ -1,10 +1,9 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../__methods__/lightOutput.glsl"
+#include "shaders/methods/packing.glsl"
+#include "shaders/methods/medium.glsl"
+#include "shaders/methods/geometry.glsl"
+#include "shaders/interfaces/lightOutput.glsl"
 
 layout(push_constant) uniform PC {
     float minAmbientFactor;

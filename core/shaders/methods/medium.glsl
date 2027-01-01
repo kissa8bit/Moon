@@ -1,7 +1,7 @@
 #ifndef MEDIUM_GLSL
 #define MEDIUM_GLSL
 
-#include "defines.glsl"
+#include "shaders/methods/constants.glsl"
 
 // see implementations::Medium
 struct Medium {
@@ -46,6 +46,9 @@ float mediumWay(const in float depth, const in float way) {
     return depth >= 1.0 - 1e-5 ? -1.0 : way;
 }
 
+// The part of a ray inside a volume: from x to y along it, there is none if x is not less than y.
+const vec2 NO_PART = vec2(0.0);
+
 // The air on a part of the ray lit by a near light. A place of the ray is given by the angle it is seen at from the light,
 // from the nearest place: the light fades as 1 / d^2, and the integral of it over the way is that over the angle / aside.
 struct LitAir {
@@ -54,7 +57,7 @@ struct LitAir {
     vec2 angles;    // the ends of the part
 };
 
-// The part is as partInSphere has it, the way - as mediumWay does.
+// The part is as above, the way - as mediumWay does.
 LitAir litAir(const in vec3 toLight, const in vec3 ray, const in vec2 part, const in float way) {
     const vec2 seen = vec2(max(part.x, 0.0), way < 0.0 ? part.y : min(part.y, way));
     LitAir air;

@@ -27,7 +27,7 @@ struct OverlayParameters : interfaces::WorkflowParameters {
 // images of the frame: the colour it shows and the glow for the bloom. Both are premultiplied, the alpha is how much of the
 // frame is covered. It has no pass of its own, it is drawn at the end of that where the frame is put together, before the
 // bloom (see deferredGraphics::LayersCombiner). The depth of the scene is tested in the shaders, see
-// shaders/__methods__/overlayOutput.glsl.
+// shaders/interfaces/overlayOutput.glsl.
 class OverlayGraphics {
 protected:
     const OverlayParameters* parameters{ nullptr };
@@ -35,7 +35,7 @@ protected:
 
     utils::PassDescriptorSets descriptorSets;   // set 1: the depth of the scene at 0, then the images of reads(); set 0 is that of the scene
 
-    // with the drawing shaders, they write by shaders/__methods__/overlayOutput.glsl; their own sets are from 2 on
+    // with the drawing shaders, they write by shaders/interfaces/overlayOutput.glsl; their own sets are from 2 on
     utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders) const;
     // the sets 0 and 1 of the frame
     utils::DescriptorSets passDescriptorSets(const utils::FrameCommandBuffer& commandBuffer) const;

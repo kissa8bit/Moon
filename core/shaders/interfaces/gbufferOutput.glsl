@@ -1,12 +1,11 @@
-#ifndef BASE_GBUFFER
-#define BASE_GBUFFER
+#ifndef GBUFFER_OUTPUT_GLSL
+#define GBUFFER_OUTPUT_GLSL
 
 // What every shader drawing into the G-buffer has to do, the engine's own and those the applications give
-// (workflows::ObjectShaders): the set 1 and the outputs of the pass. A fragment shader ends with writeGBuffer.
+// (interfaces::ObjectShaders): the set 1 and the outputs of the pass. A fragment shader ends with writeGBuffer.
 // One that writes gl_FragDepth defines FRAGMENT_DEPTH as it and declares it again, both before the includes.
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
+#include "shaders/methods/geometry.glsl"
 
 #ifndef FRAGMENT_DEPTH
 #define FRAGMENT_DEPTH gl_FragCoord.z

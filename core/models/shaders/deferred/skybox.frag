@@ -1,9 +1,8 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
+#include "shaders/methods/medium.glsl"
+#include "shaders/methods/geometry.glsl"
+#include "shaders/interfaces/lightOutput.glsl"
 
 layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
     mat4 view;

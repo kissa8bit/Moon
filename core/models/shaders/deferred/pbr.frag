@@ -1,10 +1,7 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/math.glsl"
-#include "../../../deferredGraphics/shaders/base/gbuffer.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/interfaces/gbufferOutput.glsl"
 #include "material.glsl"
 
 layout (push_constant) uniform PC{

@@ -1,7 +1,7 @@
-#ifndef SHADOW
-#define SHADOW
+#ifndef SHADOW_GLSL
+#define SHADOW_GLSL
 
-#include "defines.glsl"
+#include "shaders/methods/constants.glsl"
 
 // Alternative to a hardcoded array — Fibonacci lattice, scales to any N:
 // vec2 fibonacciSample(int i, int N) {

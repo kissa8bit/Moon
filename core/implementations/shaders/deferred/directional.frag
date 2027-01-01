@@ -1,13 +1,12 @@
 #version 450
 
-#include "../../../workflows/shaders/__methods__/defines.glsl"
-#include "../../../workflows/shaders/__methods__/colorFunctions.glsl"
-#include "../../../workflows/shaders/__methods__/medium.glsl"
-#include "../../../workflows/shaders/__methods__/lightDrop.glsl"
-#include "../../../workflows/shaders/__methods__/pbr.glsl"
-#include "../../../workflows/shaders/__methods__/shadow.glsl"
-#include "../../../workflows/shaders/__methods__/geometricFunctions.glsl"
-#include "../../../deferredGraphics/shaders/__methods__/lightOutput.glsl"
+#include "shaders/methods/constants.glsl"
+#include "shaders/methods/medium.glsl"
+#include "shaders/methods/lightDrop.glsl"
+#include "shaders/methods/pbr.glsl"
+#include "shaders/methods/shadow.glsl"
+#include "shaders/methods/geometry.glsl"
+#include "shaders/interfaces/lightOutput.glsl"
 
 layout(location = 0) in vec4 eyePosition;
 

@@ -1,9 +1,9 @@
-#ifndef METHODS_OVERLAY_OUTPUT
-#define METHODS_OVERLAY_OUTPUT
+#ifndef OVERLAY_OUTPUT_GLSL
+#define OVERLAY_OUTPUT_GLSL
 
 // The fragment stage of the overlay (workflows::OverlayGraphics). It writes what the frame shows and what the bloom spreads, both premultiplied: the alpha is how much of the frame under the fragment it covers.
 
-#include "overlay.glsl"
+#include "shaders/interfaces/overlay.glsl"
 
 layout(set = 1, binding = 0) uniform sampler2D sceneDepth;
 

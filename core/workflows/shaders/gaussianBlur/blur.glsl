@@ -1,7 +1,26 @@
 #ifndef BLUR
 #define BLUR
 
-#include "../__methods__/math.glsl"
+float factorial(uint n){
+    float result = 1;
+    for(uint i = 1; i <= n; i++){
+        result *= float(i);
+    }
+    return result;
+}
+
+float C(uint n, uint m){
+    if (m > n) return 0.0;
+    return factorial(n) / factorial(n - m) / factorial(m);
+}
+
+float power(float m, uint n){
+    float result = 1;
+    for(uint i = 1; i <= n; i++){
+        result *= m;
+    }
+    return result;
+}
 
 vec4 blur(sampler2D tex, sampler2D depth, const in vec2 texCoord, const in vec2 dir, const in float userDepthCutoff) {
     const bool isUserSetDepth = userDepthCutoff > 0.0;
