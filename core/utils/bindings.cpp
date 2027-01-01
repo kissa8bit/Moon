@@ -1,5 +1,6 @@
 #include "bindings.h"
 
+#include "buffer.h"
 #include "texture.h"
 #include "vkdefault.h"
 
@@ -48,7 +49,7 @@ std::vector<VkDescriptorSetLayoutBinding> layoutBindings(const Bindings& binding
     return result;
 }
 
-ShaderResource::ShaderResource(const vkDefault::Buffer& buffer) : buffer(buffer) {}
+ShaderResource::ShaderResource(const Buffer& buffer) : buffer(buffer) {}
 
 ShaderResource::ShaderResource(const Texture& texture) : ShaderResource(texture.imageView(), texture.sampler()) {}
 

@@ -78,29 +78,6 @@ namespace physicalDevice {
             VkSurfaceKHR                    surface = VK_NULL_HANDLE);
 }
 
-namespace buffer{
-
-    VkResult create(
-            VkPhysicalDevice                physicalDevice,
-            VkDevice                        device,
-            VkDeviceSize                    size,
-            VkBufferUsageFlags              usage,
-            VkMemoryPropertyFlags           properties,
-            VkBuffer*                       buffer,
-            VkDeviceMemory*                 bufferMemory);
-
-    void copy(
-            VkCommandBuffer                 commandBuffer,
-            VkDeviceSize                    size,
-            VkBuffer                        srcBuffer,
-            VkBuffer                        dstBuffer);
-
-    void destroy(
-            VkDevice                        device,
-            VkBuffer&                       buffer,
-            VkDeviceMemory&                 memory);
-}
-
 namespace texture {
 
     void copy(

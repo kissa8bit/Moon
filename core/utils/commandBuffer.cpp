@@ -1,5 +1,6 @@
 #include "commandBuffer.h"
 
+#include "buffer.h"
 #include "result.h"
 #include "vkdefault.h"
 
@@ -58,12 +59,12 @@ void CommandBuffer::end() const {
     Result(vkEndCommandBuffer(commandBuffer)).check();
 }
 
-void CommandBuffer::bindVertexBuffer(const vkDefault::Buffer& vertices) const {
+void CommandBuffer::bindVertexBuffer(const Buffer& vertices) const {
     const VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertices, &offset);
+    vkCmdBindVertexBuffers(commandBuffer, 0, 1, &static_cast<const VkBuffer&>(vertices), &offset);
 }
 
-void CommandBuffer::bindIndexBuffer(const vkDefault::Buffer& indices, IndexType type) const {
+void CommandBuffer::bindIndexBuffer(const Buffer& indices, IndexType type) const {
     vkCmdBindIndexBuffer(commandBuffer, indices, 0, type == IndexType::uint16 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32);
 }
 
@@ -75,13 +76,18 @@ void CommandBuffer::drawIndexed(uint32_t indexCount, uint32_t firstIndex) const 
     vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, 0, 0);
 }
 
-void CommandBuffer::drawIndirect(const vkDefault::Buffer& arguments, size_t offset) const {
+void CommandBuffer::drawIndirect(const Buffer& arguments, size_t offset) const {
     static_assert(sizeof(DrawArguments) == sizeof(VkDrawIndirectCommand));
     vkCmdDrawIndirect(commandBuffer, arguments, offset, 1, sizeof(DrawArguments));
 }
 
 void CommandBuffer::dispatch(uint32_t x, uint32_t y) const {
     vkCmdDispatch(commandBuffer, x, y, 1);
+}
+
+void CommandBuffer::copy(const Buffer& from, const Buffer& to) const {
+    const VkBufferCopy region{ 0, 0, from.size() };
+    vkCmdCopyBuffer(commandBuffer, from, to, 1, &region);
 }
 
 void CommandBuffer::waitForCopies() const {

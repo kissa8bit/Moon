@@ -10,9 +10,7 @@
 
 namespace moon::utils {
 
-namespace vkDefault {
-    class Buffer;
-}
+class Buffer;
 
 enum class IndexType {
     uint16,
@@ -58,18 +56,20 @@ public:
     void beginOnce() const;
     void end() const;
 
-    void bindVertexBuffer(const vkDefault::Buffer& vertices) const;
-    void bindIndexBuffer(const vkDefault::Buffer& indices, IndexType type) const;
+    void bindVertexBuffer(const Buffer& vertices) const;
+    void bindIndexBuffer(const Buffer& indices, IndexType type) const;
 
     // By the pipeline bound, see Pipeline::bind.
     void draw(uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0) const;
     void drawIndexed(uint32_t indexCount, uint32_t firstIndex = 0) const;
     // offset - of the DrawArguments, in bytes
-    void drawIndirect(const vkDefault::Buffer& arguments, size_t offset) const;
+    void drawIndirect(const Buffer& arguments, size_t offset) const;
 
     // By the compute pipeline bound, the numbers of its groups.
     void dispatch(uint32_t x, uint32_t y = 1) const;
 
+    // the whole of it, to the beginning of the other
+    void copy(const Buffer& from, const Buffer& to) const;
     // The shaders after it see what was copied to the buffers before.
     void waitForCopies() const;
     // The compute shaders after it see what those before have written.

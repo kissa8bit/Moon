@@ -80,8 +80,7 @@ void Texture::create(
     const auto place = std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", Texture::create";
     const auto layers = static_cast<uint32_t>(pictures.size());
     const size_t pictureSize = size_t(4) * width * height;
-    cache = Buffer(physicalDevice, layers * pictureSize, Buffer::copySource, Buffer::Place::host);
-    Memory::instance().nameMemory(cache, place + ", cache");
+    cache = Buffer(physicalDevice, layers * pictureSize, Buffer::copySource, Buffer::Place::host, place + ", cache");
     for (size_t i = 0; i < pictures.size(); i++) cache.copy(pictures[i], i * pictureSize, pictureSize);
 
     const auto& device = physicalDevice.device();

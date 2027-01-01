@@ -3,7 +3,6 @@
 #include "buffer.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace moon::utils {
 
@@ -94,8 +93,7 @@ std::vector<uint32_t> SwapChain::makeScreenshot(ImageIndex imageIndex) const {
         commandBuffer.transition({ { image, ImageState::copySource, ImageState::shown } });
     });
 
-    CHECK_M(cache.map() != nullptr, std::string("[ SwapChain::makeScreenshot ] cache buffer not mapped"));
-    std::memcpy(buffer.data(), cache.map(), cache.size());
+    cache.read(buffer.data());
 
     return buffer;
 }

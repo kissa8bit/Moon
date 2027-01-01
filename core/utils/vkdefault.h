@@ -6,15 +6,12 @@
 #include <filesystem>
 #include <unordered_map>
 #include <map>
-#include <limits>
 
 #include "bindings.h"
 #include "imageInfo.h"
 #include "memory.h"
 #include "operations.h"
 #include "queueFamily.h"
-
-namespace moon::utils { class PhysicalDevice; }
 
 namespace moon::utils::vkDefault {
 
@@ -333,49 +330,6 @@ public:
 		SpareMemory*                    spare = nullptr);	// the image takes a room there, if there is one for it
 
 	const MemoryRoom& getRoom() const;
-	operator const VkDeviceMemory& () const;
-	operator const VkDeviceMemory* () const;
-};
-
-class Buffer {
-public:
-	// what it is for, a sum of these
-	enum Usage : uint32_t {
-		vertices = 1,
-		indices = 2,
-		uniform = 4,
-		storage = 8,
-		indirect = 16,		// the arguments of a drawing, see CommandBuffer::drawIndirect
-		copySource = 32,
-		copyTarget = 64
-	};
-	enum class Place {
-		host,		// the host writes it, the shaders read it from there
-		device,		// the device alone sees it, it is filled by copying
-		shared		// of the device and seen by the host: a phone has no other, a desktop has enough of it
-	};
-
-private:
-	constexpr static VkDeviceSize maxsize = std::numeric_limits<VkDeviceSize>::max();
-
-	VkDeviceMemory memory{ VK_NULL_HANDLE };
-	VkDeviceSize memoryoffset{ 0 };
-	bool shared{ false }; // a slot of a shared block (see Memory::allocateSlice)
-	bool updateFlag{ true };
-	void* memorymap{ nullptr };
-	VkDeviceSize memorysize{ 0 };
-
-	VKDEFAULT_INIT_DESCRIPTOR(Buffer, VkBuffer);
-
-public:
-	Buffer(const PhysicalDevice& device, size_t size, uint32_t usage, Place place);
-
-	void copy(const void* data, VkDeviceSize offset = 0, VkDeviceSize size = maxsize);
-	size_t size() const;
-	void* &map();
-	void raiseFlag();
-	bool dropFlag();
-
 	operator const VkDeviceMemory& () const;
 	operator const VkDeviceMemory* () const;
 };

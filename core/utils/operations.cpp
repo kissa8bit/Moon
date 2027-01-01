@@ -235,43 +235,6 @@ std::vector<VkQueueFamilyProperties> physicalDevice::findQueueFamiliesProperties
     return result;
 }
 
-VkResult buffer::create(VkPhysicalDevice physicalDevice, VkDevice device, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer* buffer, VkDeviceMemory* bufferMemory) {
-    VkResult result = VK_SUCCESS;
-
-    VkBufferCreateInfo bufferInfo{};
-        bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        bufferInfo.size = size;
-        bufferInfo.usage = usage;
-        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    CHECK(result = vkCreateBuffer(device, &bufferInfo, nullptr, buffer));
-
-    VkMemoryRequirements memoryRequirements;
-    vkGetBufferMemoryRequirements(device, *buffer, &memoryRequirements);
-
-    CHECK(result = Memory::instance().allocate(physicalDevice, device, memoryRequirements, properties, bufferMemory));
-    CHECK(result = vkBindBufferMemory(device, *buffer, *bufferMemory, 0));
-
-    return result;
-}
-
-void buffer::copy(VkCommandBuffer commandBuffer, VkDeviceSize size, VkBuffer srcBuffer, VkBuffer dstBuffer) {
-    VkBufferCopy copyRegion{};
-        copyRegion.size = size;
-    vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
-}
-
-void buffer::destroy(VkDevice device, VkBuffer& buffer, VkDeviceMemory& memory) {
-    if(buffer){
-        vkDestroyBuffer(device, buffer, nullptr);
-        buffer = VK_NULL_HANDLE;
-    }
-    if(memory){
-        Memory::instance().free(memory);
-        vkFreeMemory(device, memory, nullptr);
-        memory = VK_NULL_HANDLE;
-    }
-}
-
 void texture::copy(VkCommandBuffer commandBuffer, VkBuffer srcBuffer, VkImage dstImage, VkExtent3D extent, uint32_t layerCount){
     VkBufferImageCopy region{};
         region.bufferOffset = 0;

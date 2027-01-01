@@ -3,7 +3,6 @@
 
 #include <vulkan.h>
 
-#include "vkdefault.h"
 #include "buffer.h"
 
 namespace moon::utils {

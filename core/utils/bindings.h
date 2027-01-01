@@ -9,7 +9,7 @@
 namespace moon::utils {
 
 class Texture;
-namespace vkDefault { class Buffer; }
+class Buffer;
 
 // One place of a set: what lies there and which shaders see it.
 struct Binding {
@@ -62,7 +62,7 @@ private:
     std::vector<Image> images;
 
 public:
-    ShaderResource(const vkDefault::Buffer& buffer);
+    ShaderResource(const Buffer& buffer);
     ShaderResource(const Texture& texture);
     ShaderResource(VkImageView view, VkSampler sampler);
     explicit ShaderResource(const std::vector<ShaderResource>& array);

@@ -9,7 +9,6 @@
 #define TINYPLY_IMPLEMENTATION
 #include "tinyply.h"
 
-#include <utils/memory.h>
 #include <utils/device.h>
 
 #include <math/linearAlgebra.h>
@@ -132,8 +131,7 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
     vertices = utils::createDeviceBuffer(device, commandBuffer, host.vertices, utils::Buffer::vertices, cache.vertices);
     indices = utils::createDeviceBuffer(device, commandBuffer, host.indices, utils::Buffer::indices, cache.indices);
 
-    morphDeltas = utils::Buffer(device, sizeof(math::vec4), utils::Buffer::storage, utils::Buffer::Place::device);    // it has none
-    utils::Memory::instance().nameMemory(morphDeltas, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", plyModel::loadFromFile, morphDeltas");
+    morphDeltas = utils::Buffer(device, sizeof(math::vec4), utils::Buffer::storage, utils::Buffer::Place::device, "PlyModel, morphDeltas");    // it has none
 
     return true;
 }
