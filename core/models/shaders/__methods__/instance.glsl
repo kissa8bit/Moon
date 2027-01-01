@@ -1,8 +1,11 @@
 #ifndef INSTANCE_GLSL
 #define INSTANCE_GLSL
 
-// What the vertex shaders take of an instance of a model, see models::InstanceData. INSTANCE_SET, the number of its set,
-// is to be defined before.
+// What the vertex shaders take of an instance of a model, see models::InstanceData. Its set is the next after that of the object.
+
+#include "shaders/interfaces/object.glsl"
+
+#define INSTANCE_SET (OBJECT_SET + 1)
 
 layout (set = INSTANCE_SET, binding = 0) readonly buffer Matrices { mat4 matrices[]; };
 layout (set = INSTANCE_SET, binding = 1) readonly buffer Weights { float weights[]; };

@@ -1,14 +1,9 @@
 #version 450
 
 #include "shaders/methods/packing.glsl"
+#include "shaders/interfaces/scene.glsl"
 #include "shaders/methods/geometry.glsl"
 
-layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
-    mat4 view;
-    mat4 proj;
-    mat4 invViewProj;
-    vec2 viewport;
-} global;
 layout(set = 1, binding = 0) uniform sampler2D normal;
 layout(set = 1, binding = 1) uniform sampler2D depth;
 layout(set = 1, binding = 2) uniform sampler2D Sampler;

@@ -2,6 +2,7 @@
 
 #include "shaders/methods/constants.glsl"
 #include "shaders/interfaces/gbufferOutput.glsl"
+#include "shaders/interfaces/object.glsl"
 #include "material.glsl"
 
 layout (push_constant) uniform PC{
@@ -20,15 +21,6 @@ layout(location = 2)	in vec2 UV0;
 layout(location = 3)	in vec2 UV1;
 layout(location = 4)	in vec4 tangent;
 layout(location = 5)	flat in vec3 eyePos;
-
-layout (set = 2, binding = 0) uniform LocalUniformBuffer
-{
-    mat4 matrix;
-    vec4 constColor;
-    vec4 colorFactor;
-    vec4 bloomColor;
-    vec4 bloomFactor;
-} local;
 
 vec3 faceNormal() {
     vec3 n = normalize(normal);
@@ -106,8 +98,8 @@ void main()
 {
     vec2 baseColorUV = pc.material.baseColorTextureSet == 1 ? UV1 : UV0;
     vec2 emissiveUV = pc.material.emissiveTextureSet == 1 ? UV1 : UV0;
-    vec4 baseColor = vec4(local.colorFactor.xyz, 1.0f) * texture(baseColorTexture, baseColorUV) + local.constColor;
-    vec4 bloomColor = vec4(local.bloomFactor.xyz, 1.0f) * texture(emissiveTexture, emissiveUV) + local.bloomColor;
+    vec4 baseColor = vec4(object.colorFactor.xyz, 1.0f) * texture(baseColorTexture, baseColorUV) + object.constColor;
+    vec4 bloomColor = vec4(object.bloomFactor.xyz, 1.0f) * texture(emissiveTexture, emissiveUV) + object.bloomColor;
 
     if(pc.material.doubleSided == 0.0){
         vec3 V = normalize(eyePos - position.xyz);

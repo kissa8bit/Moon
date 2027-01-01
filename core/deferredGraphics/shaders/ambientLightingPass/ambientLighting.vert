@@ -1,13 +1,5 @@
 #version 450
 
-layout(set = 0, binding = 0) uniform GlobalUniformBuffer
-{
-    mat4 view;
-    mat4 proj;
-    mat4 invViewProj;
-    vec2 viewport;
-} global;
-
 vec2 step[6] = vec2[](
     vec2(0.0f, 0.0f),
     vec2(1.0f, 0.0f),

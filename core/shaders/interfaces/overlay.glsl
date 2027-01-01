@@ -1,16 +1,10 @@
 #ifndef OVERLAY_GLSL
 #define OVERLAY_GLSL
 
-// Shared by the shaders of the overlay (workflows::OverlayGraphics): the camera at set 0 binding 0, the depth of the scene at set 1
-// binding 0, then the images it reads. The sets from 2 on are of what it draws.
+// Shared by the shaders of the overlay (workflows::OverlayGraphics): the set 0 is of the scene, the set 1 -
+// the depth of the scene, then the images it reads. The sets from 2 on are of what it draws.
 
-layout(set = 0, binding = 0) uniform GlobalBuffer
-{
-    mat4 view;
-    mat4 proj;
-    mat4 invViewProj;
-    vec2 viewport;
-} global;
+#include "shaders/interfaces/scene.glsl"
 
 // two triangles of a square from -1 to 1, counter-clockwise when seen from +Z
 vec2 squareCorner(const in int vertexIndex) {

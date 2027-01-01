@@ -1,19 +1,8 @@
 #version 450
 
+#include "shaders/interfaces/scene.glsl"
+#include "shaders/interfaces/object.glsl"
 #include "shaders/methods/geometry.glsl"
-
-layout (set = 0, binding = 0) uniform UniformBuffer
-{
-    mat4 view;
-    mat4 proj;
-} camera;
-
-layout (set = 2, binding = 0) uniform LocalUniformBuffer
-{
-    mat4 matrix;
-    vec4 constColor;
-    vec4 colorFactor;
-} local;
 
 layout(set = 3, binding = 0) uniform samplerCube samplerCubeMap;
 
@@ -72,17 +61,17 @@ vec3 meanOfSides() {
 
 void main()
 {
-    constColor = local.constColor;
-    colorFactor = local.colorFactor;
+    constColor = object.constColor;
+    colorFactor = object.colorFactor;
     meanColor = colorFactor.rgb * meanOfSides() + constColor.rgb;
 
     mat4x4 cameraModel = mat4x4(1.0f);
-    vec3 eyePosition = viewPosition(camera.view);
+    vec3 eyePosition = viewPosition(global.view);
     cameraModel[3][0] = eyePosition.x;
     cameraModel[3][1] = eyePosition.y;
     cameraModel[3][2] = eyePosition.z;
 
     vec3 Position = vertex[gl_VertexIndex];
     outUVW = vec4(vec4(Position,1.0f)).xyz;
-    gl_Position = camera.proj * camera.view * cameraModel * local.matrix * vec4(Position,1.0f);
+    gl_Position = global.proj * global.view * cameraModel * object.matrix * vec4(Position,1.0f);
 }

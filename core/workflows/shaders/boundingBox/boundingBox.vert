@@ -1,10 +1,6 @@
 #version 450
 
-layout(set = 0, binding = 0) uniform GlobalUniformBuffer
-{
-    mat4 view;
-    mat4 proj;
-} global;
+#include "shaders/interfaces/scene.glsl"
 
 layout (push_constant) uniform PushConstants{
     vec4 min;

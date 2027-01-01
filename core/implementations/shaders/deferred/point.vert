@@ -1,22 +1,13 @@
 #version 450
 
 #include "shaders/methods/constants.glsl"
-#include "shaders/methods/geometry.glsl"
-
-layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
-    mat4 view;
-    mat4 proj;
-    mat4 invViewProj;
-    vec2 viewport;
-} global;
+#include "shaders/interfaces/scene.glsl"
 
 layout(set = 2, binding = 0) uniform LightBufferObject {
     vec4 position;
     vec4 color;
     vec4 prop;  // x=radius, y=powerFactor, z=dropFactor, w=unused
 } light;
-
-layout(location = 0) out vec4 eyePosition;
 
 #define SPHERE_LON 8
 #define SPHERE_LAT 8
@@ -46,8 +37,6 @@ vec3 getSphereVertex(vec3 center, float radius, int index) {
 }
 
 void main() {
-    eyePosition = vec4(viewPosition(global.view), 1.0f);
-
     const vec3 pos = getSphereVertex(light.position.xyz, light.prop.x, gl_VertexIndex);
     gl_Position = global.proj * global.view * vec4(pos, 1.0);
 }

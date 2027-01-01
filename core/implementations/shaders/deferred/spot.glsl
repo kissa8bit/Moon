@@ -1,9 +1,8 @@
 #include "shaders/methods/lightDrop.glsl"
 #include "shaders/methods/pbr.glsl"
 #include "shaders/methods/shadow.glsl"
-#include "shaders/methods/geometry.glsl"
 #include "shaders/methods/constants.glsl"
-#include "shaders/methods/medium.glsl"
+#include "shaders/interfaces/gbufferInput.glsl"
 
 #ifndef SPOT_LIGHTING_BASE
 #define SPOT_LIGHTING_BASE
@@ -42,21 +41,12 @@ bool outsideSpot(const in mat4 proj, const in uint type, const in vec4 localPosi
     return true;
 }
 
-vec4 calcLight(
-    const in vec3 position,
-    const in vec3 normal,
-    const in float packedParams,
-    const in vec4 color,
-    const in vec4 eyePosition,
-    sampler2D shadowMap,
-    sampler2D lightTexture,
-    uint type)
-{
-    if(checkZeroNormal(normal)) {
+vec4 calcLight(const in Pixel pixel, sampler2D shadowMap, sampler2D lightTexture, uint type) {
+    if(checkZeroNormal(pixel.normal)) {
         return vec4(0.0f);
     }
 
-    const vec4 localPosition = light.view * vec4(position, 1.0);
+    const vec4 localPosition = light.view * vec4(pixel.position, 1.0);
     if(outsideSpot(light.proj, type, localPosition)){
         return vec4(0.0f);
     }
@@ -68,12 +58,12 @@ vec4 calcLight(
     const vec4 lightColor = vec4(max(light.color, lightTextureColor).xyz, 1.0);
 
     vec3 lightPosition = viewPosition(light.view);
-    const vec4 pbrColor = pbr(position, normal, packedParams, color, eyePosition, lightColor, lightPosition);
+    const vec4 pbrColor = pbr(pixel.position, pixel.normal, pixel.params, pixel.color, pixel.eye, lightColor, lightPosition);
 
-    const float distribusion = lightDistribusion(position, light.proj, light.view, light.prop.x, light.prop.y, type);
+    const float distribusion = lightDistribusion(pixel.position, light.proj, light.view, light.prop.x, light.prop.y, type);
 
     const float lightDropFactor = light.prop.w;
-    const float lightDrop = lightDrop(max(lightDropFactor, 0.01) * max(length(lightPosition - position), 0.01));
+    const float lightDrop = lightDrop(max(lightDropFactor, 0.01) * max(length(lightPosition - pixel.position), 0.01));
 
     const float lightPowerFactor = light.prop.z;
     const float lightPower = shadowFactor * lightPowerFactor * distribusion / lightDrop;

@@ -1,7 +1,6 @@
 #include "shaders/methods/lightDrop.glsl"
 #include "shaders/methods/pbr.glsl"
-#include "shaders/methods/geometry.glsl"
-#include "shaders/methods/medium.glsl"
+#include "shaders/interfaces/gbufferInput.glsl"
 
 #ifndef POINT_LIGHTING_BASE
 #define POINT_LIGHTING_BASE
@@ -18,25 +17,19 @@ float calcWindow(const in float dist) {
     return pow(1.0 - t * t, 2.0);
 }
 
-vec4 calcPointLight(
-    const in vec3 position,
-    const in vec3 normal,
-    const in float packedParams,
-    const in vec4 color,
-    const in vec4 eyePosition)
-{
-    if(checkZeroNormal(normal)) {
+vec4 calcPointLight(const in Pixel pixel) {
+    if(checkZeroNormal(pixel.normal)) {
         return vec4(0.0f);
     }
 
-    const float dist = length(position - light.position.xyz);
+    const float dist = length(pixel.position - light.position.xyz);
     const float window = calcWindow(dist);
     if(window <= 0.0) {
         return vec4(0.0f);
     }
 
     const vec3 lightPosition = light.position.xyz;
-    const vec4 pbrColor = pbr(position, normal, packedParams, color, eyePosition, light.color, lightPosition);
+    const vec4 pbrColor = pbr(pixel.position, pixel.normal, pixel.params, pixel.color, pixel.eye, light.color, lightPosition);
 
     const float lightDropFactor = light.prop.z;
     const float lightDrop = lightDrop(max(lightDropFactor, 0.01) * max(dist, 0.01));

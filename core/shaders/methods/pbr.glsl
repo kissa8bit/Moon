@@ -28,11 +28,11 @@ vec4 pbr(
     vec3 Normal,
     float packedParams,
     vec4 baseColorTexture,
-    vec4 eyePosition,
+    vec3 eye,
     vec4 lightColor,
     vec3 lightPosition
 ) {
-    vec3 Direction      = normalize(eyePosition.xyz - position);
+    vec3 Direction      = normalize(eye - position);
     vec3 LightDirection = normalize(lightPosition - position);
     vec3 H              = normalize(Direction + LightDirection);
     vec4 BaseColor      = baseColorTexture;

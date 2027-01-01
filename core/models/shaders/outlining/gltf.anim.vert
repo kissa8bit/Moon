@@ -1,26 +1,8 @@
 #version 450
 
-#define INSTANCE_SET 3
+#include "shaders/interfaces/scene.glsl"
+#include "shaders/interfaces/object.glsl"
 #include "../__methods__/instance.glsl"
-
-layout(set = 0, binding = 0) uniform GlobalUniformBuffer {
-    mat4 view;
-    mat4 proj;
-} global;
-
-struct Outlining{
-    vec4 color;
-    float width;
-};
-
-layout(set = 2, binding = 0) uniform LocalUniformBuffer {
-    mat4 matrix;
-    vec4 constColor;
-    vec4 colorFactor;
-    vec4 bloomColor;
-    vec4 bloomFactor;
-    Outlining outlining;
-} object;
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
