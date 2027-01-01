@@ -7,7 +7,7 @@ Usage:
 
 The lookup key for each SPV file is derived from its path as:
     <parent_directory>/<filename>
-e.g. ".../spv/models/base/baseVert.spv"  ->  "base/baseVert.spv"
+e.g. ".../spv/models/shadow/gltf.animVert.spv"  ->  "shadow/gltf.animVert.spv"
 
 The generated header provides:
     namespace moon::shaders::embedded {
@@ -23,7 +23,7 @@ from pathlib import Path
 
 
 def c_identifier(name: str) -> str:
-    """Convert a string like 'base/baseVert.spv' to a valid C identifier."""
+    """Convert a string like 'shadow/gltf.animVert.spv' to a valid C identifier."""
     return name.replace('/', '_').replace('.', '_').replace('-', '_')
 
 

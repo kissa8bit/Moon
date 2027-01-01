@@ -12,7 +12,7 @@ namespace moon::models {
 
 using Indices = std::vector<uint32_t>;
 
-struct SimpleVertex {
+struct PlyVertex {
     alignas(16) math::vec3 pos{ 0.0f };
     alignas(16) math::vec3 normal{ 0.0f };
     alignas(8)  math::vec2 uv0{ 0.0f };
@@ -20,9 +20,9 @@ struct SimpleVertex {
     static utils::VertexLayout layout();
 };
 
-using SimpleVertices = std::vector<SimpleVertex>;
+using PlyVertices = std::vector<PlyVertex>;
 
-struct PBRVertex {
+struct GltfVertex {
     alignas(16) math::vec3 pos{ 0.0f };
     alignas(16) math::vec3 normal{ 0.0f };
     alignas(8)  math::vec2 uv0{ 0.0f };
@@ -32,9 +32,9 @@ struct PBRVertex {
     static utils::VertexLayout layout();
 };
 
-using PBRVertices = std::vector<PBRVertex>;
+using GltfVertices = std::vector<GltfVertex>;
 
-struct Vertex {
+struct GltfAnimVertex {
     alignas(16) math::vec3 pos{ 0.0f };
     alignas(16) math::vec3 normal{ 0.0f };
     alignas(8)  math::vec2 uv0{ 0.0f };
@@ -46,7 +46,7 @@ struct Vertex {
     static utils::VertexLayout layout();
 };
 
-using Vertices = std::vector<Vertex>;
+using GltfAnimVertices = std::vector<GltfAnimVertex>;
 
 } // moon::models
 

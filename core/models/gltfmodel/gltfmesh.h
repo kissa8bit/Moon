@@ -15,7 +15,7 @@ struct GltfMesh : public Mesh {
     // to, so where they all are is around the mesh in any pose.
     std::vector<math::box> jointBoxes;
 
-    void addToJointBoxes(const Vertex& vertex) {
+    void addToJointBoxes(const GltfAnimVertex& vertex) {
         if (vertex.joint[0] < 0.0f) return;
 
         for (int i = 0; i < 4; i++) {

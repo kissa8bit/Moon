@@ -61,8 +61,8 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
         )
 
         foreach(_SHADER ${_SHADERS})
-            get_filename_component(_NAME_WE "${_SHADER}" NAME_WE)
-            get_filename_component(_EXT     "${_SHADER}" EXT)
+            get_filename_component(_NAME "${_SHADER}" NAME_WLE)   # without the last extension: gltf.anim.vert -> gltf.anim
+            get_filename_component(_EXT  "${_SHADER}" LAST_EXT)
 
             if(_EXT STREQUAL ".vert")
                 set(_SUFFIX "Vert")
@@ -74,8 +74,8 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
                 continue()
             endif()
 
-            set(_SPV     "${SPV_BASE}/${_SUBDIR}/${_NAME_WE}${_SUFFIX}.spv")
-            set(_DEPFILE "${SPV_BASE}/${_SUBDIR}/${_NAME_WE}${_SUFFIX}.d")
+            set(_SPV     "${SPV_BASE}/${_SUBDIR}/${_NAME}${_SUFFIX}.spv")
+            set(_DEPFILE "${SPV_BASE}/${_SUBDIR}/${_NAME}${_SUFFIX}.d")
 
             add_custom_command(
                 OUTPUT  "${_SPV}"
@@ -83,7 +83,7 @@ function(moon_compile_shaders TARGET SHADER_SOURCE_DIR SPV_SUBDIR)
                 COMMAND "${Vulkan_GLSLC_EXECUTABLE}" -I "${Moon_SOURCE_DIR}/core" "${_SHADER}" -o "${_SPV}" -MD -MF "${_DEPFILE}"
                 DEPENDS "${_SHADER}"
                 DEPFILE "${_DEPFILE}"
-                COMMENT "Compiling ${SPV_SUBDIR}/${_SUBDIR}/${_NAME_WE}${_SUFFIX}.spv"
+                COMMENT "Compiling ${SPV_SUBDIR}/${_SUBDIR}/${_NAME}${_SUFFIX}.spv"
             )
             list(APPEND ALL_SPV "${_SPV}")
         endforeach()

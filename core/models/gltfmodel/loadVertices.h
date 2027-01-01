@@ -182,7 +182,7 @@ inline void loadMorphDeltas(const tinygltf::Model& gltfModel, const tinygltf::Pr
 // Adds to the vertices and the indices those of the primitive; one without indices gets them in order.
 template <typename VertexT>
 void loadPrimitive(const tinygltf::Model& gltfModel, const tinygltf::Primitive& primitive, std::vector<VertexT>& vertices, Indices& indices) {
-    constexpr bool animated = std::is_same_v<VertexT, Vertex>;
+    constexpr bool animated = std::is_same_v<VertexT, GltfAnimVertex>;
 
     const auto pos    = LoadBuffer<float>(primitive, gltfModel, "POSITION",   TINYGLTF_TYPE_VEC3);
     const auto norm   = LoadBuffer<float>(primitive, gltfModel, "NORMAL",     TINYGLTF_TYPE_VEC3);

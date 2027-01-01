@@ -37,8 +37,8 @@ PlyModel::PlyModel(
 }
 
 const interfaces::ObjectShaders& PlyModel::shaders() const {
-    static const auto simple = meshShaders("Simple", SimpleVertex::layout());
-    return simple;
+    static const auto shaders = meshShaders("ply", PlyVertex::layout());
+    return shaders;
 }
 
 Material& PlyModel::material() {return materials.back();}
@@ -72,9 +72,9 @@ bool PlyModel::loadFromFile(const utils::PhysicalDevice& device, const utils::Co
 
     struct Host {
         Indices indices;
-        SimpleVertices vertices;
+        PlyVertices vertices;
     };
-    Host host = { Indices(faces ? 3 * faces->count : 0), SimpleVertices(verts ? verts->count : 0) };
+    Host host = { Indices(faces ? 3 * faces->count : 0), PlyVertices(verts ? verts->count : 0) };
     math::box bb;
 
     if (faces) {

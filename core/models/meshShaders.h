@@ -7,8 +7,8 @@
 
 namespace moon::models {
 
-// How the meshes are drawn, see interfaces::Model::shaders. The vertex shaders are made for each layout of the vertices,
-// kind is the ending of their names: shaders/base/base<kind>.vert and so on.
+// How the meshes are drawn, see interfaces::Model::shaders. Each kind of models has vertex shaders of its own, for the layout
+// of its vertices: shaders/{deferred,outlining,shadow}/<kind>.vert; the fragment ones are common.
 interfaces::ObjectShaders meshShaders(const std::string& kind, const utils::VertexLayout& vertexLayout);
 
 } // moon::models

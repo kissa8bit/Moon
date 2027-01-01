@@ -27,8 +27,8 @@ GltfModel::GltfModel(std::filesystem::path filename, uint32_t instanceCount) :
 {}
 
 const interfaces::ObjectShaders& GltfModel::shaders() const {
-    static const auto still = meshShaders("PBR", PBRVertex::layout());
-    static const auto moving = meshShaders("", Vertex::layout());
+    static const auto still = meshShaders("gltf", GltfVertex::layout());
+    static const auto moving = meshShaders("gltf.anim", GltfAnimVertex::layout());
     return animated ? moving : still;
 }
 
@@ -51,7 +51,7 @@ bool GltfModel::loadFromFile(const utils::PhysicalDevice& device, const utils::C
     animated = !gltfModel.animations.empty() || !gltfModel.skins.empty() ||
         std::any_of(gltfModel.meshes.begin(), gltfModel.meshes.end(), [](const auto& mesh) { return morphTargetCountOf(mesh) > 0; });
 
-    if (!(animated ? loadMeshes<Vertex>(gltfModel, device, commandBuffer) : loadMeshes<PBRVertex>(gltfModel, device, commandBuffer))) return false;
+    if (!(animated ? loadMeshes<GltfAnimVertex>(gltfModel, device, commandBuffer) : loadMeshes<GltfVertex>(gltfModel, device, commandBuffer))) return false;
 
     const auto places = loadNodes(gltfModel);
     for (auto& instance : instances) instance.create(device, tree, morphDeltas, materials, imageCount);
@@ -91,7 +91,7 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
             loadMorphDeltas(gltfModel, gltfPrimitive, vertexCount, hostDeltas);
             for (size_t i = firstDelta; i < hostDeltas.size(); i += 2) mesh.morphBoxes.at((i - firstDelta) / 2 % targetCount).add(hostDeltas[i]);
 
-            if constexpr (std::is_same_v<VertexT, Vertex>) {
+            if constexpr (std::is_same_v<VertexT, GltfAnimVertex>) {
                 for (uint32_t i = firstVertex; i < hostVertices.size(); i++) mesh.addToJointBoxes(hostVertices[i]);
             }
         }

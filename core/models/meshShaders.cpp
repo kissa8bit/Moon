@@ -13,12 +13,12 @@ interfaces::ObjectShaders meshShaders(const std::string& kind, const utils::Vert
 
     interfaces::ObjectShaders shaders;
         shaders.drawing = {
-            { utils::ShaderType::Vertex, compiled("base/base" + kind + "Vert.spv") },
-            { utils::ShaderType::Fragment, compiled("base/baseFrag.spv") }
+            { utils::ShaderType::Vertex, compiled("deferred/" + kind + "Vert.spv") },
+            { utils::ShaderType::Fragment, compiled("deferred/pbrFrag.spv") }
         };
-        shaders.shadow = { { utils::ShaderType::Vertex, compiled("shadow/shadowMap" + kind + "Vert.spv") } };
+        shaders.shadow = { { utils::ShaderType::Vertex, compiled("shadow/" + kind + "Vert.spv") } };
         shaders.outlining = {
-            { utils::ShaderType::Vertex, compiled("outlining/outlining" + kind + "Vert.spv") },
+            { utils::ShaderType::Vertex, compiled("outlining/" + kind + "Vert.spv") },
             { utils::ShaderType::Fragment, compiled("outlining/outliningFrag.spv") }
         };
         shaders.shadowOfFrontSides = true;

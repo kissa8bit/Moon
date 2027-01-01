@@ -4,36 +4,36 @@
 
 namespace moon::models {
 
-utils::VertexLayout SimpleVertex::layout() {
+utils::VertexLayout PlyVertex::layout() {
     using Format = utils::VertexLayout::Format;
-    return { sizeof(SimpleVertex), {
-        { Format::float3, offsetof(SimpleVertex, pos) },
-        { Format::float3, offsetof(SimpleVertex, normal) },
-        { Format::float2, offsetof(SimpleVertex, uv0) },
+    return { sizeof(PlyVertex), {
+        { Format::float3, offsetof(PlyVertex, pos) },
+        { Format::float3, offsetof(PlyVertex, normal) },
+        { Format::float2, offsetof(PlyVertex, uv0) },
     } };
 }
 
-utils::VertexLayout PBRVertex::layout() {
+utils::VertexLayout GltfVertex::layout() {
     using Format = utils::VertexLayout::Format;
-    return { sizeof(PBRVertex), {
-        { Format::float3, offsetof(PBRVertex, pos) },
-        { Format::float3, offsetof(PBRVertex, normal) },
-        { Format::float2, offsetof(PBRVertex, uv0) },
-        { Format::float2, offsetof(PBRVertex, uv1) },
-        { Format::float4, offsetof(PBRVertex, tangent) },
+    return { sizeof(GltfVertex), {
+        { Format::float3, offsetof(GltfVertex, pos) },
+        { Format::float3, offsetof(GltfVertex, normal) },
+        { Format::float2, offsetof(GltfVertex, uv0) },
+        { Format::float2, offsetof(GltfVertex, uv1) },
+        { Format::float4, offsetof(GltfVertex, tangent) },
     } };
 }
 
-utils::VertexLayout Vertex::layout() {
+utils::VertexLayout GltfAnimVertex::layout() {
     using Format = utils::VertexLayout::Format;
-    return { sizeof(Vertex), {
-        { Format::float3, offsetof(Vertex, pos) },
-        { Format::float3, offsetof(Vertex, normal) },
-        { Format::float2, offsetof(Vertex, uv0) },
-        { Format::float2, offsetof(Vertex, uv1) },
-        { Format::float4, offsetof(Vertex, joint) },
-        { Format::float4, offsetof(Vertex, weight) },
-        { Format::float4, offsetof(Vertex, tangent) },
+    return { sizeof(GltfAnimVertex), {
+        { Format::float3, offsetof(GltfAnimVertex, pos) },
+        { Format::float3, offsetof(GltfAnimVertex, normal) },
+        { Format::float2, offsetof(GltfAnimVertex, uv0) },
+        { Format::float2, offsetof(GltfAnimVertex, uv1) },
+        { Format::float4, offsetof(GltfAnimVertex, joint) },
+        { Format::float4, offsetof(GltfAnimVertex, weight) },
+        { Format::float4, offsetof(GltfAnimVertex, tangent) },
     } };
 }
 
