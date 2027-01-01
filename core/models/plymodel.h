@@ -45,7 +45,6 @@ public:
 
     Material& material();
     const Material& material() const;
-    math::box boundingBox() const override;
     std::vector<interfaces::PlacedBox> boxes(uint32_t instanceNumber) const override;
     uint32_t primitiveCount() const override;
 

@@ -158,31 +158,6 @@ std::vector<uint32_t> GltfModel::loadNodes(const tinygltf::Model& gltfModel) {
     return places;
 }
 
-math::box GltfModel::boundingBox() const {
-    if (instances.empty()) return {};
-    math::box result;
-    for (const auto& meshNode : tree.meshNodes) {
-        const auto& matrix = instances.front().matrices[meshNode.node];
-        for (const auto& prim : meshes[meshNode.mesh].primitives) {
-            if (prim.bb.min[0] > prim.bb.max[0]) continue;
-            for (int i = 0; i < 2; i++)
-            for (int j = 0; j < 2; j++)
-            for (int k = 0; k < 2; k++) {
-                const math::vec4 corner{
-                    (i == 0) ? prim.bb.min[0] : prim.bb.max[0],
-                    (j == 0) ? prim.bb.min[1] : prim.bb.max[1],
-                    (k == 0) ? prim.bb.min[2] : prim.bb.max[2],
-                    1.0f
-                };
-                const auto wc = matrix * corner;
-                result.min = math::min(result.min, wc);
-                result.max = math::max(result.max, wc);
-            }
-        }
-    }
-    return result;
-}
-
 std::vector<interfaces::PlacedBox> GltfModel::boxes(uint32_t instanceNumber) const {
     std::vector<interfaces::PlacedBox> result;
     const auto& matrices = instances.at(instanceNumber).data.matrices;      // transposed for the shaders

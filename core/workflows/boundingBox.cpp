@@ -114,7 +114,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
         if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
 
         for (const auto& [box, matrix] : object->worldBoxes()) {
-            if (box.min[0] > box.max[0]) continue;      // there is nothing in it
+            if (box.empty()) continue;
             pipeline.pushConstants(commandBuffer, BoxConstants{ box, transpose(matrix) });
             commandBuffer.draw(24);
         }

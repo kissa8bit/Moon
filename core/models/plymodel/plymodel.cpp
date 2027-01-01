@@ -43,8 +43,10 @@ const interfaces::ObjectShaders& PlyModel::shaders() const {
 
 Material& PlyModel::material() {return materials.back();}
 const Material& PlyModel::material() const { return materials.back(); }
-math::box PlyModel::boundingBox() const { return mesh.primitives.empty() ? math::box() : mesh.primitives.back().bb; }
-std::vector<interfaces::PlacedBox> PlyModel::boxes(uint32_t) const { return { { boundingBox(), math::mat4::identity() } }; }
+std::vector<interfaces::PlacedBox> PlyModel::boxes(uint32_t) const {
+    if (mesh.primitives.empty()) return {};
+    return { { mesh.primitives.back().bb, math::mat4::identity() } };
+}
 uint32_t PlyModel::primitiveCount() const { return static_cast<uint32_t>(mesh.primitives.size()); }
 
 void PlyModel::destroyCache() {

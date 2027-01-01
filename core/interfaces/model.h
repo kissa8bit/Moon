@@ -46,9 +46,14 @@ public:
         const utils::DescriptorSets&                descriptorSets, 
         uint32_t                                    firstPrimitive = 0) const = 0;
     
-    virtual math::box boundingBox() const = 0;
     // of the parts of the instance as they stand now
     virtual std::vector<PlacedBox> boxes(uint32_t instanceNumber) const = 0;
+    // around all of them
+    math::box boundingBox(uint32_t instanceNumber = 0) const {
+        math::box result;
+        for (const auto& [box, matrix] : boxes(instanceNumber)) result.add(transformed(matrix, box));
+        return result;
+    }
 };
 
 } // moon::interfaces

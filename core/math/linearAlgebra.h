@@ -19,7 +19,26 @@ struct BoundingBox {
 
     BoundingBox() = default;
     BoundingBox(const math::Vector<type, 4>& min, const math::Vector<type, 4>& max) : min(min), max(max) {};
+
+    bool empty() const { return min[0] > max[0]; }
+
+    void add(const math::Vector<type, 4>& point) { add({ point, point }); }
+    void add(const BoundingBox& other) {
+        min = math::min(min, other.min);
+        max = math::max(max, other.max);
+    }
 };
+
+// around the box the matrix moves
+template<typename type>
+BoundingBox<type> transformed(const BaseMatrix<type, 4, 4>& matrix, const BoundingBox<type>& box) {
+    BoundingBox<type> result;
+    if (box.empty()) return result;
+    for (const auto& x : { box.min[0], box.max[0] })
+    for (const auto& y : { box.min[1], box.max[1] })
+    for (const auto& z : { box.min[2], box.max[2] }) result.add(matrix * Vector<type, 4>(x, y, z, type(1)));
+    return result;
+}
 
 using vec2 = Vector<float, 2>;
 using vec3 = Vector<float, 3>;
@@ -68,7 +87,7 @@ struct Frustum {
     }
 
     bool isVisible(const math::box& worldBB) const {
-        if (worldBB.min[0] > worldBB.max[0]) return true;  // empty BB = always visible
+        if (worldBB.empty()) return true;  // empty BB = always visible
         for (const auto& p : planes) {
             const float px = (p[0] >= 0.0f) ? worldBB.max[0] : worldBB.min[0];
             const float py = (p[1] >= 0.0f) ? worldBB.max[1] : worldBB.min[1];

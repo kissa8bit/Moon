@@ -1,7 +1,6 @@
 #ifndef MOON_MODELS_GLTFMODEL_MESH_H
 #define MOON_MODELS_GLTFMODEL_MESH_H
 
-#include <algorithm>
 #include <vector>
 
 #include <math/linearAlgebra.h>
@@ -12,17 +11,18 @@
 namespace moon::models {
 
 struct GltfMesh : public Mesh {
-    std::vector<math::box> jointBoxes;      // of all the joints the vertices name: of the vertices each one moves
+    // Of all the joints the vertices name: of the vertices each one moves. A vertex goes between the places its joints put it
+    // to, so where they all are is around the mesh in any pose.
+    std::vector<math::box> jointBoxes;
 
     void addToJointBoxes(const Vertex& vertex) {
-        const auto& joints = vertex.joint;
-        if (joints[0] < 0.0f) return;
+        if (vertex.joint[0] < 0.0f) return;
 
-        const size_t count = 1 + static_cast<size_t>(std::max({ joints[0], joints[1], joints[2], joints[3] }));
-        if (jointBoxes.size() < count) jointBoxes.resize(count);
-        auto& box = jointBoxes[static_cast<size_t>(joints[0])];
-        box.max = math::vec4(math::max(box.max.dvec(), vertex.pos), 1.0f);
-        box.min = math::vec4(math::min(box.min.dvec(), vertex.pos), 1.0f);
+        for (int i = 0; i < 4; i++) {
+            const auto joint = static_cast<size_t>(vertex.joint[i]);
+            if (jointBoxes.size() <= joint) jointBoxes.resize(joint + 1);
+            if (vertex.weight[i] > 0.0f) jointBoxes[joint].add(math::vec4(vertex.pos, 1.0f));
+        }
     }
 };
 

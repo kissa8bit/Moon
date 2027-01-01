@@ -61,7 +61,6 @@ public:
     std::string_view animationName(uint32_t index) const override;
     interfaces::Animation& animation(uint32_t instanceNumber, uint32_t index) override;
 
-    math::box boundingBox() const override;
     std::vector<interfaces::PlacedBox> boxes(uint32_t instanceNumber) const override;
     uint32_t primitiveCount() const override;
 
