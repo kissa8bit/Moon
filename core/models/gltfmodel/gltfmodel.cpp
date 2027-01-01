@@ -4,8 +4,9 @@
 
 #include <algorithm>
 
-#include <utils/operations.h>
+#include <utils/check.h>
 #include <utils/device.h>
+#include <utils/deviceBuffer.h>
 
 #include "gltfmodel.h"
 #include "gltfutils.h"

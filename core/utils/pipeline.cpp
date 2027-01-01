@@ -5,6 +5,7 @@
 
 #include "device.h"
 #include "renderPass.h"
+#include "vertexInput.h"
 
 namespace moon::utils {
 

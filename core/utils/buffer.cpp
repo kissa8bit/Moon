@@ -118,33 +118,4 @@ Buffer::operator const VkBuffer&() const {
     return descriptor;
 }
 
-Buffer createDeviceBuffer(const PhysicalDevice& device, const CommandBuffer& commandBuffer, const void* data, size_t size, uint32_t usage, Buffer& cache) {
-    cache = Buffer(device, size, Buffer::copySource, Buffer::Place::host, "createDeviceBuffer, cache");
-    cache.copy(data);
-
-    Buffer buffer(device, size, usage | Buffer::copyTarget, Buffer::Place::device, "createDeviceBuffer, device");
-    commandBuffer.copy(cache, buffer);
-    return buffer;
-}
-
-UniformBuffer::UniformBuffer(const PhysicalDevice& physicalDevice, uint32_t imageCount, size_t size) : outdated(imageCount, true) {
-    for (uint32_t i = 0; i < imageCount; i++) {
-        cache.emplace_back(physicalDevice, size, Buffer::copySource, Buffer::Place::host, "UniformBuffer, cache " + std::to_string(i));
-        device.emplace_back(physicalDevice, size, Buffer::uniform | Buffer::storage | Buffer::copyTarget, Buffer::Place::device, "UniformBuffer, device " + std::to_string(i));
-    }
-}
-
-void UniformBuffer::raiseFlags() {
-    outdated.assign(outdated.size(), true);
-}
-
-void UniformBuffer::update(const FrameCommandBuffer& commandBuffer, const void* data) {
-    const auto index = commandBuffer.resourceIndex().get();
-    if (index >= device.size() || !outdated[index]) return;
-
-    outdated[index] = false;
-    cache[index].copy(data);
-    commandBuffer.copy(cache[index], device[index]);
-}
-
 }

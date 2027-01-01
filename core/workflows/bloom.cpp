@@ -1,6 +1,5 @@
 #include "bloom.h"
 
-#include <utils/vkdefault.h>
 
 namespace moon::workflows {
 

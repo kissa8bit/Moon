@@ -1,9 +1,9 @@
 #ifndef MOON_UTILS_UNIFORMSET_H
 #define MOON_UTILS_UNIFORMSET_H
 
-#include "buffer.h"
+#include "commandBuffer.h"
 #include "device.h"
-#include "types.h"
+#include "uniformBuffer.h"
 
 namespace moon::utils {
 

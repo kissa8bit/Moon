@@ -6,7 +6,7 @@
 #include <stack>
 #include <memory>
 
-#include <utils/attachments.h>
+#include <utils/attachmentsDatabase.h>
 
 #include <graphicsManager/graphicsInterface.h>
 

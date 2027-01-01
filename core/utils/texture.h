@@ -13,28 +13,10 @@
 #include "device.h"
 #include "imageDescription.h"
 #include "imageInfo.h"
+#include "picture.h"
+#include "textureSampler.h"
 
 namespace moon::utils {
-
-struct TextureSampler {
-    enum class Filter {
-        nearest,
-        linear
-    };
-    enum class AddressMode {
-        repeat,
-        mirroredRepeat,
-        clampToEdge
-    };
-
-    Filter magFilter{ Filter::linear };
-    Filter minFilter{ Filter::linear };
-    AddressMode addressModeU{ AddressMode::repeat };
-    AddressMode addressModeV{ AddressMode::repeat };
-    AddressMode addressModeW{ AddressMode::repeat };
-};
-
-using Paths = std::vector<std::filesystem::path>;
 
 // A picture for the shaders to read, with its smaller copies, and the way they read it. The commands it is made with copy it
 // to the device from the cache, that is to be kept till they are done.

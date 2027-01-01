@@ -6,34 +6,12 @@
 #include <cstdint>
 #include <vector>
 
+#include "commandTypes.h"
 #include "types.h"
 
 namespace moon::utils {
 
 class Buffer;
-
-enum class IndexType {
-    uint16,
-    uint32
-};
-
-// what CommandBuffer::drawIndirect reads from the buffer
-struct DrawArguments {
-    uint32_t vertexCount{ 0 };
-    uint32_t instanceCount{ 0 };
-    uint32_t firstVertex{ 0 };
-    uint32_t firstInstance{ 0 };
-};
-
-// What an image is ready for. The commands turn it from one to another, a render pass leaves its images ready to be read.
-enum class ImageState {
-    unknown,        // what was in it is dropped
-    read,           // by the shaders
-    written,        // by the compute shaders, they may read it as well
-    copySource,
-    copyTarget,
-    shown           // in the window
-};
 
 struct ImageTransition {
     VkImage image{ VK_NULL_HANDLE };

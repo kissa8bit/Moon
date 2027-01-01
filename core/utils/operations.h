@@ -6,6 +6,7 @@
 #include <string>
 #include <filesystem>
 
+#include "check.h"
 #include "imageDescription.h"
 #include "window.h"
 
@@ -16,17 +17,9 @@ namespace debug {
     VkResult checkResult(
             VkResult        result,
             std::string     message);
-
-    bool checkResult(
-            bool            result,
-            std::string     message);
-
-    void displayError(
-            std::string     message);
 }
 
 #define CHECK(res) moon::utils::debug::checkResult(res, "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__))
-#define CHECK_M(res, message) moon::utils::debug::checkResult(res, "in file " + std::string(__FILE__) + ", line " + std::to_string(__LINE__) + " " + message)
 
 namespace validationLayer{
 

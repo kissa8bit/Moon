@@ -2,29 +2,12 @@
 #define MOON_UTILS_QUEUE_H
 
 #include <vulkan.h>
-#include <vector>
 
-#include "commandBuffer.h"
-#include "semaphore.h"
+#include "submission.h"
 
 namespace moon::utils {
 
 class Fence;
-
-// Which of the commands sent wait for the semaphores, the others may go before.
-enum class Waiting {
-    all,
-    copies,
-    imageReads      // the shaders which read images of others: the fragment and the compute ones
-};
-
-// What is sent to a queue at once.
-struct Submission {
-    std::vector<CommandBuffer> commandBuffers;
-    Semaphores wait;
-    Waiting waiting{ Waiting::imageReads };
-    Semaphores signal;
-};
 
 // Where the device takes its work from. It is in its device: a copy is the same queue.
 class Queue {

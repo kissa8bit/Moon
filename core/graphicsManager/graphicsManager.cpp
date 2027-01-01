@@ -1,6 +1,6 @@
 #include "graphicsManager.h"
 
-#include <utils/operations.h>
+#include <utils/check.h>
 
 #include <iostream>
 #include <string>

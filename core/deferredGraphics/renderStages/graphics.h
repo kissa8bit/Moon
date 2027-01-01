@@ -7,7 +7,6 @@
 #include <utils/passDescriptorSets.h>
 #include <utils/pipeline.h>
 #include <utils/renderPass.h>
-#include <utils/vkdefault.h>
 #include <utils/texture.h>
 
 #include <interfaces/camera.h>

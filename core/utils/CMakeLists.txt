@@ -8,13 +8,16 @@ set(INCLUDE_DIRS
 
 set(SOURCES
     attachments.cpp
-    bindings.cpp
+    attachmentsDatabase.cpp
+    check.cpp
+    descriptorSet.cpp
     pipeline.cpp
-    vertexLayout.cpp
+    vertexInput.cpp
     pipelineNode.cpp
     passDescriptorSets.cpp
     operations.cpp
     texture.cpp
+    picture.cpp
     device.cpp
     instance.cpp
     fence.cpp
@@ -27,6 +30,8 @@ set(SOURCES
     result.cpp
     vkdefault.cpp
     buffer.cpp
+    deviceBuffer.cpp
+    uniformBuffer.cpp
     swapChain.cpp
     depthMap.cpp
     cursor.cpp
@@ -37,28 +42,39 @@ set(SOURCES
 
 set(HEADERS
     attachments.h
+    attachmentsDatabase.h
+    check.h
     imageDescription.h
     imageInfo.h
     bindings.h
+    descriptorSet.h
     pipeline.h
     pipelineDescription.h
     vertexLayout.h
+    vertexInput.h
     pipelineNode.h
     passDescriptorSets.h
     operations.h
     texture.h
+    textureSampler.h
+    picture.h
     device.h
+    deviceFeatures.h
     instance.h
     fence.h
     semaphore.h
     commandBuffer.h
+    commandTypes.h
     commandPool.h
     recordedCommands.h
     queue.h
+    submission.h
     renderPass.h
     result.h
     vkdefault.h
     buffer.h
+    deviceBuffer.h
+    uniformBuffer.h
     uniformSet.h
     swapChain.h
     depthMap.h

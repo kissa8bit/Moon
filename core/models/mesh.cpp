@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <string>
 
-#include <utils/operations.h>
+#include <utils/check.h>
 
 namespace moon::models {
 

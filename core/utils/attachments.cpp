@@ -1,11 +1,9 @@
 #include "attachments.h"
 
+#include "device.h"
 #include "operations.h"
 #include "vkdefault.h"
 #include "memory.h"
-#include "texture.h"
-
-#include <algorithm>
 
 namespace moon::utils {
 
@@ -86,89 +84,6 @@ Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::Imag
         Memory::instance().nameMemory(image, std::string(__FILE__) + " in line " + std::to_string(__LINE__) + ", attachments::create, instance " + std::to_string(i));
     }
     imageSampler = utils::vkDefault::Sampler(device, samplerOf(physicalDevice, imageFormat, description.outside));
-}
-
-AttachmentsDatabase::AttachmentsDatabase(const utils::ImageName& emptyTextureId, Texture* emptyTexture)
-{
-    defaultEmptyTexture = emptyTextureId;
-    emptyTexturesMap[emptyTextureId] = emptyTexture;
-}
-
-void AttachmentsDatabase::destroy(){
-    attachmentsMap.clear();
-    emptyTexturesMap.clear();
-    defaultEmptyTexture.clear();
-}
-
-bool AttachmentsDatabase::addEmptyTexture(const utils::ImageName& id, Texture* emptyTexture){
-    if(emptyTexturesMap.count(id) > 0) return false;
-    if(defaultEmptyTexture.empty()) defaultEmptyTexture = id;
-
-    emptyTexturesMap[id] = emptyTexture;
-    return true;
-}
-
-bool AttachmentsDatabase::addAttachmentData(const utils::AttachmentName& id, const Attachments* pImages){
-    if(attachmentsMap.count(id) > 0) return false;
-
-    attachmentsMap[id] = pImages;
-    return true;
-}
-
-const Attachments* AttachmentsDatabase::get(const utils::AttachmentName& id) const{
-    auto it = attachmentsMap.find(id);
-    return it != attachmentsMap.end() ? it->second : nullptr;
-}
-
-std::vector<SpareMemory> AttachmentsDatabase::memoryOf(const std::vector<utils::AttachmentName>& ids) const {
-    std::vector<SpareMemory> memory;
-    for (const auto& id : ids) {
-        const auto images = get(id);
-        if (!CHECK_M(images, "[ AttachmentsDatabase::memoryOf ] there are no images " + id.get())) continue;
-
-        memory.resize(std::max<size_t>(memory.size(), images->count()));
-        for (size_t i = 0; i < images->count(); i++) memory[i].add(images->room(i));
-    }
-    return memory;
-}
-
-const Texture* AttachmentsDatabase::getEmpty(const utils::ImageName& id) const {
-    const auto texid = id.empty() ? defaultEmptyTexture : id;
-    auto it = emptyTexturesMap.find(texid);
-    return it != emptyTexturesMap.end() ? it->second : nullptr;
-}
-
-VkImageView AttachmentsDatabase::imageView(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId) const {
-    const Texture* emptyTexture = getEmpty(emptyTextureId ? *emptyTextureId : utils::ImageName());
-    const auto attachment = get(id);
-    if (attachment) {
-        return attachment->imageView(imageIndex);
-    }
-    if (emptyTexture) {
-        return emptyTexture->imageView();
-    }
-    return VK_NULL_HANDLE;
-}
-
-VkSampler AttachmentsDatabase::sampler(const utils::AttachmentName& id, const std::optional<utils::ImageName>& emptyTextureId) const {
-    const Texture* emptyTexture = getEmpty(emptyTextureId ? *emptyTextureId : utils::ImageName());
-    const auto attachment = get(id);
-    if (attachment) {
-        return attachment->sampler();
-    }
-    if (emptyTexture) {
-        return emptyTexture->sampler();
-    }
-    return VK_NULL_HANDLE;
-}
-
-ShaderResource AttachmentsDatabase::resource(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId) const {
-    return { imageView(id, imageIndex, emptyTextureId), sampler(id, emptyTextureId) };
-}
-
-ShaderResource AttachmentsDatabase::emptyResource(const utils::ImageName& id) const {
-    const Texture* empty = getEmpty(id);
-    return empty ? ShaderResource(*empty) : ShaderResource(VK_NULL_HANDLE, VK_NULL_HANDLE);
 }
 
 }

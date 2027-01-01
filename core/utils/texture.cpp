@@ -3,15 +3,8 @@
 #include "operations.h"
 #include "memory.h"
 
-#ifndef STB_IMAGE_IMPLEMENTATION
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-#endif
-
 #include <algorithm>
 #include <cmath>
-#include <memory>
-#include <stdexcept>
 
 namespace moon::utils {
 
@@ -40,19 +33,6 @@ VkSamplerCreateInfo vulkanOf(const TextureSampler& sampler) {
         info.addressModeW = vulkanOf(sampler.addressModeW);
     return info;
 }
-
-// read from a file, four bytes for each pixel
-struct Picture {
-    Extent extent;
-    std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels{ nullptr, &stbi_image_free };
-
-    explicit Picture(const std::filesystem::path& path) {
-        int width = 0, height = 0, channels = 0;
-        pixels.reset(stbi_load(path.string().c_str(), &width, &height, &channels, STBI_rgb_alpha));
-        if (!pixels) throw std::runtime_error("[ Texture ] failed to load " + path.string());
-        extent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
-    }
-};
 
 uint32_t pixelOf(Texture::EmptyType type) {
     switch (type) {

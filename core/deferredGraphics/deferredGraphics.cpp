@@ -5,7 +5,7 @@
 #include <initializer_list>
 
 #include <utils/types.h>
-#include <utils/operations.h>
+#include <utils/check.h>
 #include <utils/texture.h>
 
 namespace moon::deferredGraphics {

@@ -1,7 +1,7 @@
 #ifndef MOON_UTILS_CURSOR_H
 #define MOON_UTILS_CURSOR_H
 
-#include <vulkan.h>
+#include <cstdint>
 
 #include "buffer.h"
 

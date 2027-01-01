@@ -3,17 +3,14 @@
 
 #include <vulkan.h>
 #include <vector>
-#include <unordered_map>
-#include <string>
-#include <optional>
 
 #include "imageDescription.h"
 #include "imageInfo.h"
-#include "types.h"
 #include "vkdefault.h"
-#include "texture.h"
 
 namespace moon::utils {
+
+class PhysicalDevice;
 
 // The images of one kind, one for each frame, and how the shaders read them.
 class Attachments {
@@ -52,30 +49,6 @@ public:
     const utils::ImageInfo& info() const { return imageInfo; }
     const VkClearValue& clearValue() const { return imageClearValue; }
     ShaderResource resource(size_t i) const { return { imageView(i), sampler() }; }
-};
-
-struct AttachmentsDatabase {
-    utils::ImageName defaultEmptyTexture;
-    std::unordered_map<utils::ImageName, const Texture*> emptyTexturesMap;
-    std::unordered_map<utils::AttachmentName, const Attachments*> attachmentsMap;
-
-    AttachmentsDatabase() = default;
-    AttachmentsDatabase(const utils::ImageName& emptyTextureId, Texture* emptyTexture);
-    AttachmentsDatabase(const AttachmentsDatabase&) = default;
-    AttachmentsDatabase& operator=(const AttachmentsDatabase&) = default;
-
-    void destroy();
-
-    bool addEmptyTexture(const utils::ImageName& id, Texture* emptyTexture);
-    bool addAttachmentData(const utils::AttachmentName& id, const Attachments* pImages);
-    const Attachments* get(const utils::AttachmentName& id) const;
-    // For the images that are drawn after the last reading of these ones, of each frame.
-    std::vector<SpareMemory> memoryOf(const std::vector<utils::AttachmentName>& ids) const;
-    const Texture* getEmpty(const utils::ImageName& id = utils::ImageName("")) const;
-    VkImageView imageView(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
-    VkSampler sampler(const utils::AttachmentName& id, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
-    ShaderResource resource(const utils::AttachmentName& id, const uint32_t imageIndex, const std::optional<utils::ImageName>& emptyTextureId = std::nullopt) const;
-    ShaderResource emptyResource(const utils::ImageName& id = utils::ImageName("")) const;
 };
 
 } // moon::utils

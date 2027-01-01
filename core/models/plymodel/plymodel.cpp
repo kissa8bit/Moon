@@ -10,6 +10,7 @@
 #include "tinyply.h"
 
 #include <utils/device.h>
+#include <utils/deviceBuffer.h>
 
 #include <math/linearAlgebra.h>
 

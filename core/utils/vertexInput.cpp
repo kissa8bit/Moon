@@ -1,4 +1,4 @@
-#include "vertexLayout.h"
+#include "vertexInput.h"
 
 #include "vkdefault.h"
 

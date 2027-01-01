@@ -8,7 +8,7 @@
 
 #include <interfaces/object.h>
 
-#include <utils/buffer.h>
+#include <utils/uniformBuffer.h>
 #include <utils/commandBuffer.h>
 #include <utils/device.h>
 #include <utils/pipeline.h>

@@ -17,29 +17,12 @@ static std::string string_VkResult(VkResult result) { return "VkResult " + std::
 #include <unordered_map>
 
 #define ONLYDEVICELOCALHEAP
-#define THROW_EXEPTION
 
 namespace moon::utils {
-
-void debug::displayError(std::string message) {
-#ifndef DEBUG_PRINT_DISABLE
-    std::cerr << message << std::endl;
-#endif
-#ifdef THROW_EXEPTION
-    throw std::runtime_error(message);
-#endif
-}
 
 VkResult debug::checkResult(VkResult result, std::string message) {
     if (result != VK_SUCCESS){
         debug::displayError(string_VkResult(result) + std::string(" : ") + message);
-    }
-    return result;
-}
-
-bool debug::checkResult(bool result, std::string message) {
-    if (!result){
-        debug::displayError(message);
     }
     return result;
 }

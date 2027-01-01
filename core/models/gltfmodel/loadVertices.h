@@ -1,7 +1,6 @@
 #include "gltfmodel.h"
 #include "gltfutils.h"
 
-#include <utils/operations.h>
 
 #include <math/linearAlgebra.h>
 

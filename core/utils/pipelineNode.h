@@ -3,8 +3,6 @@
 
 #include <vector>
 
-#include <vulkan.h>
-
 #include "commandBuffer.h"
 #include "queue.h"
 #include "semaphore.h"
