@@ -9,6 +9,7 @@
 
 #include <models/gltfmodel.h>
 #include <models/plymodel.h>
+#include <models/skyboxmodel.h>
 
 #include <transformationals/cameras.h>
 #include <transformationals/lights.h>
@@ -25,7 +26,6 @@
 
 #include <entities/baseCamera.h>
 #include <entities/baseObject.h>
-#include <entities/skyboxObject.h>
 #include <entities/spotLight.h>
 #include <entities/pointLight.h>
 #include <entities/directionalLight.h>
@@ -543,6 +543,14 @@ void sceneEditor::syncOutlines() {
     for (auto& [_, obj] : objects) applyObj(obj);
 }
 
+void sceneEditor::createSkybox(const std::string& name, const moon::utils::vkDefault::Paths& texturePaths, float scale) {
+    skyboxModels[name] = std::make_shared<moon::models::SkyboxModel>(texturePaths);
+    graphics["base"]->create(skyboxModels[name].get());
+
+    skyboxObjects[name] = std::make_shared<moon::entities::BaseObject>(skyboxModels[name].get());
+    skyboxObjects[name]->scale({ scale, scale, scale });
+}
+
 void sceneEditor::createObjects() {
     // ── Backdrop (locked by default) ────────────────────────────────────────
     objects["sponza"] = std::make_shared<moon::entities::BaseObject>(models["sponza"].get());
@@ -580,16 +588,14 @@ void sceneEditor::createObjects() {
     groups["ufo"]->translate({0.0f,0.0f,8.0f});
 
     // ── Skybox ────────────────────────────────────────────────────────────────
-    skyboxObjects["stars"] = std::make_shared<moon::entities::SkyboxObject>(
-        moon::utils::vkDefault::Paths{
-            ExternalPath / "dependences/texture/skybox1/left.png",
-            ExternalPath / "dependences/texture/skybox1/right.png",
-            ExternalPath / "dependences/texture/skybox1/front.png",
-            ExternalPath / "dependences/texture/skybox1/back.png",
-            ExternalPath / "dependences/texture/skybox1/top.png",
-            ExternalPath / "dependences/texture/skybox1/bottom.png"
-        });
-    skyboxObjects["stars"]->scale({200.0f,200.0f,200.0f});
+    createSkybox("stars", {
+        ExternalPath / "dependences/texture/skybox1/left.png",
+        ExternalPath / "dependences/texture/skybox1/right.png",
+        ExternalPath / "dependences/texture/skybox1/front.png",
+        ExternalPath / "dependences/texture/skybox1/back.png",
+        ExternalPath / "dependences/texture/skybox1/top.png",
+        ExternalPath / "dependences/texture/skybox1/bottom.png"
+    }, 200.0f);
 
     // ── Bind everything to renderer ───────────────────────────────────────────
     for (auto& [_, graph] : graphics) {
@@ -1459,10 +1465,10 @@ void sceneEditor::onDeleteNode(const std::string& name) {
     // ── Delete a skybox ──────────────────────────────────────────────────────
     auto skyIt = skyboxObjects.find(name);
     if (skyIt != skyboxObjects.end()) {
-        baseGraphics()->remove(
-            static_cast<moon::entities::SkyboxObject*>(skyIt->second.get())->object());
+        baseGraphics()->remove(skyIt->second->object());
         nodeNames.erase(skyIt->second.get());
         skyboxObjects.erase(skyIt);
+        skyboxModels.erase(name);
         skyboxTexturePaths.erase(name);
         removeRoot(name);
         requestUpdate();
@@ -1523,6 +1529,7 @@ void sceneEditor::onRenameNode(const std::string& oldName, const std::string& ne
     moveKey(objects, oldName, newName);
     moveKey(objectModelKeys, oldName, newName);
     moveKey(skyboxObjects, oldName, newName);
+    moveKey(skyboxModels, oldName, newName);
     moveKey(skyboxTexturePaths, oldName, newName);
     moveKey(cameras, oldName, newName);
     moveKey(groups, oldName, newName);
@@ -1751,8 +1758,7 @@ void sceneEditor::loadSceneFromJson(const std::filesystem::path& jsonPath) {
         }
         skyboxTexturePaths[skyName] = relPaths;
 
-        skyboxObjects[skyName] = std::make_shared<moon::entities::SkyboxObject>(texPaths);
-        skyboxObjects[skyName]->scale({ skyScale, skyScale, skyScale });
+        createSkybox(skyName, texPaths, skyScale);
     }
 
     // ── Bind objects to renderer ─────────────────────────────────────────────

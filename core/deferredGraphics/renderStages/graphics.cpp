@@ -15,7 +15,7 @@ Graphics::Graphics(
         outlining(base),
         lighting(parameters, layerIndex, lightSources),
         ambientLighting(lighting),
-        skybox(lighting, object)
+        sky(lighting, object)
 {}
 
 void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
@@ -73,12 +73,6 @@ void Graphics::createPipelines() {
         {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
     };
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
-
-    const utils::ShaderNames skyboxShaderNames = {
-        {utils::ShaderType::Vertex, "skybox/skyboxVert.spv"},
-        {utils::ShaderType::Fragment, "skybox/skyboxFrag.spv"}
-    };
-    skybox.create(skyboxShaderNames, device, renderPass);
 }
 
 void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
@@ -93,6 +87,7 @@ void Graphics::updateScene() {
     base.createPipelines(device, renderPass);
     outlining.createPipelines(device, renderPass);
     lighting.createPipelines(device, renderPass);
+    sky.createPipelines(device, renderPass);
 }
 
 void Graphics::updateDescriptors(const utils::AttachmentsDatabase& aDatabase) {
@@ -113,7 +108,7 @@ void Graphics::record(const utils::FrameCommandBuffer& commandBuffer){
     if (parameters.enable) {
         lighting.render(commandBuffer);
         ambientLighting.render(commandBuffer);
-        skybox.render(commandBuffer);
+        sky.render(commandBuffer);
     }
 
     renderPass.end(commandBuffer);

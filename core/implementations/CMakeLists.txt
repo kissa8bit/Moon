@@ -7,7 +7,6 @@ set(SOURCES
     directionalLight.cpp
     baseCamera.cpp
     baseObject.cpp
-    skyboxObject.cpp
 )
 
 set(HEADERS
@@ -20,7 +19,6 @@ set(HEADERS
     baseCamera.h
     medium.h
     baseObject.h
-    skyboxObject.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

@@ -142,17 +142,21 @@ private:
     } ambientLighting;
 
     // The objects of the sky, one over another: each is seen where nothing is drawn and lights the air everywhere.
-    struct Skybox {
+    struct Sky {
         const Lighting& parent;
         const interfaces::Objects* objects{ nullptr };
 
-        utils::Pipeline pipeline;
+        interfaces::ObjectPipelines pipelines;
 
-        Skybox(const Lighting& parent, const interfaces::Objects* objects);
+        Sky(const Lighting& parent, const interfaces::Objects* objects);
 
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        // of the kinds of the objects in the list, those not made yet
+        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
-    } skybox;
+
+    private:
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const;
+    } sky;
 
     void createAttachments(utils::AttachmentsDatabase& aDatabase);
     void createRenderPass();

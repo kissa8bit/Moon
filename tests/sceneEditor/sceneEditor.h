@@ -129,6 +129,7 @@ private:
     moon::implementations::Medium                                                       medium;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Object>>    objects;
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Object>>    skyboxObjects;
+    std::unordered_map<std::string, std::shared_ptr<moon::interfaces::Model>>           skyboxModels;     // by the names of the objects
     std::unordered_map<std::string, std::shared_ptr<moon::transformational::Group>>     groups;
 
     std::shared_ptr<moon::entities::DirectionalLight>                               sunLight;
@@ -171,6 +172,7 @@ private:
     // Internals
     void create();
     void createModels();
+    void createSkybox(const std::string& name, const moon::utils::vkDefault::Paths& texturePaths, float scale);
     void createObjects();
     void createLights();
     void loadSceneFromJson(const std::filesystem::path& jsonPath);

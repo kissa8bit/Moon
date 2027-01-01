@@ -6,7 +6,7 @@ set(SOURCES
     renderStages/source/ambientLighting.cpp
     renderStages/source/lighting.cpp
     renderStages/source/lightingPipelines.cpp
-    renderStages/source/skybox.cpp
+    renderStages/source/sky.cpp
     renderStages/source/base.cpp
     renderStages/source/extension.cpp
     renderStages/graphics.cpp

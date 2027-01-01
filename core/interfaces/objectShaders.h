@@ -19,6 +19,9 @@ namespace moon::interfaces {
 struct ObjectShaders {
     utils::ShaderNames drawing{};   // into the G-buffer: the fragment one writes it by writeGBuffer of deferredGraphics/shaders/base/gbuffer.glsl
     utils::ShaderNames shadow{};    // the fragment one is optional
+    // Right to the light, after all the lights: seen where nothing is drawn, and it lights the air everywhere. The fragment one
+    // writes it by writeLight of deferredGraphics/shaders/__methods__/lightOutput.glsl, the set 1 is the G-buffer.
+    utils::ShaderNames sky{};
     utils::ShaderNames outlining{}; // into the G-buffer too, around what is drawn: for the property outlining
     // only the sides that face the light cast the shadow; otherwise either does
     bool shadowOfFrontSides{ false };

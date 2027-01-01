@@ -10,7 +10,7 @@
 
 #include <entities/baseCamera.h>
 #include <entities/baseObject.h>
-#include <entities/skyboxObject.h>
+#include <interfaces/objectShaders.h>
 #include <entities/spotLight.h>
 #include <entities/pointLight.h>
 #include <entities/directionalLight.h>
@@ -49,16 +49,10 @@ inline bool passFilter(const char* filter, const std::string& name) {
 // Apply visibility to a node
 // ─────────────────────────────────────────────────────────────────────────────
 inline void applyNodeVisibility(sceneEditor& se, const HierarchyNode& node, bool visible) {
-    if (node.kind == NodeKind::Object) {
+    if (node.kind == NodeKind::Object || node.kind == NodeKind::SkyboxObject) {
         if (auto* bo = dynamic_cast<moon::entities::BaseObject*>(
                 dynamic_cast<moon::transformational::Object*>(node.ptr)))
             bo->setEnable(visible);
-    } else if (node.kind == NodeKind::SkyboxObject) {
-        if (auto* sky = dynamic_cast<moon::entities::SkyboxObject*>(
-                dynamic_cast<moon::transformational::Object*>(node.ptr)))
-            sky->object()->objectMask().set(moon::interfaces::ObjectProperty::enable, visible);
-        if (auto* g = se.baseGraphics())
-            g->requestUpdate(moon::deferredGraphics::Names::MainGraphics::name);
     }
 }
 
@@ -746,9 +740,11 @@ inline void drawProperties(sceneEditor& se) {
         // ── Appearance ───────────────────────────────────────────────────────
         auto* baseObj = dynamic_cast<moon::entities::BaseObject*>(st.selectedObject);
         if (baseObj && ImGui::CollapsingHeader("Appearance", ImGuiTreeNodeFlags_DefaultOpen)) {
-            if (ImGui::Checkbox("Outline", &st.outlineEnabled))
+            const auto* shaders = baseObj->object()->shaders();
+            const bool hasOutline = shaders && !shaders->outlining.empty();
+            if (hasOutline && ImGui::Checkbox("Outline", &st.outlineEnabled))
                 se.onSyncOutlines();
-            if (st.outlineEnabled) {
+            if (hasOutline && st.outlineEnabled) {
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(sliderW - 60.0f);
                 if (ImGui::ColorEdit4("##oc", (float*)&st.outlineColor,

@@ -21,14 +21,12 @@ struct Range {
 };
 
 // outlining - with an outline, if there are shaders for it
-// skybox - drawn as the sky by the pass of the light: it has no shaders of its own
 #define ObjectProperty_Value		\
 	enum Value : uint32_t {			\
 		non = 0x0,					\
 		enable = 1ul << 0,			\
 		enableShadow = 1ul << 1,	\
 		outlining = 1ul << 2,		\
-		skybox = 1ul << 3,			\
 	};
 FLAG_GENERATOR(ObjectProperty, ObjectProperty_Value)
 #undef ObjectProperty_Value

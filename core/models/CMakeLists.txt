@@ -11,6 +11,7 @@ set(SOURCES
     gltfmodel/loadMaterials.cpp
     gltfmodel/gltfmodel.cpp
     plymodel/plymodel.cpp
+    skyboxmodel.cpp
     material.cpp
     mesh.cpp
     meshShaders.cpp
@@ -31,6 +32,7 @@ set(HEADERS
     mesh.h
     meshShaders.h
     plymodel.h
+    skyboxmodel.h
     vertices.h
 )
 

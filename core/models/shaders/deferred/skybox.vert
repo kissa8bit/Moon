@@ -16,7 +16,7 @@ layout (set = 2, binding = 0) uniform LocalUniformBuffer
     vec4 colorFactor;
 } local;
 
-layout(set = 2, binding = 1) uniform samplerCube samplerCubeMap;
+layout(set = 3, binding = 0) uniform samplerCube samplerCubeMap;
 
 layout(location = 0) out vec3 outUVW;
 layout(location = 1) out vec4 constColor;
