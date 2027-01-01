@@ -1,7 +1,5 @@
 #include "graphics.h"
 
-#include <optional>
-
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 #include <utils/texture.h>
@@ -26,80 +24,27 @@ void Graphics::Base::createDescriptors(VkDevice device) {
 }
 
 void Graphics::Base::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
-    VkPipelineDepthStencilStateCreateInfo outlinedDepthStencil = utils::vkDefault::depthStencilEnable();
-        outlinedDepthStencil.stencilTestEnable = VK_TRUE;
-        outlinedDepthStencil.back.compareOp = VK_COMPARE_OP_ALWAYS;
-        outlinedDepthStencil.back.failOp = VK_STENCIL_OP_REPLACE;
-        outlinedDepthStencil.back.depthFailOp = VK_STENCIL_OP_REPLACE;
-        outlinedDepthStencil.back.passOp = VK_STENCIL_OP_REPLACE;
-        outlinedDepthStencil.back.compareMask = 0xff;
-        outlinedDepthStencil.back.writeMask = 0xff;
-        outlinedDepthStencil.back.reference = 1;
-        outlinedDepthStencil.front = outlinedDepthStencil.back;
-
+    const utils::RenderTarget target{ &renderPass, parameters.imageInfo.Extent };
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->drawing.empty() || pipelines.count(shaders)) continue;
 
-        pipelines[shaders] = createPipeline(*shaders, utils::vkDefault::depthStencilEnable(), device, renderPass);
-        if (!shaders->outlining.empty()) outlinedPipelines[shaders] = createPipeline(*shaders, outlinedDepthStencil, device, renderPass);
+        const auto drawn = describe(*shaders);
+        pipelines[shaders] = utils::Pipeline(device, target, drawn);
+        if (!shaders->outlining.empty()) outlinedPipelines[shaders] = utils::Pipeline(device, target, utils::PipelineDescription(drawn).set(utils::Stencil::mark));
     }
 }
 
-utils::Pipeline Graphics::Base::createPipeline(const interfaces::ObjectShaders& shaders, const VkPipelineDepthStencilStateCreateInfo& depthStencil,
-                                              VkDevice device, const utils::RenderPass& renderPass) const {
-	uint32_t specializationData = static_cast<uint32_t>(layerIndex);
-    std::vector<VkSpecializationMapEntry> specializationMapEntry;
-    specializationMapEntry.push_back(VkSpecializationMapEntry{});
-        specializationMapEntry.back().constantID = static_cast<uint32_t>(specializationMapEntry.size() - 1);
-        specializationMapEntry.back().offset = 0;
-        specializationMapEntry.back().size = sizeof(uint32_t);
-    VkSpecializationInfo specializationInfo{};
-        specializationInfo.mapEntryCount = static_cast<uint32_t>(specializationMapEntry.size());
-        specializationInfo.pMapEntries = specializationMapEntry.data();
-        specializationInfo.dataSize = sizeof(specializationData);
-        specializationInfo.pData = &specializationData;
-
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.drawing.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaders.drawing.at(utils::ShaderType::Fragment), specializationInfo);
-    const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = {vertShader, fragShader};
-
-    const VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    const VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
-    const VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    const VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
-    if (parameters.disableFaceCulling) rasterizer.cullMode = VK_CULL_MODE_NONE;
-    const VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    const utils::VertexInput vertexInput(shaders.vertexLayout);
-
-    const std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {
-        utils::vkDefault::colorBlendAttachmentState(VK_FALSE),
-        utils::vkDefault::colorBlendAttachmentState(VK_FALSE),
-        utils::vkDefault::colorBlendAttachmentState(VK_FALSE)
-    };
-    const VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()), colorBlendAttachment.data());
-
-    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings }), shaders.pushConstantSize);
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-    pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = vertexInput;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = 0;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+utils::PipelineDescription Graphics::Base::describe(const interfaces::ObjectShaders& shaders) const {
+    return utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shaders.drawing })
+        .set(utils::Constants{ { 0, layerIndex.get() } })
+        .set(shaders.allBindings({ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings }))
+        .set(utils::PushConstants{ shaders.pushConstantSize })
+        .set(shaders.vertexLayout)
+        .set(parameters.disableFaceCulling ? utils::Cull::none : utils::Cull::back)
+        .set(utils::Depth::nearest)
+        .set(utils::Blends(3, utils::Blend::replace));
 }
 
 void Graphics::Base::update(const utils::AttachmentsDatabase& aDatabase)

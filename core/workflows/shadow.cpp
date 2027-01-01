@@ -1,7 +1,5 @@
 #include "shadow.h"
 
-#include <optional>
-
 #include <utils/operations.h>
 #include <utils/vkdefault.h>
 #include <utils/depthMap.h>
@@ -30,49 +28,14 @@ void ShadowGraphics::Shadow::createPipelines(VkDevice device, const utils::Rende
 }
 
 utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaders.shadow.at(utils::ShaderType::Vertex));
-    std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader };
-    std::optional<utils::vkDefault::FragmentShaderModule> fragShader;
-    if (shaders.shadow.count(utils::ShaderType::Fragment)) {
-        fragShader.emplace(device, parameters.shadersPath / shaders.shadow.at(utils::ShaderType::Fragment));
-        shaderStages.push_back(*fragShader);
-    }
-
-    const utils::VertexInput vertexInput(shaders.vertexLayout);
-    VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
-    VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
-    rasterizer.cullMode = shaders.shadowOfFrontSides ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
-    rasterizer.depthBiasEnable = VK_TRUE;
-    rasterizer.depthBiasConstantFactor = 4.0f;
-    rasterizer.depthBiasSlopeFactor = 1.5f;
-    VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilEnable();
-
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(0, nullptr);
-
-    utils::vkDefault::PipelineLayout pipelineLayout(device, shaders.allBindings({ interfaces::Light::bindings() }), shaders.pushConstantSize);
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-    pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = vertexInput;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = 0;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shaders.shadow })
+        .set(shaders.allBindings({ interfaces::Light::bindings() }))
+        .set(utils::PushConstants{ shaders.pushConstantSize })
+        .set(shaders.vertexLayout)
+        .set(shaders.shadowOfFrontSides ? utils::Cull::back : utils::Cull::none)
+        .set(utils::Depth::nearest)
+        .set(utils::DepthBias{ 4.0f, 1.5f }));
 }
 
 void ShadowGraphics::create(utils::AttachmentsDatabase&) {

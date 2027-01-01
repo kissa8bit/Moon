@@ -17,7 +17,6 @@ namespace moon::utils {
 // What to ask of a device beyond what every one has, named as in Vulkan. On by default is what the deferred graphics needs.
 struct DeviceFeatures {
     bool independentBlend{ true };      // attachments of one pass are blended differently: the light and its bloom
-    bool fillModeNonSolid{ false };     // drawing with lines: the bounding boxes
 };
 
 class Device;

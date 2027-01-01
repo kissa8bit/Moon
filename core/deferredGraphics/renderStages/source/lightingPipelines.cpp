@@ -5,69 +5,25 @@
 
 namespace moon::deferredGraphics {
 
-std::vector<VkPipelineColorBlendAttachmentState> Graphics::Lighting::colorBlendAttachments() const {
+utils::Blends Graphics::Lighting::blends() const {
     // Emission does not depend on the lights: the ambient pass writes it once per pixel. The light passes
-    // leave the bloom attachment untouched, otherwise the glow grows with the number of lights.
-    VkPipelineColorBlendAttachmentState bloomBlendAttachment = utils::vkDefault::colorBlendAttachmentState(VK_TRUE);
-        bloomBlendAttachment.colorWriteMask = 0;
-
-    std::vector<VkPipelineColorBlendAttachmentState> attachments = {
-        utils::vkDefault::colorBlendAttachmentState(VK_TRUE),
-        bloomBlendAttachment
-    };
-    if (separateAir()) attachments.push_back(utils::vkDefault::colorBlendAttachmentState(VK_TRUE));
-    return attachments;
+    // leave the bloom as it is, otherwise the glow grows with the number of lights.
+    utils::Blends result = { utils::Blend::add, utils::Blend::keep };
+    if (separateAir()) result.push_back(utils::Blend::add);
+    return result;
 }
 
 utils::Pipeline Graphics::Lighting::createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, VkDevice device, const utils::RenderPass& renderPass) const {
-    const uint32_t constants[] = { static_cast<uint32_t>(scattering), separateAir() };
-    const VkSpecializationMapEntry specializationMapEntries[] = { { 0, 0, sizeof(uint32_t) }, { 1, sizeof(uint32_t), sizeof(uint32_t) } };
-    const VkSpecializationInfo specializationInfo{ 2, specializationMapEntries, sizeof(constants), constants };
-
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shaderNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shaderNames.at(utils::ShaderType::Fragment), specializationInfo);
-    const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
-
-    VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
-    VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
-    VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState();
-    VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-    // The surfaces farther than the volume of the light are not lit by it, but its air is seen before them.
-    depthStencil.depthTestEnable = scattering == interfaces::Scattering::off;
-    depthStencil.depthWriteEnable = VK_FALSE;
-    depthStencil.depthCompareOp = VK_COMPARE_OP_GREATER;
-
-    const auto blendAttachments = colorBlendAttachments();
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(blendAttachments.size()), blendAttachments.data());
-
-    utils::vkDefault::PipelineLayout pipelineLayout(device, {
-        interfaces::SceneSets::bindings(),
-        descriptorSets.layout().bindings,
-        interfaces::Light::bindings()
-    }, sizeof(int32_t));    // the steps
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-    pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = 1;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-    return utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    // of a volume the farther sides are drawn, the eye may be inside it
+    return utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent, 1 }, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shaderNames })
+        .set(utils::Constants{ { 0, static_cast<uint32_t>(scattering) }, { 1, separateAir() } })
+        .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), descriptorSets.layout().bindings, interfaces::Light::bindings() })
+        .set(utils::PushConstants{ sizeof(int32_t) })   // the steps
+        .set(utils::Cull::front)
+        // The surfaces farther than the volume of the light are not lit by it, but its air is seen before them.
+        .set(scattering == interfaces::Scattering::off ? utils::Depth::behind : utils::Depth::off)
+        .set(blends()));
 }
 
 }

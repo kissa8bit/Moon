@@ -28,52 +28,12 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
 
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 
-    const auto vertShader = utils::vkDefault::VertrxShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Vertex));
-    const auto fragShader = utils::vkDefault::FragmentShaderModule(device, parameters.shadersPath / shadersNames.at(utils::ShaderType::Fragment));
-    const std::vector<VkPipelineShaderStageCreateInfo> shaderStages = { vertShader, fragShader };
-
-    VkViewport viewport = utils::vkDefault::viewport({0,0}, parameters.imageInfo.Extent);
-    VkRect2D scissor = utils::vkDefault::scissor({0,0}, parameters.imageInfo.Extent);
-    VkPipelineViewportStateCreateInfo viewportState = utils::vkDefault::viewportState(&viewport, &scissor);
-    VkPipelineInputAssemblyStateCreateInfo inputAssembly = utils::vkDefault::inputAssembly();
-    VkPipelineRasterizationStateCreateInfo rasterizer = utils::vkDefault::rasterizationState(VK_FRONT_FACE_COUNTER_CLOCKWISE);
-    VkPipelineMultisampleStateCreateInfo multisampling = utils::vkDefault::multisampleState();
-    VkPipelineDepthStencilStateCreateInfo depthStencil = utils::vkDefault::depthStencilDisable();
-    VkPipelineVertexInputStateCreateInfo vertexInputInfo = utils::vkDefault::vertexInputState();
-
-    rasterizer.polygonMode = VK_POLYGON_MODE_LINE;
-    rasterizer.cullMode = VK_CULL_MODE_NONE;
-    rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-    inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachment = {
-        utils::vkDefault::colorBlendAttachmentState(VK_FALSE)
-    };
-    VkPipelineColorBlendStateCreateInfo colorBlending = utils::vkDefault::colorBlendState(static_cast<uint32_t>(colorBlendAttachment.size()),colorBlendAttachment.data());
-
-    utils::vkDefault::PipelineLayout pipelineLayout(device, {
-        interfaces::SceneSets::bindings(),
-        bindings
-    }, sizeof(BoxConstants));
-
-    std::vector<VkGraphicsPipelineCreateInfo> pipelineInfo;
-        pipelineInfo.push_back(VkGraphicsPipelineCreateInfo{});
-        pipelineInfo.back().sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        pipelineInfo.back().pNext = nullptr;
-        pipelineInfo.back().stageCount = static_cast<uint32_t>(shaderStages.size());
-        pipelineInfo.back().pStages = shaderStages.data();
-        pipelineInfo.back().pVertexInputState = &vertexInputInfo;
-        pipelineInfo.back().pInputAssemblyState = &inputAssembly;
-        pipelineInfo.back().pViewportState = &viewportState;
-        pipelineInfo.back().pRasterizationState = &rasterizer;
-        pipelineInfo.back().pMultisampleState = &multisampling;
-        pipelineInfo.back().pColorBlendState = &colorBlending;
-        pipelineInfo.back().layout = pipelineLayout;
-        pipelineInfo.back().renderPass = renderPass;
-        pipelineInfo.back().subpass = 0;
-        pipelineInfo.back().pDepthStencilState = &depthStencil;
-        pipelineInfo.back().basePipelineHandle = VK_NULL_HANDLE;
-    pipeline = utils::Pipeline(device, std::move(pipelineLayout), pipelineInfo);
+    pipeline = utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
+        .set(utils::Shaders{ parameters.shadersPath, shadersNames })
+        .set(utils::SetLayouts{ interfaces::SceneSets::bindings(), bindings })
+        .set(utils::PushConstants{ sizeof(BoxConstants) })
+        .set(utils::Topology::lines)
+        .set(utils::Blends{ utils::Blend::replace }));
 }
 
 void BoundingBoxGraphics::create(utils::AttachmentsDatabase& aDatabase) {

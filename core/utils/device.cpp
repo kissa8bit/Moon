@@ -15,7 +15,6 @@ struct Feature {
 
 constexpr Feature allFeatures[] = {
     { &DeviceFeatures::independentBlend, &VkPhysicalDeviceFeatures::independentBlend, "independentBlend" },
-    { &DeviceFeatures::fillModeNonSolid, &VkPhysicalDeviceFeatures::fillModeNonSolid, "fillModeNonSolid" },
 };
 
 // Those of the requested which the device has: a missing one must not fail vkCreateDevice.

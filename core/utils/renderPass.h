@@ -81,10 +81,11 @@ public:
     operator const VkRenderPass&() const;
 };
 
-// What pipelines are made for: the pass they draw in and the size of its images.
+// What pipelines are made for: the pass they draw in, the size of its images and which of its subpasses it is.
 struct RenderTarget {
     const RenderPass* renderPass{ nullptr };
     VkExtent2D extent{ 0, 0 };
+    uint32_t subpass{ 0 };
 };
 
 }

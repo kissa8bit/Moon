@@ -36,7 +36,6 @@ void BoundingBoxGraphics::createPipeline(){
     VkPipelineMultisampleStateCreateInfo multisampling = moon::utils::vkDefault::multisampleState();
     VkPipelineDepthStencilStateCreateInfo depthStencil = moon::utils::vkDefault::depthStencilDisable();
 
-    rasterizer.polygonMode = VK_POLYGON_MODE_LINE;
     rasterizer.cullMode = VK_CULL_MODE_NONE;
     rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;

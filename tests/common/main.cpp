@@ -37,7 +37,7 @@ int main()
 
     moon::tests::GlfwWindow window({WIDTH, HEIGHT}, ExternalPath / "dependences/texture/icon.PNG");
 
-    moon::graphicsManager::GraphicsManager app((moon::utils::Window*)&window, imageCount, resCount, { .fillModeNonSolid = true });
+    moon::graphicsManager::GraphicsManager app((moon::utils::Window*)&window, imageCount, resCount);
 
 #if defined(TESTCUDA)
     testCuda testScene(app, window, ExternalPath);

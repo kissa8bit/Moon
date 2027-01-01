@@ -30,9 +30,6 @@ public:
     // the one that computes
     Pipeline(VkDevice device, const PipelineDescription& description);
 
-    // the one that draws, not described yet
-    Pipeline(VkDevice device, vkDefault::PipelineLayout&& pipelineLayout, const std::vector<VkGraphicsPipelineCreateInfo>& info);
-
     void bind(const CommandBuffer& commandBuffer) const;
     // from the set 0 on
     void bindDescriptorSets(const CommandBuffer& commandBuffer, const DescriptorSets& descriptorSets) const;

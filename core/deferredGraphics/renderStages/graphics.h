@@ -83,12 +83,7 @@ private:
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
-        utils::Pipeline createPipeline(
-            const interfaces::ObjectShaders& shaders, 
-            const VkPipelineDepthStencilStateCreateInfo& depthStencil,
-            VkDevice device, 
-            const utils::RenderPass& renderPass
-        ) const;
+        utils::PipelineDescription describe(const interfaces::ObjectShaders& shaders) const;
     } base;
 
     struct OutliningExtension {
@@ -117,7 +112,7 @@ private:
         Lighting(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Lights* lightSources);
         bool separateAir() const;
         // of the passes which only add the light: not the bloom, see lightingPipelines.cpp
-        std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments() const;
+        utils::Blends blends() const;
 
         void createDescriptors(VkDevice device);
         // of the kinds of the lights in the list, those not made yet
