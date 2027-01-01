@@ -32,7 +32,6 @@
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
-#include <imgui_impl_vulkan.h>
 
 #include <algorithm>
 #include <execution>
@@ -237,7 +236,7 @@ void sceneEditor::create() {
 
     gui = std::make_shared<moon::imguiGraphics::ImguiGraphics>();
     app.setGraphics(gui.get());
-    if (ImGui_ImplGlfw_InitForVulkan(window, true)) {
+    if (ImGui_ImplGlfw_InitForOther(window, true)) {
         gui->reset();
     }
 
@@ -757,7 +756,7 @@ void sceneEditor::updateFrame(uint32_t frameNumber, float inFrameTime) {
     glfwPollEvents();
 
     ImGuiIO& io = ImGui::GetIO();
-    ImGui_ImplVulkan_NewFrame();
+    gui->newFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 

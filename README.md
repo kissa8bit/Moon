@@ -15,7 +15,7 @@ This repository contains a number of modules, that makes 3D render using [Vulkan
 Links to another readme:
 * [Deferred Graphics](core/deferredGraphics/README.md)
 * [Graphics Manager](core/graphicsManager/README.md)
-* [Imgui Graphics](core/imguiGraphics/README.md)
+* [Imgui Graphics](core/backends/vulkan/imguiGraphics/README.md)
 * [Cuda Ray Tracing](core/rayTracingGraphics/README.md)
 
 ## Build tests applications

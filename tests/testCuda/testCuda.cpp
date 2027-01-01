@@ -140,7 +140,7 @@ void testCuda::create()
 #ifdef IMGUI_GRAPHICS
     gui = std::make_shared<moon::imguiGraphics::ImguiGraphics>();
     app.setGraphics(gui.get());
-    if (ImGui_ImplGlfw_InitForVulkan(window, true)) {
+    if (ImGui_ImplGlfw_InitForOther(window, true)) {
         gui->reset();
     }
 #endif
@@ -189,7 +189,7 @@ void testCuda::updateFrame(uint32_t, float frameTime)
     if(!io.WantCaptureKeyboard) keyboardEvent(frameTime);
 
     // Start the Dear ImGui frame
-    ImGui_ImplVulkan_NewFrame();
+    gui->newFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
     ImGui::SetWindowSize({350,100}, ImGuiCond_::ImGuiCond_Once);

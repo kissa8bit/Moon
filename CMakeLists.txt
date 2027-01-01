@@ -54,13 +54,16 @@ endif()
 message(STATUS "CMAKE_CURRENT_LIST_DIR is ${CMAKE_CURRENT_LIST_DIR}")
 add_compile_definitions(ROOT_PATH="${CMAKE_CURRENT_LIST_DIR}")
 
+# What is written by the graphics API: those of utils and the whole of imguiGraphics. Another backend has the same there.
+set(BACKEND_DIR ${CMAKE_CURRENT_SOURCE_DIR}/core/backends/vulkan)
+
 add_subdirectory(core/utils)
 if(MOON_SHADER_EMBED)
     add_dependencies(utils moon_shaders_embedded)
 endif()
 add_subdirectory(core/workflows)
 add_subdirectory(core/graphicsManager)
-add_subdirectory(core/imguiGraphics)
+add_subdirectory(${BACKEND_DIR}/imguiGraphics)
 add_subdirectory(core/interfaces)
 add_subdirectory(core/implementations)
 add_subdirectory(core/deferredGraphics)

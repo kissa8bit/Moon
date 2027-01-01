@@ -43,10 +43,9 @@ set(HEADERS
     types.h
 )
 
-# The same of the graphics API: another backend has the headers of the same names, and <utils/...> finds those of the one
-# that is built.
+# The same of the graphics API, in BACKEND_DIR: another backend has the headers of the same names, and <utils/...> finds
+# those of the one that is built.
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
-set(BACKEND_DIR ${ROOT_DIR}/backends/vulkan)
 
 set(BACKEND_SOURCES
     attachments.cpp

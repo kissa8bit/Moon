@@ -4,10 +4,9 @@
 #include <memory>
 
 #define IMGUI_DEFINE_MATH_OPERATORS
-#include "imguiGraphics.h"
+#include <imguiGraphics/imguiGraphics.h>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
-#include <imgui_impl_vulkan.h>
 #define IMGUIZMO_IMGUI_FOLDER
 #include <imGuIZMO.quat/imGuIZMOquat.h>
 
