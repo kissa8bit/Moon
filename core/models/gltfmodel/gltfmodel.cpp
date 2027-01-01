@@ -68,6 +68,7 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
 
     for (const auto& gltfMesh : gltfModel.meshes) {
         auto& mesh = meshes.emplace_back();
+        mesh.morphBoxes.resize(morphTargetCountOf(gltfMesh), { math::vec4(0.0f), math::vec4(0.0f) });
         for (const auto& gltfPrimitive : gltfMesh.primitives) {
             const auto position = gltfPrimitive.attributes.find("POSITION");
             if (position == gltfPrimitive.attributes.end()) continue;
@@ -86,7 +87,9 @@ bool GltfModel::loadMeshes(const tinygltf::Model& gltfModel, const utils::Physic
             const uint32_t targetCount = static_cast<uint32_t>(gltfPrimitive.targets.size());
             // may go below zero and around: with the numbers of its own vertices it comes back
             primitive.morphTargets = { static_cast<uint32_t>(hostDeltas.size()) - 2 * targetCount * firstVertex, targetCount };
+            const size_t firstDelta = hostDeltas.size();
             loadMorphDeltas(gltfModel, gltfPrimitive, vertexCount, hostDeltas);
+            for (size_t i = firstDelta; i < hostDeltas.size(); i += 2) mesh.morphBoxes.at((i - firstDelta) / 2 % targetCount).add(hostDeltas[i]);
 
             if constexpr (std::is_same_v<VertexT, Vertex>) {
                 for (uint32_t i = firstVertex; i < hostVertices.size(); i++) mesh.addToJointBoxes(hostVertices[i]);
@@ -160,14 +163,16 @@ std::vector<uint32_t> GltfModel::loadNodes(const tinygltf::Model& gltfModel) {
 
 std::vector<interfaces::PlacedBox> GltfModel::boxes(uint32_t instanceNumber) const {
     std::vector<interfaces::PlacedBox> result;
-    const auto& matrices = instances.at(instanceNumber).data.matrices;      // transposed for the shaders
+    const auto& data = instances.at(instanceNumber).data;
     for (const auto& meshNode : tree.meshNodes) {
         const auto& mesh = meshes[meshNode.mesh];
-        const uint32_t firstMatrix = meshNode.place.firstMatrix;
+        const auto add = [&](const math::box& box, uint32_t matrix) {       // which is transposed for the shaders
+            result.push_back({ mesh.morphed(box, data.weights.data() + meshNode.place.firstWeight), transpose(data.matrices[meshNode.place.firstMatrix + matrix]) });
+        };
         if (meshNode.skin) {
-            for (uint32_t i = 0; i < mesh.jointBoxes.size(); i++) result.push_back({ mesh.jointBoxes[i], transpose(matrices[firstMatrix + i]) });
+            for (uint32_t i = 0; i < mesh.jointBoxes.size(); i++) add(mesh.jointBoxes[i], i);
         } else {
-            for (const auto& primitive : mesh.primitives) result.push_back({ primitive.bb, transpose(matrices[firstMatrix]) });
+            for (const auto& primitive : mesh.primitives) add(primitive.bb, 0);
         }
     }
     return result;
