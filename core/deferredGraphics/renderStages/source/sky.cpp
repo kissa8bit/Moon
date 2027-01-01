@@ -62,7 +62,7 @@ void Graphics::Sky::render(const utils::FrameCommandBuffer& commandBuffer) const
 
     for (const auto& object : *objects) {
         if (!object) continue;
-        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        if (!object->properties().enable) continue;
 
         const auto found = pipelines.find(object->shaders());
         if (found == pipelines.end()) continue;

@@ -5,8 +5,7 @@ namespace moon::entities {
 BaseObject::BaseObject(interfaces::Model* model, uint32_t instance, AnimationConfig animConfig)
     : transformational::Object(), m_object(model, instance), m_animated(dynamic_cast<interfaces::Animated*>(model)), animation(*this)
 {
-    m_object.objectMask().set(interfaces::ObjectProperty::enable, true);
-    m_object.objectMask().set(interfaces::ObjectProperty::enableShadow, true);
+    m_object.properties().enableShadow = true;
 
     animation.config = animConfig;
     if (animConfig.index >= 0) {
@@ -15,11 +14,11 @@ BaseObject::BaseObject(interfaces::Model* model, uint32_t instance, AnimationCon
 }
 
 bool BaseObject::isEnable() const {
-    return m_object.objectMask().has(interfaces::ObjectProperty::enable);
+    return m_object.properties().enable;
 }
 
 BaseObject& BaseObject::setEnable(const bool enable) {
-    m_object.objectMask().set(interfaces::ObjectProperty::enable, enable);
+    m_object.properties().enable = enable;
     return *this;
 }
 
@@ -36,7 +35,7 @@ BaseObject& BaseObject::setBloom(std::optional<math::vec4> constant, std::option
 }
 
 BaseObject& BaseObject::setOutlining(const bool enable, const float width, const math::vec4& color) {
-    m_object.objectMask().set(interfaces::ObjectProperty::outlining, enable);
+    m_object.properties().outlining = enable;
     if (width > 0.0f) m_object.change().outlining.width = width;
     if (math::dot(color, color) > 0.0f) m_object.change().outlining.color = color;
     return *this;

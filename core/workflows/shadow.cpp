@@ -106,9 +106,7 @@ void ShadowGraphics::render(const utils::FrameCommandBuffer& commandBuffer, cons
         for (const auto& object : *shadow.objects) {
             if (!object) continue;
 
-            const auto property = object->objectMask();
-            if (!property.has(interfaces::ObjectProperty::enable)) continue;
-            if (!property.has(interfaces::ObjectProperty::enableShadow)) continue;
+            if (!object->properties().enable || !object->properties().enableShadow) continue;
 
             const auto found = shadow.pipelines.find(object->shaders());
             if (found == shadow.pipelines.end()) continue;

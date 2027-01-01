@@ -111,7 +111,7 @@ void BoundingBoxGraphics::BoundingBox::render(const utils::FrameCommandBuffer& c
     pipeline.bindDescriptorSets(commandBuffer, { parameters.in.scene->at(commandBuffer), descriptorSets.at(commandBuffer) });
     for(const auto& object: *objects){
         if (!object) continue;
-        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        if (!object->properties().enable) continue;
 
         for (const auto& [box, matrix] : object->worldBoxes()) {
             if (box.empty()) continue;

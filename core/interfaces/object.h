@@ -8,7 +8,6 @@
 #include <utils/pipeline.h>
 
 #include "model.h"
-#include "masksGeneration.h"
 #include "sceneElement.h"
 
 namespace moon::interfaces {
@@ -20,21 +19,16 @@ struct Range {
     uint32_t last() const {return first + count;}
 };
 
-// outlining - with an outline, if there are shaders for it
-#define ObjectProperty_Value		\
-	enum Value : uint32_t {			\
-		non = 0x0,					\
-		enable = 1ul << 0,			\
-		enableShadow = 1ul << 1,	\
-		outlining = 1ul << 2,		\
-	};
-FLAG_GENERATOR(ObjectProperty, ObjectProperty_Value)
-#undef ObjectProperty_Value
+struct ObjectProperties {
+	bool enable{ true };
+	bool enableShadow{ false };		// casts shadows of the lights that have them, if there are shaders for it
+	bool outlining{ false };		// is drawn with an outline, if there are shaders for it
+};
 
 // The application adds objects of its own as heirs of this class: with shaders of their own, see shaders().
 class Object : public SceneElement {
-protected:
-	ObjectProperty mask{};
+private:
+	ObjectProperties objectProperties{};
 
 	Model* pModel{ nullptr };
 	struct { Range range{}; } primitive;
@@ -42,7 +36,7 @@ protected:
 
 public:
 	Object() = default;
-	Object(ObjectProperty objectMask, Model* model = nullptr, uint32_t instance = 0);
+	explicit Object(Model* model, uint32_t instance = 0);
 
 	virtual const utils::DescriptorSet& getDescriptorSet(const utils::FrameCommandBuffer& commandBuffer) const = 0;
 
@@ -50,8 +44,8 @@ public:
 	const Model* model() const;
 	uint32_t instanceNumber() const;	// of the model
 
-	ObjectProperty& objectMask();
-	const ObjectProperty& objectMask() const;
+	ObjectProperties& properties() { return objectProperties; }
+	const ObjectProperties& properties() const { return objectProperties; }
 
 	// of the model; what has none is one primitive
 	uint32_t primitiveCount() const;

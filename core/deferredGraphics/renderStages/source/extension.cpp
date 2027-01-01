@@ -80,7 +80,7 @@ void Graphics::OutliningExtension::render(const utils::FrameCommandBuffer& comma
     for(const auto& object: *parent.objects){
         if (!object) continue;
 
-        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        if (!object->properties().enable) continue;
         if (!interfaces::isOutlined(*object)) continue;
 
         const utils::DescriptorSets descriptorSets = { parent.parameters.in.scene->at(commandBuffer), parent.descriptorSets.at(commandBuffer), object->getDescriptorSet(commandBuffer) };

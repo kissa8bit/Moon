@@ -127,7 +127,7 @@ void Graphics::Base::render(const utils::FrameCommandBuffer& commandBuffer) cons
     for(const auto& object: *objects){
         if(!object) continue;
 
-        if (!object->objectMask().has(interfaces::ObjectProperty::enable)) continue;
+        if (!object->properties().enable) continue;
         const auto& ofKind = interfaces::isOutlined(*object) ? outlinedPipelines : pipelines;
         const auto found = ofKind.find(object->shaders());
         if (found == ofKind.end()) continue;

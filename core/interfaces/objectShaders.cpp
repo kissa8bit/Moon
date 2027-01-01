@@ -9,7 +9,7 @@ std::vector<utils::Bindings> ObjectShaders::allBindings(std::vector<utils::Bindi
 
 bool isOutlined(const Object& object) {
     const auto* shaders = object.shaders();
-    return shaders && !shaders->outlining.empty() && object.objectMask().has(ObjectProperty::outlining);
+    return shaders && !shaders->outlining.empty() && object.properties().outlining;
 }
 
 } // moon::interfaces

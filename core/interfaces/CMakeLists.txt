@@ -19,7 +19,6 @@ set(HEADERS
     sceneElement.h
     sceneSets.h
     workflow.h
-    masksGeneration.h
 )
 
 set(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

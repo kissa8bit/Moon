@@ -7,7 +7,7 @@ utils::Bindings BaseObject::bindings() {
 }
 
 BaseObject::BaseObject(interfaces::Model* model, uint32_t instance)
-    : UniformElement(interfaces::ObjectProperty::enable, model, instance)
+    : UniformElement(model, instance)
 {}
 
 void BaseObject::create(const utils::PhysicalDevice& device, uint32_t imageCount) {

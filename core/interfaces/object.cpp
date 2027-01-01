@@ -4,8 +4,8 @@
 
 namespace moon::interfaces {
 
-Object::Object(ObjectProperty objectMask, Model* model, uint32_t instance)
-    : mask(objectMask), pModel(model), instance(instance)
+Object::Object(Model* model, uint32_t instance)
+    : pModel(model), instance(instance)
 {}
 
 Model* Object::model() {
@@ -18,14 +18,6 @@ const Model* Object::model() const {
 
 uint32_t Object::instanceNumber() const {
     return instance;
-}
-
-ObjectProperty& Object::objectMask() {
-    return mask;
-}
-
-const ObjectProperty& Object::objectMask() const {
-    return mask;
 }
 
 uint32_t Object::primitiveCount() const {
