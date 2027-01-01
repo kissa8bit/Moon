@@ -48,7 +48,7 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         Threshold(const BloomParameters& parameters) : parameters(parameters) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device);
     } threshold;
 
     // from one level to the next one, by one set for each level of each frame
@@ -57,16 +57,15 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         Resampling(const BloomParameters& parameters) : parameters(parameters) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device);
     };
     Resampling downsample;
     Resampling upsample;
 
 public:
-    BloomGraphics() = default;
     BloomGraphics(BloomParameters& parameters);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

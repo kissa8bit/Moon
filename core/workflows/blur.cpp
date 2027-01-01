@@ -4,16 +4,16 @@ namespace moon::workflows {
 
 GaussianBlur::GaussianBlur(GaussianBlurParameters& parameters) : parameters(parameters), xblur(parameters), yblur(parameters) {}
 
-void GaussianBlur::createAttachments(utils::AttachmentsDatabase& aDatabase)
+void GaussianBlur::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase)
 {
     const auto description = utils::ImageDescription().set(utils::Format::rgba16Float);
     auto spare = aDatabase.memoryOf(parameters.in.spent);
-    bufferAttachment = utils::Attachments(physicalDevice, device, parameters.imageInfo, description, &spare);
-    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, description, &spare);
+    bufferAttachment = utils::Attachments(physicalDevice, parameters.imageInfo, description, &spare);
+    frame = utils::Attachments(physicalDevice, parameters.imageInfo, description, &spare);
     aDatabase.addAttachmentData(parameters.out.blur, &frame);
 }
 
-void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass){
     const utils::Bindings bindings = {
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment }
@@ -28,8 +28,9 @@ void GaussianBlur::Blur::create(const utils::ShaderNames& shadersNames, VkDevice
         .set(utils::Blends{ utils::Blend::replace }));
 }
 
-void GaussianBlur::create(utils::AttachmentsDatabase& aDatabasep) {
-    createAttachments(aDatabasep);
+void GaussianBlur::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabasep) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabasep);
     renderPass = utils::RenderPass::color(device, { &frame });
     bufferFramebuffers = utils::Framebuffers(device, renderPass, { &bufferAttachment });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });

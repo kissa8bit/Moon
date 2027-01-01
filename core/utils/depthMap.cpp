@@ -6,7 +6,6 @@ namespace moon::utils {
 
 DepthMap::DepthMap(const PhysicalDevice& device, const CommandPool& commandPool, const utils::vkDefault::ImageInfo& imageInfo) :
     map(device,
-        device.device(),
         imageInfo,
         ImageDescription()
             .set(Format::depth)

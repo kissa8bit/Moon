@@ -11,7 +11,7 @@ Graphics::Base::Base(const GraphicsParameters& parameters, LayerIndex layerIndex
     : parameters(parameters), layerIndex(layerIndex), objects(objects)
 {}
 
-void Graphics::Base::createDescriptors(VkDevice device) {
+void Graphics::Base::createDescriptors(const utils::Device& device) {
     const utils::Bindings bindings = {
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment },
@@ -21,7 +21,7 @@ void Graphics::Base::createDescriptors(VkDevice device) {
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
-void Graphics::Base::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+void Graphics::Base::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
     const utils::RenderTarget target{ &renderPass, parameters.imageInfo.Extent };
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();

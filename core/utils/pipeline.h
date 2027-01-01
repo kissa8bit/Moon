@@ -12,6 +12,7 @@
 
 namespace moon::utils {
 
+class Device;
 struct RenderTarget;
 
 // The shaders with all the states they work with, and the layout of what they read: the descriptor sets and the constants.
@@ -26,9 +27,9 @@ private:
 public:
     Pipeline() = default;
     // the one that draws
-    Pipeline(VkDevice device, const RenderTarget& target, const PipelineDescription& description);
+    Pipeline(const Device& device, const RenderTarget& target, const PipelineDescription& description);
     // the one that computes
-    Pipeline(VkDevice device, const PipelineDescription& description);
+    Pipeline(const Device& device, const PipelineDescription& description);
 
     void bind(const CommandBuffer& commandBuffer) const;
     // from the set 0 on

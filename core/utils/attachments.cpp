@@ -76,7 +76,7 @@ void Attachments::swap(Attachments& other) noexcept {
     std::swap(imageClearValue, other.imageClearValue);
 }
 
-Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const utils::vkDefault::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
+Attachments::Attachments(const PhysicalDevice& physicalDevice, const utils::vkDefault::ImageInfo& imageInfo, const ImageDescription& description, std::vector<SpareMemory>* spare)
     : imageInfo(imageInfo), imageFormat(toVulkan(description.format, physicalDevice))
 {
     const bool isDepth = description.format == Format::depth || description.format == Format::depthStencil;
@@ -87,6 +87,7 @@ Attachments::Attachments(VkPhysicalDevice physicalDevice, VkDevice device, const
         imageClearValue.color = { { r, g, b, a } };
     }
 
+    const auto& device = physicalDevice.device();
     const VkExtent3D extent{ imageInfo.Extent.width, imageInfo.Extent.height, 1 };
     const auto usage = toVulkan(description.uses, isDepth);
     const auto aspect = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;

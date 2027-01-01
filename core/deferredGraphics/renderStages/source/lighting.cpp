@@ -15,7 +15,7 @@ bool Graphics::Lighting::separateAir() const {
     return parameters.separateAir && layerIndex == LayerIndex(0);
 }
 
-void Graphics::Lighting::createDescriptors(VkDevice device) {
+void Graphics::Lighting::createDescriptors(const utils::Device& device) {
     const utils::Bindings bindings = {
         { utils::Binding::attachment, utils::Binding::fragment },
         { utils::Binding::attachment, utils::Binding::fragment },
@@ -25,7 +25,7 @@ void Graphics::Lighting::createDescriptors(VkDevice device) {
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
 }
 
-void Graphics::Lighting::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+void Graphics::Lighting::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
     for (const auto* lightSource : *lightSources) {
         const auto& shaders = lightSource->shaders();
         if (pipelines.count(&shaders)) continue;

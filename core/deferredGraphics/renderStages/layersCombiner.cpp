@@ -6,7 +6,7 @@ namespace moon::deferredGraphics {
 
 LayersCombiner::LayersCombiner(LayersCombinerParameters& parameters) : combiner(parameters), parameters(parameters) {}
 
-void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
+void LayersCombiner::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase)
 {
     // the bloom works in these images, by compute shaders
     const auto color = utils::ImageDescription()
@@ -17,13 +17,13 @@ void LayersCombiner::createAttachments(utils::AttachmentsDatabase& aDatabase)
         .set(utils::Outside::edge);
     auto spare = aDatabase.memoryOf(parameters.in.spent);
 
-    frame.color = utils::Attachments(physicalDevice, device, parameters.imageInfo, color, &spare);
-    frame.bloom = utils::Attachments(physicalDevice, device, parameters.imageInfo, bloom, &spare);
+    frame.color = utils::Attachments(physicalDevice, parameters.imageInfo, color, &spare);
+    frame.bloom = utils::Attachments(physicalDevice, parameters.imageInfo, bloom, &spare);
     aDatabase.addAttachmentData(parameters.out.color, &frame.color);
     aDatabase.addAttachmentData(parameters.out.bloom, &frame.bloom);
 }
 
-void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass)
+void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass)
 {
 	const uint32_t layersCount = parameters.layersCount.get();
     const utils::Bindings bindings = {
@@ -42,8 +42,9 @@ void LayersCombiner::Combiner::create(const utils::ShaderNames& shadersNames, Vk
         .set(utils::Blends(LayersCombinerAttachments::size(), utils::Blend::replace)));
 }
 
-void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
-    createAttachments(aDatabase);
+void LayersCombiner::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabase);
     renderPass = utils::RenderPass::color(device, { &frame.color, &frame.bloom });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame.color, &frame.bloom });
     const utils::ShaderNames shaderNames = {
@@ -51,7 +52,7 @@ void LayersCombiner::create(utils::AttachmentsDatabase& aDatabase) {
         {utils::ShaderType::Fragment, "layersCombiner/layersCombinerFrag.spv"}
     };
     combiner.create(shaderNames, device, renderPass);
-    if (parameters.overlay) parameters.overlay->create(device, renderPass);
+    if (parameters.overlay) parameters.overlay->create(physicalDevice, renderPass);
 }
 
 void LayersCombiner::updateDescriptors(

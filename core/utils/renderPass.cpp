@@ -1,6 +1,7 @@
 #include "renderPass.h"
 
 #include "attachments.h"
+#include "device.h"
 #include "operations.h"
 #include "swapChain.h"
 
@@ -23,7 +24,7 @@ VkAttachmentDescription description(VkFormat format, bool stored = true, VkImage
 
 }
 
-Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const std::vector<const Attachments*>& images) {
+Framebuffers::Framebuffers(const Device& device, const RenderPass& renderPass, const std::vector<const Attachments*>& images) {
     CHECK_M(!images.empty(), std::string("[ Framebuffers::Framebuffers ] there are no images"));
 
     extent = images.front()->info().Extent;
@@ -40,7 +41,7 @@ Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const 
     }
 }
 
-Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const SwapChain& swapChain)
+Framebuffers::Framebuffers(const Device& device, const RenderPass& renderPass, const SwapChain& swapChain)
     : clearValues(1), extent(swapChain.info().Extent)
 {
     for (uint32_t i = 0; i < swapChain.info().Count; i++) {
@@ -48,7 +49,7 @@ Framebuffers::Framebuffers(VkDevice device, const RenderPass& renderPass, const 
     }
 }
 
-void Framebuffers::add(VkDevice device, VkRenderPass renderPass, const std::vector<VkImageView>& views) {
+void Framebuffers::add(const Device& device, VkRenderPass renderPass, const std::vector<VkImageView>& views) {
     VkFramebufferCreateInfo framebufferInfo{};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
         framebufferInfo.renderPass = renderPass;
@@ -66,7 +67,7 @@ const VkExtent2D& Framebuffers::getExtent() const {
 
 RenderPass::RenderPass(vkDefault::RenderPass&& renderPass) : renderPass(std::move(renderPass)) {}
 
-RenderPass RenderPass::color(VkDevice device, const std::vector<const Attachments*>& images) {
+RenderPass RenderPass::color(const Device& device, const std::vector<const Attachments*>& images) {
     vkDefault::RenderPass::AttachmentDescriptions attachments;
     for (const auto* image : images) {
         attachments.push_back(description(image->format()));
@@ -93,7 +94,7 @@ RenderPass RenderPass::color(VkDevice device, const std::vector<const Attachment
     return RenderPass(vkDefault::RenderPass(device, attachments, vkDefault::subpassInfos(static_cast<uint32_t>(attachments.size())), dependencies));
 }
 
-RenderPass RenderPass::window(VkDevice device, const SwapChain& swapChain) {
+RenderPass RenderPass::window(const Device& device, const SwapChain& swapChain) {
     vkDefault::RenderPass::SubpassDependencies dependencies;
     dependencies.push_back(VkSubpassDependency{});
         dependencies.back().srcSubpass = VK_SUBPASS_EXTERNAL;
@@ -106,14 +107,14 @@ RenderPass RenderPass::window(VkDevice device, const SwapChain& swapChain) {
     return RenderPass(vkDefault::RenderPass(device, { description(swapChain.format(), true, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) }, vkDefault::subpassInfos(1), dependencies));
 }
 
-RenderPass RenderPass::depth(VkDevice device) {
+RenderPass RenderPass::depth(const Device& device) {
     vkDefault::SubpassInfos subpasses;
     subpasses.emplace_back().depth = { VkAttachmentReference{ 0, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL } };
 
     return RenderPass(vkDefault::RenderPass(device, { description(image::depthFormat) }, subpasses, {}));
 }
 
-RenderPass RenderPass::deferred(VkDevice device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth) {
+RenderPass RenderPass::deferred(const Device& device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth) {
     vkDefault::RenderPass::AttachmentDescriptions attachments;
     vkDefault::SubpassInfo geometry, light;
 

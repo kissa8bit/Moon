@@ -8,6 +8,8 @@
 
 namespace moon::utils {
 
+class Device;
+
 // The CPU waits here for the work it has sent to the GPU. A new one is not waited for: there is no work yet.
 class Fence {
 private:
@@ -15,7 +17,7 @@ private:
     vkDefault::Fence fence;
 
 public:
-    explicit Fence(VkDevice device);
+    explicit Fence(const Device& device);
 
     void wait() const;
     // Before new work is sent with it, and only if it will be sent: the next wait would never end otherwise.

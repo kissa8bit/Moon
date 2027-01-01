@@ -2,7 +2,7 @@
 
 namespace moon::interfaces {
 
-SceneSets::SceneSets(VkDevice device, uint32_t imageCount)
+SceneSets::SceneSets(const utils::Device& device, uint32_t imageCount)
     : descriptorSets(device, bindings(), imageCount), outdated(imageCount, true)
 {}
 

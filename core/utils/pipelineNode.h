@@ -12,6 +12,8 @@
 
 namespace moon::utils {
 
+class Device;
+
 struct PipelineStage{
     struct Frame {
         std::vector<CommandBuffer> commandBuffers;
@@ -40,7 +42,7 @@ private:
 
 public:
     PipelineNode() = default;
-    PipelineNode(VkDevice device, PipelineStages&& stages, PipelineNode* next = nullptr);
+    PipelineNode(const Device& device, PipelineStages&& stages, PipelineNode* next = nullptr);
 
     // The first node of a chain waits for externalSemaphores, each next one for the previous.
     Semaphores submit(ResourceIndex resourceIndex, const Semaphores& externalSemaphores = {}) const;

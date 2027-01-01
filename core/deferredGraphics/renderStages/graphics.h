@@ -76,9 +76,9 @@ private:
 
         Base(const GraphicsParameters& parameters, LayerIndex layerIndex, const interfaces::Objects* objects);
 
-        void createDescriptors(VkDevice device);
+        void createDescriptors(const utils::Device& device);
         // of the kinds of the objects in the list, those not made yet
-        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
+        void createPipelines(const utils::Device& device, const utils::RenderPass& renderPass);
         void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
@@ -93,11 +93,11 @@ private:
 
         OutliningExtension(const Base& parent);
 
-        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
+        void createPipelines(const utils::Device& device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
-        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const;
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const;
     } outlining;
 
     struct Lighting {
@@ -114,14 +114,14 @@ private:
         // of the passes which only add the light: not the bloom, see lightingPipelines.cpp
         utils::Blends blends() const;
 
-        void createDescriptors(VkDevice device);
+        void createDescriptors(const utils::Device& device);
         // of the kinds of the lights in the list, those not made yet
-        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
+        void createPipelines(const utils::Device& device, const utils::RenderPass& renderPass);
         void update(const utils::AttachmentsDatabase& aDatabase);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
-        utils::Pipeline createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, VkDevice device, const utils::RenderPass& renderPass) const;
+        utils::Pipeline createPipeline(const utils::ShaderNames& shaderNames, interfaces::Scattering scattering, const utils::Device& device, const utils::RenderPass& renderPass) const;
         const utils::Pipeline& pipelineOf(const interfaces::Light& light) const;
     } lighting;
 
@@ -132,7 +132,7 @@ private:
 
         AmbientLighting(const Lighting& parent);
 
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
     } ambientLighting;
 
@@ -146,17 +146,17 @@ private:
         Sky(const Lighting& parent, const interfaces::Objects* objects);
 
         // of the kinds of the objects in the list, those not made yet
-        void createPipelines(VkDevice device, const utils::RenderPass& renderPass);
+        void createPipelines(const utils::Device& device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer) const;
 
     private:
-        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const;
+        utils::Pipeline createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const;
     } sky;
 
-    void createAttachments(utils::AttachmentsDatabase& aDatabase);
-    void createRenderPass();
-    void createDescriptors();
-    void createPipelines();
+    void createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase);
+    void createRenderPass(const utils::Device& device);
+    void createDescriptors(const utils::Device& device);
+    void createPipelines(const utils::Device& device);
 
 public:
     Graphics(GraphicsParameters& parameters,
@@ -164,10 +164,10 @@ public:
              const interfaces::Objects* object = nullptr,
              const interfaces::Lights* lightSources = nullptr);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     // the pipelines of the new objects and lights
-    void updateScene() override;
+    void updateScene(const utils::Device& device) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };
 

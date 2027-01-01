@@ -27,13 +27,13 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         Selector(const SelectorParameters& parameters) : parameters(parameters) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device);
     }selector;
 
 public:
     SelectorGraphics(SelectorParameters& parameters, utils::Cursor** cursor);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

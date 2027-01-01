@@ -55,15 +55,15 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         Combiner(const LayersCombinerParameters& parameters) : parameters(parameters){};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass);
     } combiner;
 
-    void createAttachments(utils::AttachmentsDatabase& aDatabase);
+    void createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase);
 
 public:
     LayersCombiner(LayersCombinerParameters& parameters);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

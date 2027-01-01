@@ -18,7 +18,7 @@ private:
 
 public:
     SceneSets() = default;
-    SceneSets(VkDevice device, uint32_t imageCount);
+    SceneSets(const utils::Device& device, uint32_t imageCount);
 
     // another camera or medium is bound: the commands of all the frames are to be recorded anew
     void requestUpdate();

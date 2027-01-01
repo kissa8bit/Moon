@@ -3,6 +3,7 @@
 #include <optional>
 #include <utility>
 
+#include "device.h"
 #include "renderPass.h"
 
 namespace moon::utils {
@@ -85,7 +86,7 @@ VkPipelineColorBlendAttachmentState toVulkan(Blend blend) {
 
 }
 
-Pipeline::Pipeline(VkDevice device, const RenderTarget& target, const PipelineDescription& description)
+Pipeline::Pipeline(const Device& device, const RenderTarget& target, const PipelineDescription& description)
     : pipelineLayout(device, description.setLayouts, description.pushConstants.size), bindPoint(VK_PIPELINE_BIND_POINT_GRAPHICS)
 {
     std::vector<VkSpecializationMapEntry> constantPlaces;
@@ -135,7 +136,7 @@ Pipeline::Pipeline(VkDevice device, const RenderTarget& target, const PipelineDe
     pipeline = vkDefault::Pipeline(device, { info });
 }
 
-Pipeline::Pipeline(VkDevice device, const PipelineDescription& description)
+Pipeline::Pipeline(const Device& device, const PipelineDescription& description)
     : pipelineLayout(device, description.setLayouts, description.pushConstants.size), bindPoint(VK_PIPELINE_BIND_POINT_COMPUTE)
 {
     const auto& [folder, names] = description.shaders;

@@ -11,6 +11,8 @@
 
 namespace moon::utils {
 
+class Device;
+
 // Descriptor sets of one layout with a pool of their own: what a stage of the render gives its shaders to read. Mostly there
 // is one for each frame. The objects of the scene are many, they take theirs from SharedDescriptorPool.
 class PassDescriptorSets {
@@ -21,7 +23,7 @@ private:
 
 public:
     PassDescriptorSets() = default;
-    PassDescriptorSets(VkDevice device, const Bindings& bindings, uint32_t count);
+    PassDescriptorSets(const Device& device, const Bindings& bindings, uint32_t count);
 
     // the pipelines are made for it
     const vkDefault::DescriptorSetLayout& layout() const;

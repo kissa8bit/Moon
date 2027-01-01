@@ -15,7 +15,6 @@ namespace moon::workflows {
 
 struct OverlayParameters : interfaces::WorkflowParameters {
     struct {
-        const utils::PhysicalDevice* device{ nullptr };     // for what an overlay makes itself: buffers, objects
         const interfaces::SceneSets* scene{ nullptr };
         utils::AttachmentName depth;            // of the scene: what is closer hides the overlay
         utils::ImageName defaultDepthTexture;   // used without the scene, white - nothing is hidden
@@ -31,7 +30,7 @@ struct OverlayParameters : interfaces::WorkflowParameters {
 class OverlayGraphics {
 protected:
     const OverlayParameters* parameters{ nullptr };
-    VkDevice device{ VK_NULL_HANDLE };
+    const utils::PhysicalDevice* device{ nullptr };     // for the buffers and the objects it makes, known from create on
 
     utils::PassDescriptorSets descriptorSets;   // set 1: the depth of the scene at 0, then the images of reads(); set 0 is that of the scene
 
@@ -58,7 +57,7 @@ public:
     virtual std::vector<utils::AttachmentName> reads() const { return {}; }
 
     // the pass it is drawn in, that has to live as long
-    void create(VkDevice device, const utils::RenderPass& renderPass);
+    void create(const utils::PhysicalDevice& device, const utils::RenderPass& renderPass);
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase);
 
     // otherwise neither prepare nor draw is called

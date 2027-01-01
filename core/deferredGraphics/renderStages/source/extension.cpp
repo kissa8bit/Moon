@@ -7,7 +7,7 @@ namespace moon::deferredGraphics {
 
 Graphics::OutliningExtension::OutliningExtension(const Graphics::Base& parent) : parent(parent) {}
 
-void Graphics::OutliningExtension::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+void Graphics::OutliningExtension::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
     for (const auto* object : *parent.objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->outlining.empty() || pipelines.count(shaders)) continue;
@@ -15,7 +15,7 @@ void Graphics::OutliningExtension::createPipelines(VkDevice device, const utils:
     }
 }
 
-utils::Pipeline Graphics::OutliningExtension::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
+utils::Pipeline Graphics::OutliningExtension::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
     return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.Extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parent.parameters.shadersPath, shaders.outlining })
         .set(shaders.allBindings({ interfaces::SceneSets::bindings(), parent.descriptorSets.layout().bindings }))

@@ -37,16 +37,16 @@ private:
         const interfaces::Objects* objects;
 
         BoundingBox(const BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), objects(objects) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass);
         void render(const utils::FrameCommandBuffer& commandBuffer);
     }box;
 
-    void createAttachments(utils::AttachmentsDatabase& aDatabase);
+    void createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase);
 
 public:
     BoundingBoxGraphics(BoundingBoxParameters& parameters, const interfaces::Objects* objects = nullptr);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

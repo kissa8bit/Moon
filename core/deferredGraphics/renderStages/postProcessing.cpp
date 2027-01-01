@@ -13,12 +13,12 @@ struct PostProcessingPushConst {
 
 }
 
-PostProcessing::PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
+PostProcessing::PostProcessing(const utils::Device& device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
     createDescriptors(device, resourceCount, in, aDatabase);
     createPipeline(device, shadersPath, window);
 }
 
-void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
+void PostProcessing::createDescriptors(const utils::Device& device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase) {
     const utils::Bindings bindings = {
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment },
@@ -37,7 +37,7 @@ void PostProcessing::createDescriptors(VkDevice device, uint32_t resourceCount, 
     }
 }
 
-void PostProcessing::createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
+void PostProcessing::createPipeline(const utils::Device& device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window) {
     const utils::ShaderNames shaderNames = {
         {utils::ShaderType::Vertex, "postProcessing/postProcessingVert.spv"},
         {utils::ShaderType::Fragment, "postProcessing/postProcessingFrag.spv"}

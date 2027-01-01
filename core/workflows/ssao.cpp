@@ -13,14 +13,14 @@ SSAOGraphics::SSAOGraphics(SSAOParameters& parameters) :
     parameters(parameters), ssao(parameters)
 {}
 
-void SSAOGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription()
+void SSAOGraphics::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase){
+    frame = utils::Attachments(physicalDevice, parameters.imageInfo, utils::ImageDescription()
         .set(utils::Format::r8)
         .set(utils::ClearColor{ 1.0f }));   // nothing is shaded
     aDatabase.addAttachmentData(parameters.out.ssao, &frame);
 }
 
-void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
+void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass) {
     const utils::Bindings bindings = {
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment },
@@ -35,8 +35,9 @@ void SSAOGraphics::SSAO::create(const utils::ShaderNames& shadersNames, VkDevice
         .set(utils::Blends{ utils::Blend::replace }));
 }
 
-void SSAOGraphics::create(utils::AttachmentsDatabase& aDatabase) {
-    createAttachments(aDatabase);
+void SSAOGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabase);
     renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {

@@ -14,12 +14,12 @@ struct BoxConstants {
 
 BoundingBoxGraphics::BoundingBoxGraphics(BoundingBoxParameters& parameters, const interfaces::Objects* objects) : parameters(parameters), box(parameters, objects) {}
 
-void BoundingBoxGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba8));
+void BoundingBoxGraphics::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase){
+    frame = utils::Attachments(physicalDevice, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba8));
     aDatabase.addAttachmentData(parameters.out.boundingBox, &frame);
 }
 
-void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass){
     const utils::Bindings bindings = { { utils::Binding::texture, utils::Binding::fragment } };
 
     descriptorSets = utils::PassDescriptorSets(device, bindings, parameters.imageInfo.Count);
@@ -32,8 +32,9 @@ void BoundingBoxGraphics::BoundingBox::create(const utils::ShaderNames& shadersN
         .set(utils::Blends{ utils::Blend::replace }));
 }
 
-void BoundingBoxGraphics::create(utils::AttachmentsDatabase& aDatabase) {
-    createAttachments(aDatabase);
+void BoundingBoxGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabase);
     renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {

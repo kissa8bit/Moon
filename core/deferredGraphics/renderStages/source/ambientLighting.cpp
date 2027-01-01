@@ -8,7 +8,7 @@ struct LightPassPushConst{
 
 Graphics::AmbientLighting::AmbientLighting(const Lighting& parent) : parent(parent) {}
 
-void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass){
+void Graphics::AmbientLighting::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass){
     const bool separateAir = parent.separateAir();
     // the air dims what the geometry has emitted
     utils::Blends blends = { utils::Blend::screen, utils::Blend::multiply };

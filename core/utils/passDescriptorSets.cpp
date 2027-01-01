@@ -1,8 +1,10 @@
 #include "passDescriptorSets.h"
 
+#include "device.h"
+
 namespace moon::utils {
 
-PassDescriptorSets::PassDescriptorSets(VkDevice device, const Bindings& bindings, uint32_t count)
+PassDescriptorSets::PassDescriptorSets(const Device& device, const Bindings& bindings, uint32_t count)
     : descriptorSetLayout(device, bindings), descriptorPool(device, { &descriptorSetLayout }, count),
     descriptorSets(descriptorPool.allocateDescriptorSets(descriptorSetLayout, count))
 {}

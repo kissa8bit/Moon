@@ -30,7 +30,7 @@ const utils::Attachments& BloomGraphics::level(uint32_t index) const {
     return index == 0 ? *image : smaller.at(index - 1);
 }
 
-void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, VkDevice device) {
+void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, const utils::Device& device) {
     const utils::Bindings bindings = {
         { utils::Binding::storageImage, utils::Binding::compute },
         { utils::Binding::storageImage, utils::Binding::compute }
@@ -43,7 +43,7 @@ void BloomGraphics::Threshold::create(const utils::ShaderNames& shadersNames, Vk
         .set(utils::PushConstants{ sizeof(float) }));
 }
 
-void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, VkDevice device) {
+void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, const utils::Device& device) {
     const utils::Bindings bindings = {
         { utils::Binding::writtenTexture, utils::Binding::compute },
         { utils::Binding::storageImage, utils::Binding::compute }
@@ -58,7 +58,8 @@ void BloomGraphics::Resampling::create(const utils::ShaderNames& shadersNames, V
         .set(utils::PushConstants{ sizeof(BloomPushConst) }));
 }
 
-void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
+void BloomGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
     auto spare = aDatabase.memoryOf(parameters.in.spent);
     const auto description = utils::ImageDescription()
         .set(utils::Format::rgba16Float)
@@ -68,7 +69,7 @@ void BloomGraphics::create(utils::AttachmentsDatabase& aDatabase) {
     for (uint32_t i = 1; i < parameters.attachmentsCount; i++) {
         utils::vkDefault::ImageInfo info = parameters.imageInfo;
             info.Extent = { std::max(info.Extent.width >> i, 1u), std::max(info.Extent.height >> i, 1u) };
-        smaller.emplace_back(physicalDevice, device, info, description, &spare);
+        smaller.emplace_back(physicalDevice, info, description, &spare);
     }
 
     const utils::ShaderNames thresholdShaderNames = {

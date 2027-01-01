@@ -173,7 +173,6 @@ void DeferredGraphics::createGraphicsPasses()
     selectorParams.shadersPath = params.workflowsShadersPath;
     selectorParams.imageInfo = imageInfo;
 
-    overlayParams.in.device = link.device;
     overlayParams.in.scene = &sceneSets;
     overlayParams.in.depth = l0 + Names::MainGraphics::GBuffer::depth;
     overlayParams.in.defaultDepthTexture = Names::whiteTexture;
@@ -207,8 +206,7 @@ void DeferredGraphics::createGraphicsPasses()
     const auto add = [&](const WorkflowName& name, std::shared_ptr<interfaces::Workflow> workflow) {
         if (!allocated({ name })) return;
         commands[name] = utils::RecordedCommands(commandPool);
-        workflow->setDeviceProp(*link.device, link.device->device());
-        workflow->create(aDatabase);
+        workflow->create(*link.device, aDatabase);
         workflows[name] = std::move(workflow);
     };
     for (LayerIndex i{ 0 }; i < LayerIndex(params.layersCount); i++) {
@@ -541,7 +539,7 @@ bool DeferredGraphics::remove(utils::Cursor* cursor) {
 DeferredGraphics& DeferredGraphics::requestUpdate(const WorkflowName& name) {
     auto request = [&](const WorkflowName& workflowName) {
         if (const auto found = workflows.find(workflowName); found != workflows.end()) {
-            found->second->updateScene();
+            found->second->updateScene(link.device->device());
             commands.at(workflowName).requestUpdate();
         }
     };
@@ -560,7 +558,7 @@ DeferredGraphics& DeferredGraphics::requestUpdate(const WorkflowName& name) {
 
 DeferredGraphics& DeferredGraphics::requestUpdate() {
     for (auto& [name, workflow] : workflows) {
-        workflow->updateScene();
+        workflow->updateScene(link.device->device());
         commands.at(name).requestUpdate();
     }
     return *this;

@@ -1,4 +1,5 @@
 #include "pipelineNode.h"
+#include "device.h"
 #include "operations.h"
 
 namespace moon::utils {
@@ -26,7 +27,7 @@ void PipelineStage::submit(ResourceIndex resourceIndex, const Semaphores& waitSe
     queue.submit({ .commandBuffers = frame.commandBuffers, .wait = waitSemaphores, .waiting = waiting, .signal = frame.signal });
 }
 
-PipelineNode::PipelineNode(VkDevice device, PipelineStages&& instages, PipelineNode* next) : stages(std::move(instages)), next(next) {
+PipelineNode::PipelineNode(const Device& device, PipelineStages&& instages, PipelineNode* next) : stages(std::move(instages)), next(next) {
     for (auto& currentStage : stages) {
         for (size_t frameIndex = 0; frameIndex < currentStage.frames.size(); ++frameIndex) {
             auto& frame = currentStage.frames[frameIndex];

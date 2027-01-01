@@ -34,15 +34,15 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         SSLR(const SSLRParameters& parameters) : parameters(parameters) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass);
     } sslr;
 
-    void createAttachments(utils::AttachmentsDatabase& aDatabase);
+    void createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase);
 
 public:
     SSLRGraphics(SSLRParameters& parameters);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

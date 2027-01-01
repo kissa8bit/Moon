@@ -18,7 +18,6 @@ namespace moon::rayTracingGraphics {
 class BoundingBoxGraphics
 {
 private:
-    VkPhysicalDevice                            physicalDevice{VK_NULL_HANDLE};
     VkDevice                                    device{VK_NULL_HANDLE};
     moon::utils::vkDefault::ImageInfo           image;
 
@@ -40,7 +39,7 @@ private:
     cuda::rayTracing::Devicep<cuda::rayTracing::Camera>* camera;
     moon::utils::Buffers cameraBuffers;
 
-    void createAttachments();
+    void createAttachments(const utils::PhysicalDevice& physicalDevice);
     void createDescriptorSetLayout();
     void createPipeline();
     void createDescriptors();

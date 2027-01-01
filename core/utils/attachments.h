@@ -37,8 +37,7 @@ public:
     void swap(Attachments& other) noexcept;
 
     Attachments(
-        VkPhysicalDevice                    physicalDevice,
-        VkDevice                            device,
+        const PhysicalDevice&               physicalDevice,
         const utils::vkDefault::ImageInfo&  imageInfo,
         const ImageDescription&             description,
         std::vector<SpareMemory>*           spare = nullptr);   // of each frame, see AttachmentsDatabase::memoryOf

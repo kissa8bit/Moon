@@ -16,13 +16,13 @@ Graphics::Graphics(
         sky(lighting, object)
 {}
 
-void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
+void Graphics::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
     // the bloom is float as well: the dark gradients of the glowing primitives need more than 8 bits of a linear colour
     const auto lit = utils::ImageDescription().set(utils::Format::rgba16Float);
     const auto gBuffer = utils::ImageDescription().set(utils::ImageUses{ utils::ImageUse::drawn, utils::ImageUse::read, utils::ImageUse::input });
 
-    const auto create = [this](const utils::ImageDescription& description) {
-        return utils::Attachments(physicalDevice, device, parameters.imageInfo, description);
+    const auto create = [&](const utils::ImageDescription& description) {
+        return utils::Attachments(physicalDevice, parameters.imageInfo, description);
     };
     deferredAttachments.image = create(lit);
     deferredAttachments.bloom = create(lit);
@@ -41,7 +41,7 @@ void Graphics::createAttachments(utils::AttachmentsDatabase& aDatabase) {
     aDatabase.addAttachmentData(pref + parameters.out.depth, &deferredAttachments.depth);
 }
 
-void Graphics::createRenderPass()
+void Graphics::createRenderPass(const utils::Device& device)
 {
     // what nobody reads after the pass is not written out of it
     const bool first = layerIndex == LayerIndex(0);
@@ -58,12 +58,12 @@ void Graphics::createRenderPass()
 }
 
 // the sets of the passes, the pipelines are made for them; the outlining and the ambient light take those of their parents
-void Graphics::createDescriptors() {
+void Graphics::createDescriptors(const utils::Device& device) {
     base.createDescriptors(device);
     lighting.createDescriptors(device);
 }
 
-void Graphics::createPipelines() {
+void Graphics::createPipelines(const utils::Device& device) {
     const utils::ShaderNames ambientLightingShaderNames = {
         {utils::ShaderType::Vertex, interfaces::fullscreenShader()},
         {utils::ShaderType::Fragment, "ambientLightingPass/ambientLightingFrag.spv"}
@@ -71,15 +71,16 @@ void Graphics::createPipelines() {
     ambientLighting.create(ambientLightingShaderNames, device, renderPass);
 }
 
-void Graphics::create(utils::AttachmentsDatabase& aDatabase) {
-    createAttachments(aDatabase);
-    createRenderPass();
+void Graphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabase);
+    createRenderPass(device);
     framebuffers = utils::Framebuffers(device, renderPass, deferredAttachments.images());
-    createDescriptors();
-    createPipelines();
+    createDescriptors(device);
+    createPipelines(device);
 }
 
-void Graphics::updateScene() {
+void Graphics::updateScene(const utils::Device& device) {
     base.createPipelines(device, renderPass);
     outlining.createPipelines(device, renderPass);
     lighting.createPipelines(device, renderPass);

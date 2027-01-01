@@ -14,8 +14,8 @@ struct CameraBuffer{
     alignas(16) math::mat4 view;
 };
 
-void BoundingBoxGraphics::createAttachments() {
-    frame = moon::utils::Attachments(physicalDevice, device, image, utils::ImageDescription().set(utils::Format::rgba8Srgb));
+void BoundingBoxGraphics::createAttachments(const utils::PhysicalDevice& physicalDevice) {
+    frame = moon::utils::Attachments(physicalDevice, image, utils::ImageDescription().set(utils::Format::rgba8Srgb));
 }
 
 void BoundingBoxGraphics::createDescriptorSetLayout(){
@@ -87,7 +87,6 @@ void BoundingBoxGraphics::createDescriptors(){
 void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const moon::utils::vkDefault::ImageInfo& image, const std::filesystem::path& shadersPath){
     if(!enable) return;
 
-    physicalDevice = newDevice;
     device = newDevice.device();
     this->image = image;
     vertShaderPath = shadersPath / "cudaBoundingBox/boundingBoxVert.spv";
@@ -98,9 +97,9 @@ void BoundingBoxGraphics::create(const utils::PhysicalDevice& newDevice, const m
         buffer = utils::Buffer(newDevice, sizeof(CameraBuffer), utils::Buffer::uniform | utils::Buffer::copySource, utils::Buffer::Place::host);
     }
 
-    createAttachments();
-    renderPass = utils::RenderPass::color(device, { &frame });
-    framebuffers = utils::Framebuffers(device, renderPass, { &frame });
+    createAttachments(newDevice);
+    renderPass = utils::RenderPass::color(newDevice.device(), { &frame });
+    framebuffers = utils::Framebuffers(newDevice.device(), renderPass, { &frame });
     createDescriptorSetLayout();
     createPipeline();
     createDescriptors();

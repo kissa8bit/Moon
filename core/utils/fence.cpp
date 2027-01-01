@@ -1,10 +1,11 @@
 #include "fence.h"
 
+#include "device.h"
 #include "operations.h"
 
 namespace moon::utils {
 
-Fence::Fence(VkDevice device) : device(device), fence(device) {}
+Fence::Fence(const Device& device) : device(device), fence(device) {}
 
 void Fence::wait() const {
     CHECK(vkWaitForFences(device, 1, fence, VK_TRUE, UINT64_MAX));

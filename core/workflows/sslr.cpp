@@ -6,12 +6,12 @@ SSLRGraphics::SSLRGraphics(SSLRParameters& parameters) :
     parameters(parameters), sslr(parameters)
 {}
 
-void SSLRGraphics::createAttachments(utils::AttachmentsDatabase& aDatabase){
-    frame = utils::Attachments(physicalDevice, device, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba16Float));
+void SSLRGraphics::createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase){
+    frame = utils::Attachments(physicalDevice, parameters.imageInfo, utils::ImageDescription().set(utils::Format::rgba16Float));
     aDatabase.addAttachmentData(parameters.out.sslr, &frame);
 }
 
-void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass) {
+void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass) {
     const utils::Bindings bindings = {
         { utils::Binding::texture, utils::Binding::fragment },
         { utils::Binding::texture, utils::Binding::fragment },
@@ -25,8 +25,9 @@ void SSLRGraphics::SSLR::create(const utils::ShaderNames& shadersNames, VkDevice
         .set(utils::Blends{ utils::Blend::replace }));
 }
 
-void SSLRGraphics::create(utils::AttachmentsDatabase& aDatabase) {
-    createAttachments(aDatabase);
+void SSLRGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) {
+    const auto& device = physicalDevice.device();
+    createAttachments(physicalDevice, aDatabase);
     renderPass = utils::RenderPass::color(device, { &frame });
     framebuffers = utils::Framebuffers(device, renderPass, { &frame });
     const utils::ShaderNames shaderNames = {

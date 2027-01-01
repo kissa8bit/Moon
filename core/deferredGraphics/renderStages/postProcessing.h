@@ -41,12 +41,12 @@ private:
     utils::PassDescriptorSets descriptorSets;   // before the pipeline
     utils::Pipeline pipeline;
 
-    void createDescriptors(VkDevice device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
-    void createPipeline(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window);
+    void createDescriptors(const utils::Device& device, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
+    void createPipeline(const utils::Device& device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window);
 
 public:
     PostProcessing() = default;
-    PostProcessing(VkDevice device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
+    PostProcessing(const utils::Device& device, const std::filesystem::path& shadersPath, const utils::RenderTarget& window, uint32_t resourceCount, const Inputs& in, const utils::AttachmentsDatabase& aDatabase);
     void draw(const utils::FrameCommandBuffer& commandBuffer, const graphicsManager::PositionInWindow& position, const PostProcessingParameters& parameters) const;
 };
 

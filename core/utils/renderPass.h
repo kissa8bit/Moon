@@ -9,6 +9,7 @@
 
 namespace moon::utils {
 
+class Device;
 class Attachments;
 class SwapChain;
 class RenderPass;
@@ -21,16 +22,16 @@ private:
     std::vector<VkClearValue> clearValues;
     VkExtent2D extent{ 0, 0 };
 
-    void add(VkDevice device, VkRenderPass renderPass, const std::vector<VkImageView>& views);
+    void add(const Device& device, VkRenderPass renderPass, const std::vector<VkImageView>& views);
 
     friend class RenderPass;
 
 public:
     Framebuffers() = default;
     // The images go in the order of the attachments of the pass, and all have one size and one number of frames.
-    Framebuffers(VkDevice device, const RenderPass& renderPass, const std::vector<const Attachments*>& images);
+    Framebuffers(const Device& device, const RenderPass& renderPass, const std::vector<const Attachments*>& images);
     // the images of the window
-    Framebuffers(VkDevice device, const RenderPass& renderPass, const SwapChain& swapChain);
+    Framebuffers(const Device& device, const RenderPass& renderPass, const SwapChain& swapChain);
 
     const VkExtent2D& getExtent() const;
 };
@@ -53,11 +54,11 @@ public:
     };
 
     // draws into all the images at once
-    static RenderPass color(VkDevice device, const std::vector<const Attachments*>& images);
+    static RenderPass color(const Device& device, const std::vector<const Attachments*>& images);
     // the image goes to the screen
-    static RenderPass window(VkDevice device, const SwapChain& swapChain);
+    static RenderPass window(const Device& device, const SwapChain& swapChain);
     // only the depth, for the shadows: into the images of DepthMap
-    static RenderPass depth(VkDevice device);
+    static RenderPass depth(const Device& device);
     // An image the light is gathered in.
     struct LitImage {
         const Attachments* image{ nullptr };
@@ -67,7 +68,7 @@ public:
     // own ones, and goes into the lit images. The order of the images: lit, gBuffer, depth. The shaders of the geometry
     // write the G-buffer and after it the emitted images, those of the light have the G-buffer and the depth after it as
     // their input attachments.
-    static RenderPass deferred(VkDevice device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth);
+    static RenderPass deferred(const Device& device, const std::vector<LitImage>& lit, const std::vector<Image>& gBuffer, const Image& depth);
 
     RenderPass() = default;
 

@@ -9,6 +9,8 @@
 
 namespace moon::utils {
 
+class Device;
+
 // The GPU waits here with one work for another, the CPU does not (see Fence). A copy is the same semaphore: one work is
 // sent to signal it, another gets the copy to wait for.
 class Semaphore {
@@ -16,7 +18,7 @@ private:
     std::shared_ptr<const vkDefault::Semaphore> semaphore;
 
 public:
-    explicit Semaphore(VkDevice device);
+    explicit Semaphore(const Device& device);
 
     operator const VkSemaphore&() const;
 };

@@ -37,18 +37,18 @@ private:
         utils::Pipeline pipeline;
         utils::PassDescriptorSets descriptorSets;
         Blur(const GaussianBlurParameters& parameters) : parameters(parameters) {};
-        void create(const utils::ShaderNames& shadersNames, VkDevice device, const utils::RenderPass& renderPass);
+        void create(const utils::ShaderNames& shadersNames, const utils::Device& device, const utils::RenderPass& renderPass);
         void draw(const utils::FrameCommandBuffer& commandBuffer) const;
     };
     Blur xblur;
     Blur yblur;
 
-    void createAttachments(utils::AttachmentsDatabase& aDatabase);
+    void createAttachments(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase);
 
 public:
     GaussianBlur(GaussianBlurParameters& parameters);
 
-    void create(utils::AttachmentsDatabase& aDatabase) override;
+    void create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase& aDatabase) override;
     void updateDescriptors(const utils::AttachmentsDatabase& aDatabase) override;
     void record(const utils::FrameCommandBuffer& commandBuffer) override;
 };

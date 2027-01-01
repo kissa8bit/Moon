@@ -9,7 +9,7 @@ ShadowGraphics::ShadowGraphics(ShadowGraphicsParameters& parameters, const inter
 {}
 
 // Only those of the lights which have come or gone: the others may be in use by the frames on the way.
-void ShadowGraphics::updateFramebuffers() {
+void ShadowGraphics::updateFramebuffers(const utils::Device& device) {
     std::erase_if(framebuffersMap, [this](const auto& item) { return shadow.depthMaps->count(item.first) == 0; });
     for (const auto& [light, depthMap] : *shadow.depthMaps) {
         if (framebuffersMap.count(light)) continue;
@@ -17,7 +17,7 @@ void ShadowGraphics::updateFramebuffers() {
     }
 }
 
-void ShadowGraphics::Shadow::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+void ShadowGraphics::Shadow::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->shadow.empty() || pipelines.count(shaders)) continue;
@@ -25,7 +25,7 @@ void ShadowGraphics::Shadow::createPipelines(VkDevice device, const utils::Rende
     }
 }
 
-utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
+utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
     return utils::Pipeline(device, { &renderPass, parameters.imageInfo.Extent }, utils::PipelineDescription()
         .set(utils::Shaders{ parameters.shadersPath, shaders.shadow })
         .set(shaders.allBindings({ interfaces::Light::bindings() }))
@@ -36,13 +36,14 @@ utils::Pipeline ShadowGraphics::Shadow::createPipeline(const interfaces::ObjectS
         .set(utils::DepthBias{ 4.0f, 1.5f }));
 }
 
-void ShadowGraphics::create(utils::AttachmentsDatabase&) {
+void ShadowGraphics::create(const utils::PhysicalDevice& physicalDevice, utils::AttachmentsDatabase&) {
+    const auto& device = physicalDevice.device();
     renderPass = utils::RenderPass::depth(device);
 }
 
-void ShadowGraphics::updateScene() {
+void ShadowGraphics::updateScene(const utils::Device& device) {
     shadow.createPipelines(device, renderPass);
-    updateFramebuffers();
+    updateFramebuffers(device);
 }
 
 void ShadowGraphics::record(const utils::FrameCommandBuffer& commandBuffer) {

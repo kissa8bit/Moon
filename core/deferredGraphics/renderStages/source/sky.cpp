@@ -4,7 +4,7 @@ namespace moon::deferredGraphics {
 
 Graphics::Sky::Sky(const Lighting& parent, const interfaces::Objects* objects) : parent(parent), objects(objects) {}
 
-void Graphics::Sky::createPipelines(VkDevice device, const utils::RenderPass& renderPass) {
+void Graphics::Sky::createPipelines(const utils::Device& device, const utils::RenderPass& renderPass) {
     for (const auto* object : *objects) {
         const auto* shaders = object->shaders();
         if (!shaders || shaders->sky.empty() || pipelines.count(shaders)) continue;
@@ -12,7 +12,7 @@ void Graphics::Sky::createPipelines(VkDevice device, const utils::RenderPass& re
     }
 }
 
-utils::Pipeline Graphics::Sky::createPipeline(const interfaces::ObjectShaders& shaders, VkDevice device, const utils::RenderPass& renderPass) const {
+utils::Pipeline Graphics::Sky::createPipeline(const interfaces::ObjectShaders& shaders, const utils::Device& device, const utils::RenderPass& renderPass) const {
     // it is seen from inside
     return utils::Pipeline(device, { &renderPass, parent.parameters.imageInfo.Extent, 1 }, utils::PipelineDescription()
         .set(utils::Shaders{ parent.parameters.shadersPath, shaders.sky })

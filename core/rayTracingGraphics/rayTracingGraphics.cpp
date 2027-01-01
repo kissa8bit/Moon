@@ -28,7 +28,6 @@ RayTracingGraphics::ImageResource::ImageResource(const std::string& id, const mo
 
     device = utils::Attachments(
         phDevice,
-        phDevice.device(),
         imageInfo,
         utils::ImageDescription()
             .set(utils::Format::bgra8Srgb)
@@ -83,7 +82,7 @@ void RayTracingGraphics::reset()
     bloom = ImageResource("bloom", *link.device, imageInfo);
     aDatabase.addAttachmentData(utils::AttachmentName(bloom.id), &bloom.device);
 
-    spreadBloom = utils::Attachments(*link.device, link.device->device(), imageInfo, utils::ImageDescription()
+    spreadBloom = utils::Attachments(*link.device, imageInfo, utils::ImageDescription()
         .set(utils::Format::rgba16Float)
         .set(utils::ImageUses{ utils::ImageUse::read, utils::ImageUse::written, utils::ImageUse::copyTarget })
         .set(utils::Outside::edge));
@@ -96,8 +95,7 @@ void RayTracingGraphics::reset()
     bloomParams.shadersPath = workflowsShadersPath;
 
     bloomGraph = std::make_unique<moon::workflows::BloomGraphics>(bloomParams);
-    bloomGraph->setDeviceProp(*link.device, link.device->device());
-    bloomGraph->create(aDatabase);
+    bloomGraph->create(*link.device, aDatabase);
     bloomGraph->updateDescriptors(aDatabase);
 
     std::string bbId = "bb";
